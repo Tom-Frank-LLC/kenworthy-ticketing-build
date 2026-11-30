@@ -177,8 +177,33 @@ const cents = (m: unknown): Cents => {
  */
 const REFUND_COUNTS = new Set(['APPROVED', 'PENDING', 'COMPLETED']);
 
+/**
+ * Card statuses on a tender that mean no money was taken.
+ *
+ * Square attaches a card attempt to the order as a tender whether or not the
+ * bank accepted it. A declined online purchase therefore leaves an OPEN order
+ * carrying a tender with `card_details.status: "FAILED"` for the full amount,
+ * and `net_amount_due_money` still equal to the total. Measured on production
+ * 2026-11-29: order 8RUo43Ac6o1sP2Nz0MtprrDQOPNZY, payment FAILED with
+ * GENERIC_DECLINE (our rows recorded it as CVV_FAILURE). The buyer's retry a
+ * minute later was a separate, COMPLETED order. Counting that tender showed
+ * the decline as an $84.80 sale.
+ *
+ * VOIDED is the same thing reached the other way: an authorization released
+ * without capture.
+ */
+const UNCOLLECTED_CARD_STATUSES = new Set(['FAILED', 'VOIDED']);
+
+/** Did this tender actually take money? A tender with no card details (cash) did. */
+export function tenderCollected(tender: any): boolean {
+  const status = tender?.card_details?.status;
+  return !(typeof status === 'string' && UNCOLLECTED_CARD_STATUSES.has(status.toUpperCase()));
+}
+
 export function normalizeOrder(order: any, catalog: CatalogIndex): TransactionRow {
-  const tenders: TenderSummary[] = (order?.tenders ?? []).map((t: any) => ({
+  // A declined or voided card attempt is not a payment: leave it off the row,
+  // so it neither reads as money "taken" nor lends its payment id to a match.
+  const tenders: TenderSummary[] = (order?.tenders ?? []).filter(tenderCollected).map((t: any) => ({
     type: typeof t?.type === 'string' ? t.type : 'OTHER',
     amountCents: cents(t?.amount_money),
     tipCents: cents(t?.tip_money),
@@ -290,15 +315,18 @@ function firstRecipient(fulfillments: any): { display_name?: string; email_addre
  * A transaction log cannot sidestep it: it needs the individual orders, and
  * `/v2/orders/search` is the only endpoint that returns them. So instead of
  * trusting a state, this asks the question the state was a proxy for — is there
- * a tender? A tender IS a payment. An abandoned cart has none, and a paid check
- * that nobody closed out has one whatever its state says.
+ * a tender that collected? An abandoned cart has none, and a paid check that
+ * nobody closed out has one whatever its state says. A declined card attempt
+ * is a tender too, but not a collected one, and does not count.
  *
  * The state is still carried on every row, so a reader can see for themselves
  * that a sale was OPEN rather than have it silently included or silently
  * dropped.
  */
 export function hasTender(order: any): boolean {
-  return Array.isArray(order?.tenders) && order.tenders.length > 0;
+  // A tender is a payment only if it collected. Square keeps declined card
+  // attempts on the order as tenders; see `tenderCollected`.
+  return Array.isArray(order?.tenders) && order.tenders.some(tenderCollected);
 }
 
 /** "Adult - Sept 16 at 7 PM ×2 · Popcorn ×1" — enough to recognise a sale by. */
