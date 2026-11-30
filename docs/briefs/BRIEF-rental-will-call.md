@@ -1,0 +1,154 @@
+---
+brief: rental-will-call
+title: Rental tickets sold by Square payment link reach the door, and a signed rental creates its own unlisted listing
+status: queued
+track: feature
+severity: P1
+date: 2026-11-30
+verified: false
+---
+
+# Rental will-call
+
+## Why this exists
+
+On 30 Nov 2026 the Transactions tab showed several paid **"MBC presents The
+Nutcracker"** orders marked **OPEN**. They were sold through **Square payment
+links** made in the Square dashboard, not through our platform. Read-only checks
+against production Square found:
+
+- **42 paid orders for 157 tickets, $1,664.20**, for 12 Dec at 2 PM (78
+  tickets) and 5 PM (79 tickets). Sales started 21 Nov and were still coming in.
+  MBC is almost certainly the Moscow Ballet Club: a "Moscow Ballet Club Recital"
+  link sold from the same Square item on 19 Nov before it was renamed.
+- Every order is **OPEN** with a **DIGITAL fulfillment in `PROPOSED`**. Square
+  never completes a digital fulfillment by itself. The money is all collected
+  (`CAPTURED` card or Cash App tenders, `net_amount_due` 0).
+- **Our platform holds none of these sales.** There are no `tickets` rows and no
+  QR codes, and nothing appears in POS Presales, which reads only our own ticket
+  rows (`src/components/pos/TodaysPresales.tsx`). There is no listing for the
+  show on our platform either. On the night, Presales would show the show as
+  empty.
+- This has happened before at smaller scale. From Nov 2025 to Aug 2026, 28 paid
+  **film-pass** orders went through payment links and all are still OPEN. Passes
+  were handed over at the counter, so no event ever depended on a door list.
+
+For 12 Dec specifically, `scripts/square-will-call.mjs` produces the door list
+(see "Stopgap" below).
+
+## What already exists
+
+| Piece | Where | State |
+|---|---|---|
+| Showing ↔ Square variation map | `showing_square_variations` (`showing_id`, `square_variation_id`, `square_item_id`) | Live. Written when a listing is created in Square through our platform. |
+| Rental ↔ listing link | `rental_requests.linked_event_id` → `events.id` | **Column exists; nothing in `src/` or `supabase/functions/` writes it.** |
+| Rental "executed" | `rental_requests.contract_status = 'signed'`, `signed_at` | Live (signing flow, #372 onward). |
+| Rental flags | `rental_requests.is_public`, `is_ticketed`, `needs_digital_ticketing` | Collected on the request form; only displayed. |
+| Door roster + CSV | `AttendeeSheet` (opened from Presales "Ticket holders") | Live, but our `tickets` rows only. |
+| Listing visibility | `events.is_active`, `showings.is_active` | The only switch. **There is no "unlisted" state.** Tom remembered one existing; none was found in schema, types or `src/`. |
+| Payment-link line items | Square orders, source `Payment Links` | Carry `catalog_object_id` = the variation, so they map exactly to a showing whenever the variation is in `showing_square_variations`. Name and email are **not** on the order: they come from the payment's `customer_id` → Square customer record (40 of 40 paid orders had a name), with the payment's `billing_address` and `buyer_email_address` as fallbacks. |
+
+## The work
+
+### 1. A signed rental creates its own listing
+
+When a rental's contract becomes `signed`, create the listing automatically if
+the rental doesn't have one yet:
+
+- an **event** titled from `event_title`, with its showings taken from the
+  contract's Term (dates and times, including the overrides in `contract_data`,
+  #379/#380);
+- `rental_requests.linked_event_id` set to the new event;
+- **unlisted**: not on the public site, the calendar, the sitemap or the feed,
+  but sellable at the POS, visible in Presales and scannable at the door.
+
+**Prerequisite: an unlisted state.** Visibility today is `is_active`, so the
+build must first establish what an inactive event's showings actually do in
+each place: POS sell list, Presales (`TodaysPresales` filters
+`showings.is_active` only), scanner, public feed, Worker SEO and sitemap. Only
+then decide between:
+
+- (a) reusing `events.is_active = false` with active showings, if that already
+  gives exactly "unlisted", or
+- (b) a real `events.listed boolean default true` that the public surfaces
+  filter on.
+
+Decide from measurement, not from this paragraph.
+
+Optionally create the Square item at the same time using the existing "Create
+in Square" path (#349/#393). Payment links made from that item then map back to
+the showing with no further work. If the venue keeps making payment links by
+hand from an item it created in Square itself, part 2 still needs a way for
+staff to attach that item to the showing.
+
+### 2. Payment-link sales become door tickets
+
+Import each paid payment-link line item whose variation maps to a showing as
+`tickets` rows. That puts them in Presales, `AttendeeSheet` (with its existing
+CSV export) and the scanner for free:
+
+- `status = 'confirmed'`, a distinct `payment_method` (e.g. `square_link`),
+  `square_payment_id`, and buyer name and email from the Square customer;
+- idempotent on Square order id + line `uid`, so re-running never duplicates.
+  A refund or return in Square must take the rows back out (or mark them
+  refunded);
+- **capacity:** the capacity trigger can refuse an import if payment-link sales
+  plus our own sales exceed `total_seats`. A refused import must be reported,
+  never dropped silently, because those are people who have already paid;
+- **pricing:** `enforce_ticket_pricing` checks row prices against our rules.
+  Square's link price may not match a tier. Decide whether imported rows carry
+  Square's actual price or are exempt, and test that against the trigger;
+- when it runs: on opening Presales and the attendee sheet, plus a "Refresh
+  from Square" button. Webhooks are optional, not required;
+- items with **no** mapped showing are listed in an admin **Will-call** view,
+  grouped by Square item and variation, printable and CSV-exportable, so
+  nothing sold is invisible while the mapping is missing.
+
+### 3. Transactions badge
+
+A paid Payment Links order shows **"Rental will-call"** instead of OPEN (Tom,
+2026-11-30). Only rentals can honestly carry that label, which is exactly what
+the variation → showing → `rental_requests.linked_event_id` chain from parts 1
+and 2 tells us. Still to decide: what the old payment-link **film-pass** orders
+show, since they aren't rentals. Options are plain "Will-call", or no badge.
+
+Also close a gap found while building the stopgap. `tenderCollected()` (#431)
+reads only `card_details.status`, but a **WALLET** tender (Cash App) carries no
+status on the order at all. A failed wallet attempt would therefore still count
+as paid. Check it against the payment's `wallet_details.status`, or confirm
+from real data that failed wallet attempts never appear as tenders.
+
+## Stopgap until this ships
+
+```bash
+node scripts/square-will-call.mjs ~/Documents/"Kenworthy will-call"/will-call.csv
+```
+
+The script is read-only. It produces one row per paid dated line item (event,
+show, name, qty, email, phone, paid, refunded, Square order), sorted by show
+and surname. It takes its token from `SQUARE_ACCESS_TOKEN` or the Keychain item
+`kenworthy-square-prod`. **Re-run it on the day:** sales continue up to the show.
+
+## Open questions
+
+1. When a rental is not ticketed (`is_ticketed = false`) or is fully private
+   (`is_public = false`), should signing still create the unlisted listing, so
+   the door and staff schedule see the booking? Or only for ticketed rentals?
+2. Who makes payment links today, and from which item? If the venue makes the
+   Square item by hand, part 2 needs the attach step. If it can use our "Create
+   in Square", it doesn't.
+3. Is "Rental will-call" for MBC accurate in our records? There is no rental
+   request on file that we could see for MBC. The listing and the request may
+   both be missing, not just the listing.
+
+## Verify
+
+- A signed test rental on staging produces exactly one unlisted event and
+  showings matching its Term. Running the trigger again creates nothing new.
+  The event appears in neither the public feed nor the sitemap, and it does
+  appear in the POS and Presales.
+- A Square sandbox payment link on a mapped variation imports as confirmed
+  rows, shows in Presales, scans at the door, and disappears after a Square
+  refund.
+- Before relying on the import in production, run it read-only against the
+  real MBC orders: 157 tickets, 78 + 79, 0 refunds as of 2026-11-30.
