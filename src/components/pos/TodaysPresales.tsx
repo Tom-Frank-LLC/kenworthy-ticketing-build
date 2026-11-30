@@ -53,6 +53,7 @@ import { CalendarDays, Loader2, RefreshCw, Users } from 'lucide-react';
 import { AttendeeSheet } from '@/components/admin/AttendeeSheet';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import { formatShowtime, venueDayBounds } from '@/lib/datetime';
+import { refusalMessage, syncChangedList, syncSquareLinkSales } from '@/lib/squareLinkSync';
 
 interface PresaleShowing {
   id: string;
@@ -71,11 +72,14 @@ export function TodaysPresales() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [openShowing, setOpenShowing] = useState<PresaleShowing | null>(null);
+  // Set when Square's payment-link sales could not be checked or added, so the
+  // counts are not mistaken for the whole house.
+  const [syncNote, setSyncNote] = useState<string | null>(null);
 
   // Recomputed per load rather than held in state: the POS stays open across a
   // whole shift, and a `today` captured at mount would still say "yesterday"
   // after midnight on a late event night.
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<string[]> => {
     setLoading(true);
     setError(null);
 
@@ -101,14 +105,14 @@ export function TodaysPresales() {
       setError('Could not load today’s schedule');
       setShowings([]);
       setLoading(false);
-      return;
+      return [];
     }
 
     const ids = (showingRows ?? []).map((s: any) => s.id);
     if (ids.length === 0) {
       setShowings([]);
       setLoading(false);
-      return;
+      return [];
     }
 
     // Confirmed only. A pending row is an unpaid hold from a checkout still in
@@ -140,7 +144,7 @@ export function TodaysPresales() {
       setError('Could not load today’s ticket sales');
       setShowings([]);
       setLoading(false);
-      return;
+      return [];
     }
 
     const sold = new Map<string, number>();
@@ -167,11 +171,24 @@ export function TodaysPresales() {
       })),
     );
     setLoading(false);
+    return ids;
   }, []);
 
-  useEffect(() => {
-    load();
+  // Payment-link buyers exist only in Square until square-link-sync brings them
+  // over (BRIEF-rental-will-call). Run after the counts are on screen, not in
+  // front of them: a first import makes a few Square calls per order, and the
+  // door should see what is already known meanwhile.
+  const refresh = useCallback(async () => {
+    const ids = await load();
+    if (!ids.length) return;
+    const r = await syncSquareLinkSales(ids);
+    setSyncNote(r === null ? 'Could not check Square for payment-link sales; counts may be missing some.' : refusalMessage(r));
+    if (syncChangedList(r)) await load();
   }, [load]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
 
   const todayLabel = useMemo(() => formatShowtime(new Date(), 'EEEE, MMMM d'), []);
   const totalSold = showings.reduce((n, s) => n + s.sold, 0);
@@ -187,7 +204,7 @@ export function TodaysPresales() {
             </CardTitle>
             <p className="text-sm text-muted-foreground mt-1">{todayLabel}</p>
           </div>
-          <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+          <Button variant="outline" size="sm" onClick={refresh} disabled={loading}>
             {loading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
@@ -197,6 +214,11 @@ export function TodaysPresales() {
           </Button>
         </CardHeader>
         <CardContent className="space-y-4">
+          {syncNote && (
+            <p role="status" className="text-sm rounded-md border border-border px-3 py-2">
+              {syncNote}
+            </p>
+          )}
           {loading ? (
             <p className="text-sm text-muted-foreground py-8 text-center">
               Loading today’s showings…

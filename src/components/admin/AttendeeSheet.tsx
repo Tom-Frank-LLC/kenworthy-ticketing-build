@@ -36,11 +36,13 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Download } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { formatShowtime } from '@/lib/datetime';
 import { fetchAllRows } from '@/lib/fetchAllRows';
+import { refusalMessage, syncChangedList, syncSquareLinkSales } from '@/lib/squareLinkSync';
+import { groupParties, WillCallSheet, type WillCallParty } from '@/components/admin/WillCallSheet';
 
 interface AttendeeSheetProps {
   open: boolean;
@@ -92,6 +94,9 @@ const PURCHASE_TYPES: Record<string, string> = {
   comp: 'Comp',
   free: 'Free',
   film_pass: 'Film pass',
+  // Sold through a Square payment link and brought onto this list by
+  // square-link-sync (BRIEF-rental-will-call). No QR: the door finds them by name.
+  square_link: 'Payment link',
 };
 
 const purchaseType = (method: string | null) =>
@@ -119,8 +124,31 @@ const attendeeEmail = (r: AttendeeRow) => r.contact?.email || r.comp_recipient_e
 export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity }: AttendeeSheetProps) {
   const [rows, setRows] = useState<AttendeeRow[]>([]);
   const [loading, setLoading] = useState(false);
+  // Bumped when square-link-sync changed the list, so the rows are read again.
+  const [version, setVersion] = useState(0);
+  const [printing, setPrinting] = useState<WillCallParty[] | null>(null);
 
   const key = showingIds.join(',');
+
+  // Payment-link buyers exist only in Square until this runs. It goes in
+  // parallel with the read below rather than in front of it: the first import
+  // for a big show makes a few Square calls per order, and the drawer should
+  // show what is already known meanwhile, then refresh if the sync added any.
+  useEffect(() => {
+    if (!open || showingIds.length === 0) return;
+    let cancelled = false;
+    syncSquareLinkSales(showingIds).then((r) => {
+      if (cancelled) return;
+      if (r === null) toast.warning('Could not check Square for payment-link sales; this list may be missing some');
+      const refused = refusalMessage(r);
+      if (refused) toast.warning(refused);
+      if (syncChangedList(r)) setVersion((v) => v + 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, key]);
 
   useEffect(() => {
     if (!open || showingIds.length === 0) {
@@ -222,7 +250,7 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
     // inline, so a new array identity arrives on every parent render and
     // depending on it directly would refetch in a loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, key]);
+  }, [open, key, version]);
 
   const multiShowing = showingIds.length > 1;
 
@@ -261,7 +289,24 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
     URL.revokeObjectURL(url);
   };
 
+  // The drawer is a modal, and a modal makes everything outside it inert, so
+  // the print sheet only opens once the drawer has closed. See WillCallSheet.
+  const printList = () => {
+    setPrinting(
+      groupParties(rows, (r) => ({
+        name: attendeeName(r),
+        email: attendeeEmail(r),
+        showingStart: r.showings?.start_time ?? null,
+        purchaseType: purchaseType(r.payment_method),
+        checkedIn: !!r.scanned_at,
+      })),
+    );
+    onOpenChange(false);
+  };
+
   return (
+    <>
+    {printing && <WillCallSheet title={title} parties={printing} onDone={() => setPrinting(null)} />}
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
         <SheetHeader className="space-y-2">
@@ -276,6 +321,11 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
             {rows.length > 0 && (
               <Button variant="outline" size="sm" className="h-7" onClick={exportCsv}>
                 <Download className="h-3.5 w-3.5 mr-1" /> Export CSV
+              </Button>
+            )}
+            {rows.length > 0 && (
+              <Button variant="outline" size="sm" className="h-7" onClick={printList}>
+                <Printer className="h-3.5 w-3.5 mr-1" /> Print list
               </Button>
             )}
           </div>
@@ -367,5 +417,6 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
         </div>
       </SheetContent>
     </Sheet>
+    </>
   );
 }

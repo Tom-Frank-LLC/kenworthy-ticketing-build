@@ -18,6 +18,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 
 const calls: any[][] = [];
 const tables: Record<string, any[]> = {};
+// square-link-sync: what it was asked, and what it does when called.
+const invokes: any[][] = [];
+let onInvoke: () => any = () => ({ data: { ok: true, mapped_showings: 0, imported: 0, removed: 0, refused: [] }, error: null });
 
 vi.mock('@/integrations/supabase/client', () => {
   const builder = (table: string) => {
@@ -35,6 +38,12 @@ vi.mock('@/integrations/supabase/client', () => {
     supabase: {
       from: (table: string) => builder(table),
       rpc: () => Promise.resolve({ data: [], error: null }),
+      functions: {
+        invoke: (name: string, opts: any) => {
+          invokes.push([name, opts]);
+          return Promise.resolve(onInvoke());
+        },
+      },
     },
   };
 });
@@ -47,6 +56,8 @@ const argOf = (table: string, method: string) =>
 describe('TodaysPresales', () => {
   beforeEach(() => {
     calls.length = 0;
+    invokes.length = 0;
+    onInvoke = () => ({ data: { ok: true, mapped_showings: 0, imported: 0, removed: 0, refused: [] }, error: null });
     for (const k of Object.keys(tables)) delete tables[k];
     // Only Date is faked. Faking the timer queue too stalls waitFor, which
     // polls on a real setInterval.
@@ -177,5 +188,58 @@ describe('TodaysPresales', () => {
   it('says so when the day is empty', async () => {
     render(<TodaysPresales />);
     expect(await screen.findByText('Nothing is scheduled for today.')).toBeInTheDocument();
+  });
+
+  describe('payment-link sales (BRIEF-rental-will-call)', () => {
+    const nutcracker = {
+      id: 's-nut',
+      start_time: '2026-09-02T00:00:00Z',
+      total_seats: 400,
+      no_ticket_required: false,
+      events: { title: 'MBC presents The Nutcracker' },
+    };
+
+    it("asks Square for today's showings, then re-reads the counts when it added buyers", async () => {
+      tables.showings = [nutcracker];
+      tables.tickets = [];
+      onInvoke = () => {
+        // The sync wrote the rows; the next read sees them.
+        tables.tickets = [
+          { showing_id: 's-nut', scanned_at: null, payment_method: 'square_link' },
+          { showing_id: 's-nut', scanned_at: null, payment_method: 'square_link' },
+        ];
+        return { data: { ok: true, mapped_showings: 1, imported: 2, removed: 0, refused: [] }, error: null };
+      };
+      render(<TodaysPresales />);
+      // Before the sync the row reads 'No presales'; after it, there are holders.
+      await waitFor(() => expect(screen.getByText('Ticket holders')).toBeTruthy());
+      expect(invokes[0][0]).toBe('square-link-sync');
+      expect(invokes[0][1].body).toEqual({ showing_ids: ['s-nut'] });
+    });
+
+    it('says so when Square could not be checked, rather than passing the counts off as the whole house', async () => {
+      tables.showings = [nutcracker];
+      onInvoke = () => ({ data: null, error: new Error('boom') });
+      render(<TodaysPresales />);
+      await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/could not check square/i));
+    });
+
+    it('reports tickets the database refused', async () => {
+      tables.showings = [nutcracker];
+      onInvoke = () => ({
+        data: { ok: true, mapped_showings: 1, imported: 0, removed: 0,
+          refused: [{ showing_id: 's-nut', square_order_id: 'O1', tickets: 3, reason: 'This showing is sold out.' }] },
+        error: null,
+      });
+      render(<TodaysPresales />);
+      await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/3 payment-link tickets .*sold out/i));
+    });
+
+    it('does not call Square on a day with nothing scheduled', async () => {
+      tables.showings = [];
+      render(<TodaysPresales />);
+      await waitFor(() => expect(screen.getByText(/nothing is scheduled/i)).toBeTruthy());
+      expect(invokes).toEqual([]);
+    });
   });
 });
