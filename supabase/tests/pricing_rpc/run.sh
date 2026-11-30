@@ -33,8 +33,12 @@ run < supabase/migrations/20261006225325_price_ticket_order_requires_tier.sql
 run < supabase/migrations/20261006225937_ticket_discount_codes_hidden.sql
 run < supabase/migrations/20261120190412_promo_codes.sql
 run < supabase/migrations/20261120231805_promo_code_limit_grants.sql
+# Payment-link tickets keep Square's price (BRIEF-rental-will-call). Applied
+# before the tests, so every check below runs against the trigger as it now is.
+run < supabase/migrations/20261130213405_square_link_tickets.sql
 docker cp supabase/functions/_shared/pricing_vectors.json pgrpc:/tmp/pricing_vectors.json
 { echo "\\set doc \`cat /tmp/pricing_vectors.json\`"; cat $T/pricing_rpc/pricing_rpc_test.sql; } | run
 run < $T/pricing_rpc/promo_codes_test.sql
 sh $T/pricing_rpc/promo_race.sh
+run < $T/pricing_rpc/square_link_test.sql
 [ -n "$KEEP" ] || docker rm -f pgrpc >/dev/null

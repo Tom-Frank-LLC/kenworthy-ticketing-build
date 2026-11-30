@@ -1,7 +1,7 @@
 ---
 brief: rental-will-call
 title: Rental tickets sold by Square payment link reach the door, and a signed rental creates its own unlisted listing
-status: queued
+status: in-progress
 track: feature
 severity: P1
 date: 2026-11-30
@@ -36,6 +36,35 @@ against production Square found:
 For 12 Dec specifically, `scripts/square-will-call.mjs` produces the door list
 (see "Stopgap" below).
 
+## Decisions (Tom, 2026-11-30)
+
+- **Every rental gets a listing, ticketed or not, created when its contract is
+  signed.** It is unlisted: kept off the public site and calendar.
+- **The door list is POS Presales** and the ticket-holder list behind it. No new
+  door screen. Admin also gets a printable, exportable version.
+- **The Transactions badge reads "Rental will-call".**
+- Whether MBC has a rental record on file: Tom is asking.
+
+## Progress
+
+- **Part 2 (payment-link sales become door tickets) is built** in this PR:
+  migration `20261130213405_square_link_tickets.sql`, the `square-link-sync`
+  function, `_shared/square_link.ts`, the Presales and ticket-holder-list sync,
+  and a **Print list** will-call sheet (`WillCallSheet`). Run read-only over
+  production's real orders, the import logic reproduced the stopgap CSV
+  exactly: 24 orders / 78 tickets at 2 PM, 18 / 79 at 5 PM, $1,664.20.
+- **"Unlisted" was measured, not assumed.** An **Inactive** event with
+  **active** showings already behaves as unlisted:
+  - the public feed drops any showing whose production is not active
+    (`embeddedProduction`, `src/hooks/useFeed.ts`);
+  - anon RLS on `events` hides the event itself;
+  - POS and Presales select by `showings.is_active`, and staff can read
+    inactive events.
+
+  So part 1 needs no new flag. Not yet checked: `/showing/:id` opened directly
+  for such a showing, and the Worker sitemap.
+- Still open: part 1 (create the listing on signing) and part 3 (the badge).
+
 ## What already exists
 
 | Piece | Where | State |
@@ -62,7 +91,7 @@ the rental doesn't have one yet:
 - **unlisted**: not on the public site, the calendar, the sitemap or the feed,
   but sellable at the POS, visible in Presales and scannable at the door.
 
-**Prerequisite: an unlisted state.** Visibility today is `is_active`, so the
+**Prerequisite (largely answered, see Progress): an unlisted state.** Visibility today is `is_active`, so the
 build must first establish what an inactive event's showings actually do in
 each place: POS sell list, Presales (`TodaysPresales` filters
 `showings.is_active` only), scanner, public feed, Worker SEO and sitemap. Only
