@@ -27,3 +27,29 @@ export function parseHostAssignment(raw: unknown): HostAssignment | null | 'inva
   if (kind === 'movie') return { table: 'movies', column: 'movie_id', id };
   return 'invalid';
 }
+
+/** The account id a resend names, or null when it is not one. */
+export function parseResendTarget(raw: unknown): string | null {
+  return typeof raw === 'string' && UUID_RE.test(raw) ? raw : null;
+}
+
+const PRIVILEGED_ROLES = ['staff', 'admin', 'superadmin'];
+
+/**
+ * Why a fresh host sign-in email must not go to this account, or null when it
+ * may. A privileged account's emailed-link session is aal1 and sees nothing,
+ * so it is told to use the staff sign-in instead; an account that is not a
+ * host, or hosts nothing, would get a link to an empty page (and the email
+ * hook would drop a link to a role-less account anyway).
+ */
+export function hostLinkRefusal(heldRoles: string[], assignmentCount: number): { error: string; status: number } | null {
+  if (heldRoles.some(r => PRIVILEGED_ROLES.includes(r))) {
+    return {
+      error: 'This account holds a staff role, so it signs in with the staff sign-in (password and authenticator code), not an emailed link.',
+      status: 409,
+    };
+  }
+  if (!heldRoles.includes('host')) return { error: 'That account is not a host.', status: 409 };
+  if (assignmentCount < 1) return { error: 'That host is not assigned to any production yet.', status: 409 };
+  return null;
+}

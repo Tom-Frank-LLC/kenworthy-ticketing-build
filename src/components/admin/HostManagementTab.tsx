@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { SearchableSelect } from '@/components/ui/searchable-select';
-import { Trash2, UserPlus, Search, Users, Mail, FileText } from 'lucide-react';
+import { Trash2, UserPlus, Search, Users, Mail, FileText, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import { invokeFunction } from '@/lib/functions';
@@ -94,6 +94,10 @@ export default function HostManagementTab() {
   const [inviteProductionKey, setInviteProductionKey] = useState('');
   const [inviteSendLink, setInviteSendLink] = useState(true);
   const [inviting, setInviting] = useState(false);
+  const [assignSendLink, setAssignSendLink] = useState(true);
+  // Account ids with a sign-in email on its way, so the row's button can't be
+  // pressed twice into Supabase's per-address rate limit.
+  const [sendingTo, setSendingTo] = useState<Set<string>>(new Set());
 
   /*
    * One flat, searchable list rather than three scrollable groups.
@@ -236,6 +240,7 @@ export default function HostManagementTab() {
     }
 
     toast.success('Host assigned!');
+    if (assignSendLink) await sendSignInLink(selectedUserId);
     setSelectedUserId('');
     setSelectedProductionKey('');
     setSearchTerm('');
@@ -294,6 +299,29 @@ export default function HostManagementTab() {
       toast.error(err instanceof Error ? err.message : 'Could not invite that host');
     } finally {
       setInviting(false);
+    }
+  }
+
+  /**
+   * A fresh sign-in email for a host: the old link worked once and has
+   * expired. The account is named by id; invite-staff reads its address from
+   * auth and refuses a staff account (they use the staff sign-in) and an
+   * account that hosts nothing.
+   */
+  async function sendSignInLink(userId: string) {
+    setSendingTo(prev => new Set(prev).add(userId));
+    try {
+      const res = await invokeFunction<{ email: string; sign_in_url: string }>('invite-staff', {
+        resend_host_link_for: userId,
+      });
+      toast.success(`Sign-in email sent to ${res.email}`, {
+        description: `The link and code work once. Later visits: ${res.sign_in_url}`,
+        duration: 12000,
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not send the sign-in email');
+    } finally {
+      setSendingTo(prev => { const next = new Set(prev); next.delete(userId); return next; });
     }
   }
 
@@ -441,6 +469,16 @@ export default function HostManagementTab() {
             </Button>
           </div>
         </div>
+        <div className="flex items-center gap-2 mt-4">
+          <Checkbox
+            id="assign-host-send"
+            checked={assignSendLink}
+            onCheckedChange={v => setAssignSendLink(v === true)}
+          />
+          <Label htmlFor="assign-host-send" className="font-normal">
+            Email them a sign-in link now (hosts only; staff accounts use the staff sign-in)
+          </Label>
+        </div>
       </CollapsibleSection>
 
       <CollapsibleSection
@@ -497,6 +535,15 @@ export default function HostManagementTab() {
                             {contract.signed_pdf_sha256 ? 'Contract signed' : 'Contract not signed'}
                           </Badge>
                         ) : null}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => sendSignInLink(a.user_id)}
+                          disabled={sendingTo.has(a.user_id)}
+                        >
+                          <Send className="h-4 w-4 mr-1" aria-hidden="true" />
+                          {sendingTo.has(a.user_id) ? 'Sending…' : 'Email a sign-in link'}
+                        </Button>
                         <Button variant="ghost" size="sm" onClick={() => removeAssignment(a.id)} aria-label="Remove this host assignment">
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>

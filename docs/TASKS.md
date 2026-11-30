@@ -5,7 +5,7 @@
 > change a brief's frontmatter and re-run the script. Schema:
 > [`briefs/.frontmatter-schema.md`](briefs/.frontmatter-schema.md).
 
-**154 briefs** — 138 shipped, 6 built, 9 open, 0 needs triage, 1 closed.
+**161 briefs** — 142 shipped, 7 built, 10 open, 0 needs triage, 2 closed.
 
 ## Built, not deployed
 
@@ -17,11 +17,13 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 - `P2` **A one-off event host signs in by emailed link and sees their own production's sales, read-only**<br>`feature` — [brief](briefs/BRIEF-host-magic-link-view.md)
 - `P2` **The box office can see today's presales, and the checkout panel stops being painted over**<br>`feature` — [brief](briefs/BRIEF-pos-todays-presales.md) · [notes](briefs/FINDINGS-pos-revenue-sources.md)
 - `P2` **Rebuild /rentals — marquee-led hero, a real marquee booking form, hourly day-view availability, and the official rate grid**<br>`feature` — [brief](briefs/BRIEF-rentals-page-overhaul.md)
+- **Every archive film opens its own page, and archive pages have a vintage-print look**<br>`ux` — [brief](briefs/BRIEF-archive-film-pages.md)
 
 ## Open
 
 - `P1` **Everyone who signs in needs an authenticator code, enforced on the server, not only asked for in the browser**<br>`security` — [brief](briefs/BRIEF-admin-mfa.md) · [notes](briefs/../AUDIT-security-2026-10-06.md)
 - `P1` **The box-office iPad takes cards through its Square Stand, from the Staff POS in the iOS app**<br>`feature` — [brief](briefs/BRIEF-ios-stand-reader.md)
+- `P1` **Rental tickets sold by Square payment link reach the door, and a signed rental creates its own unlisted listing**<br>`feature` — [brief](briefs/BRIEF-rental-will-call.md)
 - `P2` **Comp tickets are issued but never delivered to the person receiving them**<br>`bug` — [brief](briefs/BRIEF-comp-ticket-delivery.md)
 - `P2` **The Mailchimp campaign has never been able to send, because it queries a column that does not exist**<br>`bug` — [brief](briefs/BRIEF-mailchimp-campaign-dead-column.md)
 - `P2` **Settle the privacy model for media buckets, and fix the one place it already broke**<br>`security` — [brief](briefs/BRIEF-media-bucket-privacy-model.md)
@@ -32,6 +34,11 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 
 ## Shipped
 
+- **A failed purchase or donation shows a persistent, high-contrast, icon-and-text error, not a vanishing toast**<br>`ux` — `#428` — [brief](briefs/BRIEF-checkout-error-visibility.md) · [notes](briefs/FINDINGS-ticket-declines-2026-11.md)
+- **A general-admission price tier can have its own ticket limit, so a block like Preferred Seating sells out while General Admission keeps selling**<br>`feature` — `#427` — [brief](briefs/BRIEF-tier-ticket-limits.md)
+- **A buyer can enter a promo code at checkout and get that code's ticket discount, priced by the same SQL function as every other discount**<br>`feature` — `#426` — [brief](briefs/BRIEF-promo-codes.md)
+- **The film archive is back, every archive film is a listing, and the History timeline is editable**<br>`feature` — `#415` — [brief](briefs/BRIEF-archive-listings.md)
+- **The film archive searches every field, opens each film in admin, and films carry director and cast**<br>`feature` — `#417` — [brief](briefs/BRIEF-archive-search-and-credits.md) · [notes](briefs/FINDINGS-archive-credits-backfill.md)
 - **The QBO Export books the month from Square's reports, so it matches Square and the Overview**<br>`bug` — `#410` — [brief](briefs/BRIEF-qbo-export-from-square.md) · [notes](briefs/FINDINGS-qbo-export-from-square.md)
 - **The patron pays on the Square Stand at the patron-facing display, straight from the donation step**<br>`feature` — `#392` — [brief](briefs/BRIEF-stand-at-patron-display.md)
 - **Linking a production or pass to Square ignores archived items, and an archived-only title says "unarchive" instead of "create"**<br>`bug` — `#401` — [brief](briefs/BRIEF-square-link-ignore-archived.md)
@@ -142,7 +149,6 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 - **Make the listing preview pane a vertical two-column split (portrait artwork + info)**<br>`ux` — [brief](briefs/BRIEF-listing-preview-vertical-split.md)
 - **Fix the footer newsletter signup + switch ticket-checkout marketing to opt-OUT**<br>`ops` — [brief](briefs/BRIEF-mailchimp-signup-optout.md)
 - **Press page + admin Press tab**<br>`ux` — `42cda95` — [brief](briefs/BRIEF-press-page.md)
-- **Temporarily remove the screened-films Archive — preserve for post-launch**<br>`feature` — `9eb7448` — [brief](briefs/BRIEF-remove-archive-section.md)
 - **Full RLS / permissions audit before launch**<br>`security` — `#59`, `43496e8` — [brief](briefs/BRIEF-rls-security-audit.md) · [notes](briefs/FINDINGS-rls-security-audit.md)
 - **Seating is per-showing, venue owns the map — fix + seed the venue**<br>`bug` — `7545b35` — [brief](briefs/BRIEF-seating-per-showing.md)
 - **The 1000-row cap on the movie picker — fix and data audit**<br>`data` — `f01527f` — [brief](briefs/BRIEF-showing-movie-1000-cap.md)
@@ -174,6 +180,7 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 ## Closed without shipping
 
 - **A schema rebuilt from migrations after Supabase's Oct 30 change keeps every Data API grant production has** — The migrations already reproduce production's grants with no Supabase default ACL. `seats` is granted by the loop in 20260810165116, which a text search for GRANT cannot see.
+- **Temporarily remove the screened-films Archive — preserve for post-launch** — superseded
 
 ## Briefs with no frontmatter
 

@@ -13,7 +13,7 @@ vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     from: (table: string) => {
       const chain: Record<string, unknown> = {
-        select: () => chain, order: () => chain, in: () => chain, eq: () => chain, or: () => chain,
+        select: () => chain, order: () => chain, in: () => chain, eq: () => chain, or: () => chain, range: () => chain,
         then: (ok: (r: unknown) => unknown) => Promise.resolve({ data: rows[table] ?? [], error: null }).then(ok),
       };
       return chain;

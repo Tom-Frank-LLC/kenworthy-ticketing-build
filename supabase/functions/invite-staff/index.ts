@@ -37,6 +37,14 @@
 // (migration 20261105025356). Without `host_assignment` a host invite is the
 // password invite it always was.
 //
+// Resending a host's sign-in email (`resend_host_link_for: <user id>`). A link
+// works once and expires, so a host who comes back weeks later needs a new
+// one; the Hosts tab sends it from the host's row, and after "Assign a Host".
+// The account is named by id and its address read from auth here, never taken
+// from the client: a profile's email is its owner's to edit (security audit
+// H1), and an address that matched no account would mint a new one on the
+// invite path.
+//
 // Email delivery is Supabase's own `inviteUserByEmail`. That is not the
 // unbranded path it would have been a month ago: the Send Email Hook
 // (`send-auth-email`) intercepts every auth email and renders it through the
@@ -49,7 +57,7 @@ import { SITE_URL } from '../_shared/brand.ts';
 import { logAudit } from '../_shared/audit.ts';
 import { requireRole, roleGate } from '../_shared/callers.ts';
 import { inviteTargetMatches } from './target.ts';
-import { type HostAssignment, parseHostAssignment } from './host_assignment.ts';
+import { type HostAssignment, hostLinkRefusal, parseHostAssignment, parseResendTarget } from './host_assignment.ts';
 import {
   type CallerTier,
   INVITABLE_ROLES,
@@ -79,6 +87,57 @@ const PRIVILEGED = ['staff', 'admin', 'superadmin'];
  * The rest of a host invite, once the account exists and holds `host`: the
  * assignment, the first sign-in email, and the audit row naming the admin.
  */
+/**
+ * Send a host their sign-in email: link and code, back to /host. Through
+ * GoTrue's ordinary /otp, so the Send Email Hook renders it and Supabase's own
+ * per-address rate limit applies. The hook delivers only to an account holding
+ * a sign-in role, which a host does by now.
+ */
+async function sendHostSignInEmail(admin: any, email: string): Promise<string | null> {
+  const siteBase = SITE_URL.replace(/\/$/, '');
+  const { error } = await admin.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false, emailRedirectTo: `${siteBase}/host` },
+  });
+  if (!error) return null;
+  console.error('[invite-staff] sign-in email failed:', error.message);
+  return /seconds|rate/i.test(error.message)
+    ? 'A sign-in email went to this address moments ago; wait a minute before sending another.'
+    : 'The sign-in email could not be sent. They can request one at the host sign-in page.';
+}
+
+async function resendHostLink(admin: any, userId: string, actor: { id: string; email: string | null }): Promise<Response> {
+  const siteBase = SITE_URL.replace(/\/$/, '');
+  const { data: found, error: foundError } = await admin.auth.admin.getUserById(userId);
+  const email: string | undefined = found?.user?.email?.toLowerCase();
+  if (foundError || !email) {
+    if (foundError) console.error('[invite-staff] resend: account lookup failed:', foundError.message);
+    return json({ error: 'That account could not be found' }, 404);
+  }
+  const [{ data: held, error: heldError }, { count, error: countError }] = await Promise.all([
+    admin.from('user_roles').select('role').eq('user_id', userId),
+    admin.from('host_event_assignments').select('id', { count: 'exact', head: true }).eq('user_id', userId),
+  ]);
+  if (heldError || countError) {
+    console.error('[invite-staff] resend: lookup failed:', (heldError ?? countError).message);
+    return json({ error: 'Could not check that account' }, 500);
+  }
+  const refusal = hostLinkRefusal((held ?? []).map((r: { role: string }) => r.role), count ?? 0);
+  if (refusal) return json({ error: refusal.error }, refusal.status);
+
+  const failure = await sendHostSignInEmail(admin, email);
+  await logAudit({
+    action: 'host.sign_in_link',
+    entityType: 'host_event_assignments',
+    entityId: userId,
+    details: { link_sent: !failure, invited_email: email },
+    actorId: actor.id,
+    actorEmail: actor.email,
+  });
+  if (failure) return json({ error: failure }, /moments ago/.test(failure) ? 429 : 502);
+  return json({ ok: true, sign_in_link_sent: true, email, sign_in_url: `${siteBase}/host/login` });
+}
+
 async function finishHostInvite(o: {
   admin: any;
   userId: string;
@@ -124,21 +183,8 @@ async function finishHostInvite(o: {
   let linkSent = false;
   let linkError: string | null = null;
   if (o.sendSignInLink && !privileged) {
-    // Through GoTrue's ordinary /otp, so the Send Email Hook renders it (link
-    // and code) and Supabase's own rate limit applies. The account holds `host`
-    // by now, which is what the hook checks before delivering.
-    const { error } = await admin.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: false, emailRedirectTo: `${siteBase}/host` },
-    });
-    if (error) {
-      console.error('[invite-staff] sign-in email failed:', error.message);
-      linkError = /seconds|rate/i.test(error.message)
-        ? 'A sign-in email went to this address moments ago; wait a minute before sending another.'
-        : 'The sign-in email could not be sent. They can request one at the host sign-in page.';
-    } else {
-      linkSent = true;
-    }
+    linkError = await sendHostSignInEmail(admin, email);
+    linkSent = !linkError;
   }
 
   await logAudit({
@@ -206,6 +252,12 @@ Deno.serve(async (req: Request) => {
 
     // --- Validate the request ----------------------------------------------
     const body = await req.json().catch(() => ({})) as Record<string, unknown>;
+
+    if (body.resend_host_link_for !== undefined) {
+      const target = parseResendTarget(body.resend_host_link_for);
+      if (!target) return json({ error: 'resend_host_link_for must be an account id' }, 400);
+      return await resendHostLink(admin, target, { id: user.id, email: user.email ?? null });
+    }
 
     const email = String(body.email ?? '').trim().toLowerCase();
     if (!email) return json({ error: 'An email address is required' }, 400);

@@ -191,6 +191,32 @@ first new case. `src/pages/admin/HostDashboard.test.tsx` (8). Real staging data,
 rolled back: an aal1 temporary host saw 1 contract and exactly its 1 PDF, not a
 second request linked to another production, and 0 request rows.
 
+## Getting back in: a fresh link (follow-up, 2026-11-30)
+
+Tom kept the first email and clicked it again 25 days later; it failed, and
+unassigning and reassigning himself sent nothing. Both were working as built,
+and both were a dead end for a renter:
+
+- A sign-in link works once and expires; his had been used on 5 Nov. The email
+  never said where to go next time.
+- **Assign a Host** only wrote the assignment. Only the invite form sent email.
+
+Fixed:
+- The magic-link email for a host (one whose redirect is `/host`) now ends
+  "This link and code work once. Next time, sign in at …/host/login"
+  (`hostSignInAgainUrl`, `_shared/auth-email.ts`). Other auth emails are unchanged.
+- Each row in Hosts has **Email a sign-in link**, and Assign a Host has an
+  "email them a sign-in link" checkbox (on by default). Both call `invite-staff`
+  with `resend_host_link_for: <user id>`. The function reads the address from
+  auth, not from the profile: a profile's email is its owner's to edit (audit
+  H1), and on the invite path an address that matched no account would create
+  one. It refuses a staff account (staff use the staff sign-in), a non-host, and
+  a host with no production. Audited as `host.sign_in_link`.
+
+Also found: the staging site had been redeployed from `main` nine times since
+5 Nov, which removed `/host/login` (the app's own 404; the server still answers
+200). It stays fragile until this PR is on `main`.
+
 ## Session lifetime (Decision 4)
 
 Left at the Supabase default. Session settings are project-wide, so shortening
