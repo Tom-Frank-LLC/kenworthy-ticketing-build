@@ -14,6 +14,7 @@ import {
   type SiteRecord,
   siteOnlyRows,
   sortRows,
+  tenderCollected,
   venueDayStart,
 } from './transactions.ts';
 import { venueDate } from './square-reporting.ts';
@@ -201,6 +202,40 @@ Deno.test('an unpaid cart or draft is not a transaction', () => {
   assertFalse(hasTender(order({ state: 'DRAFT', tenders: [] })));
   assertFalse(hasTender(order({ state: 'OPEN', tenders: undefined })));
   assertFalse(hasTender({}));
+});
+
+// The shape Square left on production after a declined online purchase
+// (order 8RUo43Ac6o1sP2Nz0MtprrDQOPNZY, 2026-11-29): OPEN, the full amount
+// still due, and the failed card attempt attached as a tender.
+const declined = (over: Record<string, unknown> = {}) => ({
+  id: 'PAY_DECLINED',
+  payment_id: 'PAY_DECLINED',
+  type: 'CARD',
+  amount_money: { amount: 1696 },
+  card_details: { status: 'FAILED', entry_method: 'KEYED' },
+  ...over,
+});
+
+Deno.test('a declined card attempt is not a transaction', () => {
+  assertFalse(hasTender(order({ state: 'OPEN', tenders: [declined()] })));
+  assertFalse(hasTender(order({ state: 'OPEN', tenders: [declined({ card_details: { status: 'VOIDED' } })] })));
+});
+
+Deno.test('a collected tender still counts beside a declined one', () => {
+  const paid = { id: 'T2', payment_id: 'PAY_2', type: 'CARD', amount_money: { amount: 1696 }, card_details: { status: 'CAPTURED' } };
+  const o = order({ tenders: [declined(), paid] });
+  assert(hasTender(o));
+  // The declined attempt is left off the row: it took no money and must not
+  // read as "taken", nor supply a payment id to match on.
+  const row = normalizeOrder(o, EMPTY);
+  assertEquals(row.tenders.map((t) => t.paymentId), ['PAY_2']);
+});
+
+Deno.test('cash and other tenders without card details count as collected', () => {
+  assert(tenderCollected({ type: 'CASH', amount_money: { amount: 500 } }));
+  assert(tenderCollected({ type: 'CARD', card_details: { status: 'CAPTURED' } }));
+  assert(tenderCollected({ type: 'CARD', card_details: { status: 'AUTHORIZED' } }));
+  assertFalse(tenderCollected({ type: 'CARD', card_details: { status: 'failed' } }));
 });
 
 Deno.test('the order state is carried on the row, not filtered away', () => {
