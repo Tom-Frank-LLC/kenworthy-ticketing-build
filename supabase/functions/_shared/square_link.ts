@@ -126,3 +126,40 @@ export function desiredTickets(orders: any[], variationToShowing: Map<string, st
   }
   return out;
 }
+
+/**
+ * Which imported rows to take back off the list.
+ *
+ * Only rows the sync can still judge: their Square order was in this read AND
+ * their line is still on a variation we map. "Not in `desired`" alone is not
+ * a refund. It is also what an order older than the read window looks like,
+ * and what every order looks like the moment a showing's mapping moves to a
+ * different variation. Either of those used to mark paid people refunded.
+ * Rows the sync cannot judge are left as they are.
+ */
+export function ticketsToRemove<T extends { square_import_ref: string | null; status: string }>(
+  existing: T[],
+  desired: DesiredTicket[],
+  orders: any[],
+  variationToShowing: Map<string, string>,
+): T[] {
+  const wanted = new Set(desired.map((d) => d.ref));
+  // order id -> uids of its lines that are on a mapped variation
+  const judged = new Map<string, Set<string>>();
+  for (const o of orders) {
+    if (!o?.id) continue;
+    const uids = new Set<string>();
+    for (const li of o.line_items ?? []) {
+      if (li?.uid && li?.catalog_object_id && variationToShowing.has(li.catalog_object_id)) uids.add(li.uid);
+    }
+    judged.set(o.id, uids);
+  }
+  return existing.filter((e) => {
+    if (e.status !== 'confirmed' || !e.square_import_ref || wanted.has(e.square_import_ref)) return false;
+    const parts = e.square_import_ref.split(':');
+    if (parts[0] !== 'sq' || parts.length < 4) return false;
+    const orderId = parts[1];
+    const uid = parts.slice(2, -1).join(':');
+    return judged.get(orderId)?.has(uid) ?? false;
+  });
+}

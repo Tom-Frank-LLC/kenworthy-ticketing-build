@@ -15,6 +15,7 @@
 // - Idempotent: every admitted person has a square_import_ref, unique in the
 //   table, so running this twice — or from two tills at once — adds nothing.
 // - A refund in Square takes people back off: their rows become 'refunded'.
+//   Only for orders this read saw, on lines still mapped (ticketsToRemove).
 // - A row the database refuses (capacity, a showing long past) is reported back
 //   with the database's sentence. Never dropped silently: those are people who
 //   have already paid.
@@ -25,7 +26,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.0';
 import { corsHeaders, json, preflight } from '../_shared/http.ts';
 import { requireRole } from '../_shared/callers.ts';
 import { loadSquareConfig, squareFetch, type SquareConfig } from '../_shared/square.ts';
-import { type DesiredTicket, desiredTickets, SQUARE_LINK_SOURCE } from '../_shared/square_link.ts';
+import { type DesiredTicket, desiredTickets, SQUARE_LINK_SOURCE, ticketsToRemove } from '../_shared/square_link.ts';
 
 declare const Deno: any;
 
@@ -152,7 +153,6 @@ Deno.serve(async (req: Request) => {
   if (fetched.error) return json({ error: fetched.error }, 502);
 
   const desired = desiredTickets(fetched.orders, variationToShowing);
-  const desiredRefs = new Set(desired.map((d) => d.ref));
 
   // What is already on the list. Paged: PostgREST caps a select at 1000 rows
   // without saying so, and a sold-out weekend can pass that.
@@ -171,8 +171,9 @@ Deno.serve(async (req: Request) => {
   }
   const existingRefs = new Set(existing.map((e) => e.square_import_ref));
 
-  // Taken back off: on our list, no longer in Square's (refunded).
-  const toRemove = existing.filter((e) => e.status === 'confirmed' && !desiredRefs.has(e.square_import_ref));
+  // Taken back off: refunded in Square. Only rows whose order this read saw,
+  // on a line still mapped; see ticketsToRemove for why "missing" is not enough.
+  const toRemove = ticketsToRemove(existing, desired, fetched.orders, variationToShowing);
   let removed = 0;
   if (toRemove.length) {
     const { data, error } = await admin
