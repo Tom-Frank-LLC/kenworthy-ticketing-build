@@ -784,9 +784,17 @@ Deno.serve(auditedHandler(async (req: Request, audit: StaffAuditContext) => {
 
       // Does the variation already exist on the item, under either separator or
       // any spelling of the tier?
-      const match = (item.item_data?.variations ?? []).find((v: any) =>
-        sameVariation(v.item_variation_data?.name ?? "", d.variation_name)
-      );
+      //
+      // A mapping we already hold wins over the name. A variation made in the
+      // Square dashboard is named however its author typed it ("December 12
+      // at 2 PM", not our "Saturday, December 12 at 2 PM"), and a showing can
+      // be mapped to it by hand (BRIEF-rental-will-call). Matching by name
+      // alone read that as missing and appended a duplicate on the next save,
+      // which moved the mapping off the variation the payment links sell.
+      const variations = item.item_data?.variations ?? [];
+      const match =
+        (existing && variations.find((v: any) => v.id === existing.square_variation_id)) ||
+        variations.find((v: any) => sameVariation(v.item_variation_data?.name ?? "", d.variation_name));
 
       if (existing && match && existing.square_variation_id === match.id) {
         const priceNow = match.item_variation_data?.price_money?.amount ?? null;

@@ -1,5 +1,5 @@
 import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
-import { desiredTickets, orderIsPaid, refundedCents, splitCents } from './square_link.ts';
+import { desiredTickets, orderIsPaid, refundedCents, splitCents, ticketsToRemove } from './square_link.ts';
 
 /**
  * Shapes are the ones production Square returned for MBC's Nutcracker payment
@@ -97,4 +97,33 @@ Deno.test('splitCents keeps every cent', () => {
   assertEquals(splitCents(1001, 3), [334, 334, 333]);
   assertEquals(splitCents(0, 2), [0, 0]);
   assertEquals(splitCents(5, 0), []);
+});
+
+Deno.test('a refunded order takes its imported people off', () => {
+  const refunded = order({ refunds: [{ status: 'COMPLETED', amount_money: { amount: 4240 } }] });
+  const rows = [1, 2, 3, 4].map((n) => ({ square_import_ref: `sq:ORDER_A:L1:${n}`, status: 'confirmed' }));
+  const desired = desiredTickets([refunded], MAP);
+  assertEquals(ticketsToRemove(rows, desired, [refunded], MAP).length, 4);
+});
+
+Deno.test('an order outside the read window is not a refund', () => {
+  // Sold seven months before the show: older than the lookback, so absent.
+  const rows = [{ square_import_ref: 'sq:OLD_ORDER:L1:1', status: 'confirmed' }];
+  assertEquals(ticketsToRemove(rows, [], [order()], MAP), []);
+});
+
+Deno.test('a mapping that moved to another variation takes nobody off', () => {
+  const rows = [1, 2, 3, 4].map((n) => ({ square_import_ref: `sq:ORDER_A:L1:${n}`, status: 'confirmed' }));
+  const moved = new Map([['VAR_5PM_NEW', 'showing-5pm']]);
+  const desired = desiredTickets([order()], moved);
+  assertEquals(desired, []);
+  assertEquals(ticketsToRemove(rows, desired, [order()], moved), []);
+});
+
+Deno.test('rows already refunded, or still wanted, are left alone', () => {
+  const rows = [
+    { square_import_ref: 'sq:ORDER_A:L1:1', status: 'confirmed' },
+    { square_import_ref: 'sq:ORDER_A:L1:2', status: 'refunded' },
+  ];
+  assertEquals(ticketsToRemove(rows, desiredTickets([order()], MAP), [order()], MAP), []);
 });

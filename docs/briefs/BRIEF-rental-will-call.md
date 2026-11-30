@@ -63,7 +63,34 @@ For 12 Dec specifically, `scripts/square-will-call.mjs` produces the door list
 
   So part 1 needs no new flag. Not yet checked: `/showing/:id` opened directly
   for such a showing, and the Worker sitemap.
-- Still open: part 1 (create the listing on signing) and part 3 (the badge).
+- **Part 1 (a signed rental creates its listing) is built** in #434:
+  `create_unlisted_listing()` (the listing), `create_rental_listing(rental)`
+  (what a rental record says it is) and a BEFORE UPDATE trigger on
+  `contract_status` → `signed` that writes `linked_event_id` in the same row
+  update. A listing that fails never blocks the signature. Hand-made
+  listings (MBC, no rental record) use the same `create_unlisted_listing()`.
+  - **Showings come from the request's date and start time, not the Term.**
+    The Term runs from staff prep to clean-up, so its start is when the
+    building opens for the renter, not when the audience comes in. This
+    overrides "taken from the contract's Term" below.
+  - A run gets one showing a day (capped at two weeks); no usable time gets
+    the event with no showings; marquee bookings get nothing; a non-ticketed
+    rental gets `info_only` with walk-in showings.
+  - A ticketed rental's showings start at **$0**: the request has no price.
+    Staff set it, or the rental sells through Square and the price never
+    matters to us.
+- **Two safety fixes found while mapping the Nutcracker (#434):**
+  - `square-showing-variations` matched variations by name only. A
+    dashboard-made name ("December 12 at 2 PM") never matches ours
+    ("Saturday, December 12 at 2 PM"), so the next ShowingForm save would
+    have appended a duplicate in Square and moved the mapping onto it. A
+    mapping we hold now wins over the name.
+  - `square-link-sync` marked any imported row "refunded" once its order
+    dropped out of the read, which an order older than the 180-day window
+    does, and every order does if the mapping moves. Now only rows whose
+    order was read, on a line still mapped, can be taken off.
+- Still open: part 3 (the badge), and the execution signal (see Open
+  questions 4).
 
 ## What already exists
 
@@ -166,6 +193,11 @@ and surname. It takes its token from `SQUARE_ACCESS_TOKEN` or the Keychain item
 2. Who makes payment links today, and from which item? If the venue makes the
    Square item by hand, part 2 needs the attach step. If it can use our "Create
    in Square", it doesn't.
+4. **What counts as "executed"?** On 2026-11-30 only 1 of 19 production
+   rentals had `contract_status = 'signed'`. Contracts are mostly made as
+   blank contracts and signed on paper, which records nothing in the
+   database, so the signing trigger alone will rarely fire. See the
+   evaluation in Progress.
 3. Is "Rental will-call" for MBC accurate in our records? There is no rental
    request on file that we could see for MBC. The listing and the request may
    both be missing, not just the listing.
