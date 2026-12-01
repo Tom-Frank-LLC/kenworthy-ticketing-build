@@ -190,7 +190,11 @@ Deno.serve(async (req: Request) => {
 
   const price = parseTicketPrice(body.ticket_price);
   if ('error' in price) return json({ error: price.error }, 400);
-  if (price.price !== null && row.is_ticketed === true) row.ticket_price = price.price;
+  // Only meaningful when Kenworthy sells the tickets; a renter selling their
+  // own gets an external listing that no channel here can sell.
+  if (price.price !== null && row.is_ticketed === true && row.needs_digital_ticketing === true) {
+    row.ticket_price = price.price;
+  }
 
   // Equipment is a jsonb map of {key: count}. Bounded on both sides: the keys
   // are whatever the form offers, so they are length-capped rather than

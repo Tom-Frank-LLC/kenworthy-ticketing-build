@@ -26,15 +26,17 @@ import { suggestVariation } from '@/lib/squareVariationMatch';
  *   makes the listing too.
  * - The listing is an inactive event with active showings: off the public
  *   site and calendar, in the POS, Presales and the scanner.
+ * - Only a rental using Kenworthy's digital ticketing is sold here. One whose
+ *   renter sells the tickets is external (info_only): no channel here sells it.
  * - Square: link the item the renter's payment links sell, then match each
- *   showing to a variation. Matching takes Square's price, so the listing is
- *   never left at $0. Payment-link buyers then reach the door list.
+ *   showing to a variation. Payment-link buyers then reach the door list.
  */
 
 export interface RentalForPanel {
   id: string;
   event_title: string;
   is_ticketed: boolean | null;
+  needs_digital_ticketing?: boolean | null;
   venue_area: string | null;
   showtimes?: unknown;
   ticket_price?: number | string | null;
@@ -104,7 +106,7 @@ export function RentalListingPanel({ request: r, onChanged }: { request: RentalF
           event_start_time: first.time,
           end_date: last.date !== first.date ? last.date : null,
         } : {}),
-        ticket_price: r.is_ticketed && p !== '' ? Number(p) : null,
+        ticket_price: r.is_ticketed && r.needs_digital_ticketing && p !== '' ? Number(p) : null,
       } as any)
       .eq('id', r.id)
       .select('id');
@@ -115,7 +117,7 @@ export function RentalListingPanel({ request: r, onChanged }: { request: RentalF
   }
 
   // ---- listing ----------------------------------------------------------------
-  const [event, setEvent] = useState<{ id: string; title: string; is_active: boolean; square_item_id: string | null } | null>(null);
+  const [event, setEvent] = useState<{ id: string; title: string; is_active: boolean; square_item_id: string | null; ticket_type: string } | null>(null);
   const [listing, setListing] = useState<ListingShowing[]>([]);
   const [maps, setMaps] = useState<Mapping[]>([]);
   const [busyCreate, setBusyCreate] = useState(false);
@@ -123,7 +125,7 @@ export function RentalListingPanel({ request: r, onChanged }: { request: RentalF
   const loadListing = useCallback(async () => {
     if (!r.linked_event_id) { setEvent(null); setListing([]); setMaps([]); return; }
     const [{ data: ev }, { data: sh }] = await Promise.all([
-      supabase.from('events').select('id, title, is_active, square_item_id').eq('id', r.linked_event_id).maybeSingle(),
+      supabase.from('events').select('id, title, is_active, square_item_id, ticket_type').eq('id', r.linked_event_id).maybeSingle(),
       supabase.from('showings')
         .select('id, start_time, ticket_price, total_seats, is_active, no_ticket_required')
         .eq('event_id', r.linked_event_id)
@@ -224,7 +226,7 @@ export function RentalListingPanel({ request: r, onChanged }: { request: RentalF
         action: 'map_variation', showing_id: showingId, square_variation_id: variationId,
       });
       if (res.warning) toast.warning(res.warning);
-      else toast.success('Matched. The showing now sells at the Square price.');
+      else toast.success('Matched to the Square variation.');
       await loadListing();
     } catch (e: any) {
       toast.error(e.message);
@@ -253,7 +255,10 @@ export function RentalListingPanel({ request: r, onChanged }: { request: RentalF
   }
 
   const listed = !!r.linked_event_id;
-  const zeroPriced = listing.some((s) => !s.no_ticket_required && Number(s.ticket_price) === 0);
+  // Only a listing Kenworthy sells can be sold at the wrong price. An external
+  // one (the renter sells, e.g. through Square payment links) sells nowhere here.
+  const soldHere = event?.ticket_type === 'ticketed';
+  const zeroPriced = soldHere && listing.some((s) => !s.no_ticket_required && Number(s.ticket_price) === 0);
 
   return (
     <div className="space-y-6">
@@ -270,7 +275,7 @@ export function RentalListingPanel({ request: r, onChanged }: { request: RentalF
               When the audience comes. The contract Term (staff prep to clean-up) is set on the contract.
             </p>
             <ShowtimeRows rows={shows} onChange={setShows} />
-            {r.is_ticketed && (
+            {r.is_ticketed && r.needs_digital_ticketing && (
               <div className="space-y-1 max-w-xs">
                 <Label htmlFor={`${ids}-price`} className="font-serif text-sm">Ticket price ($)</Label>
                 <Input id={`${ids}-price`} type="number" min={0} step="0.01" inputMode="decimal"
@@ -321,6 +326,7 @@ export function RentalListingPanel({ request: r, onChanged }: { request: RentalF
               <div className="flex items-center gap-3 flex-wrap">
                 <span className="font-serif">{event?.title ?? 'Listing'}</span>
                 <Badge variant="outline">{event?.is_active ? 'Public' : 'Unlisted'}</Badge>
+                <Badge variant="outline">{soldHere ? 'Sold by Kenworthy' : 'Not sold here'}</Badge>
                 {event && (
                   <>
                     <Button asChild size="sm" variant="ghost">
@@ -334,7 +340,8 @@ export function RentalListingPanel({ request: r, onChanged }: { request: RentalF
               </div>
               {!event?.is_active && (
                 <p className="font-serif text-sm text-muted-foreground">
-                  Unlisted: not on the website or calendar. It sells at the POS, shows in Presales and scans at the door.
+                  Unlisted: not on the website or calendar. It shows in Presales and scans at the door.
+                  {soldHere ? ' Kenworthy sells its tickets at the POS.' : ' Its tickets are not sold by Kenworthy, online or at the POS.'}
                 </p>
               )}
               {listing.length === 0 ? (
@@ -347,7 +354,7 @@ export function RentalListingPanel({ request: r, onChanged }: { request: RentalF
                       <li key={s.id} className="p-3 space-y-2">
                         <div className="flex items-center gap-3 flex-wrap font-serif text-sm">
                           <span className="font-medium">{formatShowtime(s.start_time, 'EEE d MMM yyyy, h:mm a')}</span>
-                          <span>{s.no_ticket_required ? 'Walk-in, no tickets' : money(s.ticket_price)}</span>
+                          <span>{s.no_ticket_required ? 'Walk-in, no tickets' : soldHere ? money(s.ticket_price) : 'Tickets sold by the renter'}</span>
                           <span>{s.total_seats} seats</span>
                           {m && <Badge variant="outline">Square: {m.variation_name}</Badge>}
                           <Button asChild size="sm" variant="ghost">
@@ -402,7 +409,9 @@ export function RentalListingPanel({ request: r, onChanged }: { request: RentalF
                 {' '}Match each showing to the variation its payment link sells, above.
                 Payment-link buyers then appear in Presales and the ticket-holder list.
               </p>
-              {listing.some((s) => !s.no_ticket_required && !maps.some((m) => m.showing_id === s.id)) && (
+              {/* Our own variations only for a listing we sell; an external
+                  one is matched to the renter's variations above. */}
+              {soldHere && listing.some((s) => !s.no_ticket_required && !maps.some((m) => m.showing_id === s.id)) && (
                 <Button size="sm" variant="outline" onClick={addToSquare} disabled={busySquare === 'ensure'}>
                   {busySquare === 'ensure' ? 'Adding…' : 'Add unmatched showtimes to Square'}
                 </Button>
