@@ -1,10 +1,12 @@
 ---
 brief: archive-posters-commons
 title: Archive films show public-domain posters from Wikimedia Commons, and a dead poster no longer renders broken
-status: built
+status: shipped
+shipped_in: ["#423"]
+shipped_at: 2026-11-30
 track: ux
 date: 2026-11-16
-verified: false
+verified: true
 findings: FINDINGS-archive-posters-commons.md
 ---
 
@@ -27,7 +29,7 @@ FINDINGS-archive-posters-commons.md. Every file and its licence:
 answering 410 Gone, set to null so no surface renders a broken image. Old values:
 `docs/data/dead-wp-poster-urls-cleared-2026-11-30.csv` and one audit row each.
 
-## Code (this PR; not yet on production)
+## Code (#423; production version 607ed5b1 since 2026-11-30, rollback a8090187)
 
 - `ProductionMedia`: a poster that fails to load renders as no poster, and
   `onPosterError` tells the page. Keyed by URL, so a new URL is tried again.
