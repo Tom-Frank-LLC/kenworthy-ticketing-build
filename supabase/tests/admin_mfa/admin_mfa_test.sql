@@ -485,6 +485,26 @@ SELECT public.t_check('contract: a request links to one production at most (CHEC
   EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'rental_requests_one_linked_production'));
 UPDATE public.rental_requests SET linked_movie_id = NULL WHERE id = '40000000-0000-0000-0000-000000000001';
 
+-- Signing makes the rental its own listing (20261130231102), but not for a
+-- rental already linked to a film or live performance: that would be a second
+-- link, the CHECK would refuse the row, and the signature would fail
+-- (20261201014237).
+INSERT INTO public.rental_requests (id, applicant_name, email, event_title, status, contract_status, linked_movie_id)
+VALUES ('40000000-0000-0000-0000-000000000003', 'Lena Linked', 'lena@x.test', 'Linked film night', 'approved',
+        'sent', '10000000-0000-0000-0000-000000000001');
+SELECT public.t_expect('contract: a rental linked to a film can still be signed',
+  public.t_try('UPDATE public.rental_requests SET contract_status = ''signed'', signed_at = now(), signed_by_name = ''Lena Linked''
+                 WHERE id = ''40000000-0000-0000-0000-000000000003'''), 'ok');
+SELECT public.t_check('contract: signing it made no listing and kept the film link',
+  (SELECT linked_event_id IS NULL AND linked_movie_id = '10000000-0000-0000-0000-000000000001'
+     FROM public.rental_requests WHERE id = '40000000-0000-0000-0000-000000000003'));
+SELECT public.t_as(:'admin', 'authenticated', 'aal2');
+SET ROLE authenticated;
+SELECT public.t_expect('contract: create_listing_for_rental refuses a rental linked to a film',
+  public.t_try('SELECT public.create_listing_for_rental(''40000000-0000-0000-0000-000000000003'')'), 'PT409');
+RESET ROLE;
+DELETE FROM public.rental_requests WHERE id = '40000000-0000-0000-0000-000000000003';
+
 SELECT public.t_as(NULL, 'anon', NULL);
 SET ROLE anon;
 SELECT public.t_expect('anon cannot call host_production_contracts', public.t_try('SELECT * FROM public.host_production_contracts()'), '42501');

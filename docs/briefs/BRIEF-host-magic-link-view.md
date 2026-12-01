@@ -191,6 +191,24 @@ first new case. `src/pages/admin/HostDashboard.test.tsx` (8). Real staging data,
 rolled back: an aal1 temporary host saw 1 contract and exactly its 1 PDF, not a
 second request linked to another production, and 0 request rows.
 
+**Meeting the rental listings work (#434–#436, 2026-11-30).** Main now writes
+`linked_event_id` too: signing a rental creates its own unlisted event and links
+it (`rental_signed_creates_listing`), and an admin can make it early with
+`create_listing_for_rental`. That is the same meaning, so a host assigned to that
+listing sees the contract with no picker step. But both skipped only when
+`linked_event_id` was set, so a rental already linked to a film or live
+performance from the Hosts tab would have gained a second link, the CHECK would
+have refused the row, and **the signature itself would have failed**.
+`20261201014237_rental_listing_respects_production_link.sql` makes the trigger
+skip any linked rental and `create_listing_for_rental` refuse one with a message
+(PT409). `admin_mfa` +3 cases (130); without the migration, two fail with 23514.
+Relinking a rental from the Hosts tab leaves its auto-made listing in place,
+unlinked: an admin's explicit choice, and the listing may already have sales.
+
+On production the two `20261105…` migrations are older than ones already applied
+there, so `db push` needs `--include-all`. They run before
+`20261201014237`, in filename order.
+
 ## Getting back in: a fresh link (follow-up, 2026-11-30)
 
 Tom kept the first email and clicked it again 25 days later; it failed, and
