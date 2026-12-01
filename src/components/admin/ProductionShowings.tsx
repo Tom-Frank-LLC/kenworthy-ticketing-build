@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Ban, Calendar, Edit, Lock, LockOpen, Trash2, Undo2 } from 'lucide-react';
+import { Ban, Calendar, Edit, Lock, LockOpen, Trash2, Undo2, Users } from 'lucide-react';
 import { formatShowtime } from '@/lib/datetime';
 
 /**
@@ -11,18 +11,25 @@ import { formatShowtime } from '@/lib/datetime';
  *
  * The check-in figure is only meaningful once someone has actually scanned, so
  * it stays hidden at zero rather than showing "· 0 in" against every future
- * showing on the schedule.
+ * showing on the schedule. *
+ * `labelled` spells out "Ticket holders" beside the count. A bare "0 / 530"
+ * pill did not read as the way into the ticket-holder list: staff looking for
+ * a renter's door list could not find it (Nov 2026). The production row uses
+ * the label; the per-showing rows under it keep the compact pill, with the
+ * people icon to say what it opens.
  */
 export function TicketCountBadge({
   sold,
   scanned,
   capacity,
   onClick,
+  labelled = false,
 }: {
   sold: number;
   scanned: number;
   capacity: number;
   onClick: () => void;
+  labelled?: boolean;
 }) {
   const soldOut = capacity > 0 && sold >= capacity;
   return (
@@ -40,6 +47,8 @@ export function TicketCountBadge({
         variant={soldOut ? 'default' : 'secondary'}
         className="text-xs whitespace-nowrap cursor-pointer hover:bg-secondary/70 transition-colors"
       >
+        <Users className="h-3 w-3 mr-1" aria-hidden="true" />
+        {labelled && 'Ticket holders · '}
         {sold} / {capacity}
         {scanned > 0 && ` · ${scanned} in`}
       </Badge>

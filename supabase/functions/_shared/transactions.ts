@@ -134,7 +134,17 @@ export interface TransactionRow {
   locationId: string | null;
   match: SiteMatch | null;
   reconciliation: Reconciliation;
+  /**
+   * A paid payment-link order: the buyer collects at the door, so Square leaves
+   * it OPEN for good (it has no fulfillment to complete). Shown instead of the
+   * OPEN badge, which made a paid sale read as unfinished. `rental` when it
+   * sold one of our showings that a renter sells, else `plain` (film passes).
+   * See `markWillCall`.
+   */
+  willCall: WillCall;
 }
+
+export type WillCall = 'rental' | 'plain' | null;
 
 /** A row of ours that should have a Square counterpart. */
 export interface SiteRecord {
@@ -194,16 +204,43 @@ const REFUND_COUNTS = new Set(['APPROVED', 'PENDING', 'COMPLETED']);
  */
 const UNCOLLECTED_CARD_STATUSES = new Set(['FAILED', 'VOIDED']);
 
-/** Did this tender actually take money? A tender with no card details (cash) did. */
-export function tenderCollected(tender: any): boolean {
+/**
+ * Square still wants the whole total: nothing on this order has been paid.
+ *
+ * The only evidence the ORDER carries about a tender that has no card status.
+ */
+function nothingPaid(order: any): boolean {
+  const due = order?.net_amount_due_money?.amount;
+  const total = order?.total_money?.amount;
+  return Number.isFinite(due) && Number.isFinite(total) && total > 0 && due >= total;
+}
+
+/**
+ * Did this tender actually take money?
+ *
+ * A card tender says so itself (see UNCOLLECTED_CARD_STATUSES). Every other
+ * tender carries NO status on the order. A Cash App (`WALLET`) or Afterpay
+ * (`BUY_NOW_PAY_LATER`) attempt that failed still sits there as a tender for
+ * the full amount, so reading the tender alone counted it as paid. Measured on
+ * production 2026-11-30, 56,703 orders since June 2025: 77 such tenders, 69
+ * paid (every one with nothing left due) and 8 failed (payment FAILED, every
+ * one on a CANCELED order still owing its whole total). So a statusless tender
+ * counts only when the order no longer owes everything. The same test that
+ * `orderIsPaid` in square_link.ts applies to the payment-link import.
+ *
+ * `order` is optional for callers that only hold a tender; without it, a
+ * statusless tender is taken as collected, as before.
+ */
+export function tenderCollected(tender: any, order?: any): boolean {
   const status = tender?.card_details?.status;
-  return !(typeof status === 'string' && UNCOLLECTED_CARD_STATUSES.has(status.toUpperCase()));
+  if (typeof status === 'string') return !UNCOLLECTED_CARD_STATUSES.has(status.toUpperCase());
+  return !(order && nothingPaid(order));
 }
 
 export function normalizeOrder(order: any, catalog: CatalogIndex): TransactionRow {
   // A declined or voided card attempt is not a payment: leave it off the row,
   // so it neither reads as money "taken" nor lends its payment id to a match.
-  const tenders: TenderSummary[] = (order?.tenders ?? []).filter(tenderCollected).map((t: any) => ({
+  const tenders: TenderSummary[] = (order?.tenders ?? []).filter((t: any) => tenderCollected(t, order)).map((t: any) => ({
     type: typeof t?.type === 'string' ? t.type : 'OTHER',
     amountCents: cents(t?.amount_money),
     tipCents: cents(t?.tip_money),
@@ -280,6 +317,7 @@ export function normalizeOrder(order: any, catalog: CatalogIndex): TransactionRo
     locationId: order?.location_id ?? null,
     match: null,
     reconciliation: 'square_only',
+    willCall: null,
   };
 }
 
@@ -326,7 +364,34 @@ function firstRecipient(fulfillments: any): { display_name?: string; email_addre
 export function hasTender(order: any): boolean {
   // A tender is a payment only if it collected. Square keeps declined card
   // attempts on the order as tenders; see `tenderCollected`.
-  return Array.isArray(order?.tenders) && order.tenders.some(tenderCollected);
+  return Array.isArray(order?.tenders) && order.tenders.some((t: any) => tenderCollected(t, order));
+}
+
+/** Square's `source.name` for an order paid through a dashboard payment link. */
+export const PAYMENT_LINKS_SOURCE = 'Payment Links';
+
+/**
+ * Label paid payment-link orders as will-call, in place.
+ *
+ * Only OPEN ones: that state is the thing being relabelled. A payment-link
+ * order paid in cash at the bar is COMPLETED and shows no badge already. Every
+ * row here has a collected tender (`hasTender` selects them), so an OPEN
+ * payment-link row is a paid one.
+ *
+ * `rentalVariations` holds the Square variation ids mapped to our showings
+ * that a renter sells: an event Kenworthy does not sell itself (info only or
+ * RSVP), or one linked to a rental request. Not the rental link alone: MBC's
+ * Nutcracker has no rental request on file in production (checked 2026-11-30),
+ * and its orders are the reason this label exists. Everything else sold by a
+ * link (film passes) is plain will-call, which is also how staff tell a
+ * digital pass from a paper one.
+ */
+export function markWillCall(rows: TransactionRow[], rentalVariations: Set<string>): void {
+  for (const row of rows) {
+    row.willCall = row.source === PAYMENT_LINKS_SOURCE && row.state === 'OPEN'
+      ? (row.items.some((i) => i.catalogObjectId && rentalVariations.has(i.catalogObjectId)) ? 'rental' : 'plain')
+      : null;
+  }
 }
 
 /** "Adult - Sept 16 at 7 PM ×2 · Popcorn ×1" — enough to recognise a sale by. */
@@ -484,6 +549,7 @@ export function siteOnlyRows(records: SiteRecord[]): TransactionRow[] {
         ourTotalCents: rec.totalCents,
       },
       reconciliation: 'site_only',
+      willCall: null,
     };
   });
 }

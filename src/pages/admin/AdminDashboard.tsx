@@ -1308,6 +1308,7 @@ export default function AdminDashboard() {
                             sold={sold}
                             scanned={scanned}
                             capacity={capacity}
+                            labelled
                             onClick={() =>
                               openAttendees(
                                 item.title,

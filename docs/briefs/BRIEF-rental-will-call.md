@@ -1,11 +1,13 @@
 ---
 brief: rental-will-call
 title: Rental tickets sold by Square payment link reach the door, and a signed rental creates its own unlisted listing
-status: in-progress
+status: shipped
+shipped_in: ["#433", "#434", "#435", "#436", "#PRNUM"]
+shipped_at: 2026-11-30
 track: feature
 severity: P1
 date: 2026-11-30
-verified: false
+verified: true
 ---
 
 # Rental will-call
@@ -130,7 +132,23 @@ For 12 Dec specifically, `scripts/square-will-call.mjs` produces the door list
   Presales and the `square_link` pricing branch ignore `ticket_type`.
   Lesson: check a direct `/showing/:id` link for any new listing state, as
   the Progress note above said and nobody did.
-- Still open: part 3 (the badge).
+- **Import done, 2026-11-30.** Staff opened the Nutcracker ticket-holder list and the
+  sync imported 78 (2 PM) + 79 (5 PM) `square_link` tickets, all confirmed. Staff could
+  not find that list at first: it sat behind a bare "0 / 530" pill. The Live Events row
+  now reads "Ticket holders · N / capacity", and the rental panel has a **Ticket
+  holders** button (#PRNUM).
+- **Part 3 shipped (#PRNUM).** The Transactions tab shows a paid payment-link order as
+  **"Rental will-call"** or **"Will-call"** in place of OPEN (the CSV gains a Will-call
+  column; the drawer keeps Square's state beside it). Tom chose "Will-call" for film
+  passes, which tells digital passes from paper ones. Rental means the order's variation
+  is mapped to a showing Kenworthy does not sell itself (info only / RSVP) or one linked
+  to a rental request. Not the rental link alone: production has **no MBC rental
+  request** (checked 2026-11-30), and the Nutcracker is the case the label exists for.
+- **Cash App / Afterpay fix (#PRNUM).** `tenderCollected()` now takes the order. A
+  statusless tender counts only when the order no longer owes its whole total. Checked
+  against all 56,703 production orders since June 2025: it removes exactly the 8 failed
+  WALLET / BUY_NOW_PAY_LATER attempts (all CANCELED, full total due) and changes no
+  other tender. Those 8 had been listed in Transactions as sales.
 
 ## What already exists
 

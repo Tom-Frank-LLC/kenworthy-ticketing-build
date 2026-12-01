@@ -48,6 +48,7 @@ import {
   type CatalogIndex,
   filterRows,
   hasTender,
+  markWillCall,
   normalizeOrder,
   resolveTransactionRange,
   type SiteRecord,
@@ -258,6 +259,16 @@ Deno.serve(async (req: Request) => {
   }
 
   const { unmatched } = attachSiteMatches(rows, records);
+
+  // Read every request, like the site records: a mapping made a minute ago
+  // should relabel its orders now. A failed read leaves rental orders reading
+  // plain "Will-call", which is still true.
+  try {
+    markWillCall(rows, await loadRentalVariations(admin));
+  } catch (err) {
+    console.error('[square-transactions] rental variations unavailable', err);
+    markWillCall(rows, new Set());
+  }
   const allRows = [...rows, ...siteOnlyRows(unmatched)];
 
   // -------------------------------------------------------------------------
@@ -699,9 +710,31 @@ function clamp(n: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, Math.round(n)));
 }
 
-/** Structural clone of the parts attachSiteMatches() writes to. */
+/** Structural clone of the parts attachSiteMatches() and markWillCall() write to. */
 function cloneRow(row: TransactionRow): TransactionRow {
-  return { ...row, match: null, reconciliation: 'square_only' };
+  return { ...row, match: null, reconciliation: 'square_only', willCall: null };
+}
+
+/**
+ * Square variation ids for showings a renter sells. See `markWillCall`.
+ *
+ * Two small reads: the mappings with their event, then which events are linked
+ * to a rental request. A few hundred rows at most.
+ */
+async function loadRentalVariations(admin: any): Promise<Set<string>> {
+  const [maps, rentals] = await Promise.all([
+    pagedSelect(admin.from('showing_square_variations').select('square_variation_id, showings(event_id, events(ticket_type))')),
+    pagedSelect(admin.from('rental_requests').select('linked_event_id').not('linked_event_id', 'is', null)),
+  ]);
+  const rentalEvents = new Set((rentals as any[]).map((r) => r.linked_event_id));
+  const out = new Set<string>();
+  for (const m of maps as any[]) {
+    const eventId = m.showings?.event_id;
+    const type = m.showings?.events?.ticket_type;
+    if (!eventId) continue;
+    if (rentalEvents.has(eventId) || type === 'info_only' || type === 'rsvp') out.add(m.square_variation_id);
+  }
+  return out;
 }
 
 function pruneCache(now: number): void {
