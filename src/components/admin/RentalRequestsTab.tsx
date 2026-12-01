@@ -16,6 +16,7 @@ import { fetchAllRows } from '@/lib/fetchAllRows';
 import { invokeFunction } from '@/lib/functions';
 import { useTeamRoster, type TeamMember } from './useTeamRoster';
 import RentalInvoiceLines from './RentalInvoiceLines';
+import { RentalListingPanel } from './RentalListingPanel';
 import { appBaseUrl } from '@/lib/site';
 
 type RentalRequest = any;
@@ -258,6 +259,7 @@ export default function RentalRequestsTab() {
               onDelete={() => deleteRequest(open.id)}
               onGenerateInvoice={(regenerate) => generateInvoice(open, regenerate)}
               generating={generating === open.id}
+              onChanged={load}
             />
           )}
         </DialogContent>
@@ -266,7 +268,7 @@ export default function RentalRequestsTab() {
   );
 }
 
-function RequestDetail({ request: r, onStatus, team, onAssign, onSaveNotes, onDelete, onGenerateInvoice, generating }: {
+function RequestDetail({ request: r, onStatus, team, onAssign, onSaveNotes, onDelete, onGenerateInvoice, generating, onChanged }: {
   request: RentalRequest;
   onStatus: (s: string) => void;
   team: TeamMember[];
@@ -275,6 +277,7 @@ function RequestDetail({ request: r, onStatus, team, onAssign, onSaveNotes, onDe
   onDelete: () => void;
   onGenerateInvoice: (regenerate: boolean) => void;
   generating: boolean;
+  onChanged: () => void;
 }) {
   const [notes, setNotes] = useState(r.admin_notes || '');
   const equipment = (r.equipment && typeof r.equipment === 'object') ? r.equipment as Record<string, number> : {};
@@ -318,6 +321,10 @@ function RequestDetail({ request: r, onStatus, team, onAssign, onSaveNotes, onDe
           <Trash2 className="h-4 w-4 mr-1" /> Delete
         </Button>
       </div>
+
+      <DetailSection title="Showtimes, contract & listing">
+        <RentalListingPanel request={r} onChanged={onChanged} />
+      </DetailSection>
 
       <DetailSection title="Contact">
         <KV k="Applicant" v={r.applicant_name} />

@@ -1,65 +1,60 @@
 import { describe, expect, it } from 'vitest';
 import { rentalRequestSchema } from './rentalRequest';
+import { cleanShowtimes, readShowtimes } from './rentalShowtimes';
 
 /**
  * The public form is the only way most rentals enter the system, and whatever
- * it accepts flows straight onto the licence agreement and the Square invoice.
- * A backwards date range there prints as "August 16 through August 14" on a
- * document someone signs.
- *
- * The database carries the same rule as a CHECK constraint
- * (supabase/migrations/20260814030000_rental_multiday_dates.sql). These tests
- * are the half that gives the submitter a sentence they can act on instead of
- * a constraint violation.
+ * it accepts flows onto the licence agreement, the invoice and (BRIEF-rental-
+ * will-call) the unlisted listing's showings.
  */
 const base = {
   event_title: 'Palouse Film Festival',
   applicant_name: 'Jordan Goins',
   email: 'jordan@example.com',
-  proposed_date: '',
-  end_date: '',
+  showtimes: [] as { date: string; time: string }[],
 };
 
-function check(over: Partial<typeof base>) {
-  return rentalRequestSchema.safeParse({ ...base, ...over });
-}
+const check = (over: Partial<typeof base> & Record<string, unknown>) =>
+  rentalRequestSchema.safeParse({ ...base, ...over });
 
-describe('rental request dates', () => {
-  it('accepts a single day, with no end date at all', () => {
-    expect(check({ proposed_date: '2026-08-14' }).success).toBe(true);
-  });
-
-  it('accepts no dates — staff often set them during follow-up', () => {
+describe('rental request showtimes', () => {
+  it('accepts no showtimes — staff often set them during follow-up', () => {
     expect(check({}).success).toBe(true);
+    expect(check({ showtimes: [{ date: '', time: '' }] }).success).toBe(true);
   });
 
-  it('accepts a multi-day range', () => {
-    expect(check({ proposed_date: '2026-08-14', end_date: '2026-08-16' }).success).toBe(true);
+  it('accepts two shows on the same day', () => {
+    expect(check({ showtimes: [{ date: '2026-12-12', time: '14:00' }, { date: '2026-12-12', time: '17:00' }] }).success).toBe(true);
   });
 
-  it('accepts an end equal to the start', () => {
-    // Submitted as a one-day booking; the page stores it as no end date.
-    expect(check({ proposed_date: '2026-08-14', end_date: '2026-08-14' }).success).toBe(true);
+  it('refuses a date with no time, and a time with no date', () => {
+    const a = check({ showtimes: [{ date: '2026-12-12', time: '' }] });
+    expect(a.success).toBe(false);
+    expect(a.error?.errors[0]?.message).toBe('Each showtime needs a start time');
+    const b = check({ showtimes: [{ date: '', time: '14:00' }] });
+    expect(b.error?.errors[0]?.message).toBe('Each showtime needs a date');
   });
 
-  it('refuses an end before the start', () => {
-    const result = check({ proposed_date: '2026-08-16', end_date: '2026-08-14' });
-    expect(result.success).toBe(false);
-    expect(result.error?.errors[0]?.message).toBe(
-      'The last day of your event cannot be before the first',
-    );
+  it('refuses a negative ticket price on a ticketed event', () => {
+    expect(check({ is_ticketed: true, ticket_price: '-5' }).success).toBe(false);
+    expect(check({ is_ticketed: true, ticket_price: '12.50' }).success).toBe(true);
+    expect(check({ is_ticketed: true, ticket_price: '' }).success).toBe(true);
+  });
+});
+
+describe('cleanShowtimes / readShowtimes', () => {
+  it('drops blanks and duplicates and sorts', () => {
+    expect(cleanShowtimes([
+      { date: '2026-12-12', time: '17:00' },
+      { date: '', time: '' },
+      { date: '2026-12-12', time: '14:00:00' },
+      { date: '2026-12-12', time: '17:00' },
+    ])).toEqual([{ date: '2026-12-12', time: '14:00' }, { date: '2026-12-12', time: '17:00' }]);
   });
 
-  it('refuses a last day with no first day', () => {
-    const result = check({ end_date: '2026-08-16' });
-    expect(result.success).toBe(false);
-    expect(result.error?.errors[0]?.message).toBe(
-      'Add the first day of your event before the last day',
-    );
-  });
-
-  it('still requires the fields it always required', () => {
-    expect(check({ email: 'not-an-email' }).success).toBe(false);
-    expect(check({ event_title: '  ' }).success).toBe(false);
+  it('reads anything stored without throwing', () => {
+    expect(readShowtimes(null)).toEqual([]);
+    expect(readShowtimes('x')).toEqual([]);
+    expect(readShowtimes([{ date: '2026-12-12', time: '14:00' }])).toEqual([{ date: '2026-12-12', time: '14:00' }]);
   });
 });

@@ -2312,11 +2312,13 @@ export type Database = {
           secondary_contact_email: string | null
           secondary_contact_name: string | null
           secondary_contact_phone: string | null
+          showtimes: Json
           signature_serial: string | null
           signed_at: string | null
           signed_by: string | null
           signed_by_name: string | null
           signed_by_title: string | null
+          signed_offline: boolean
           signed_pdf_path: string | null
           signed_pdf_sha256: string | null
           special_needs: string | null
@@ -2326,6 +2328,7 @@ export type Database = {
           square_invoice_url: string | null
           status: Database["public"]["Enums"]["rental_request_status"]
           submitted_at: string
+          ticket_price: number | null
           updated_at: string
           venue_area: string | null
           wants_beer_wine: boolean | null
@@ -2367,11 +2370,13 @@ export type Database = {
           secondary_contact_email?: string | null
           secondary_contact_name?: string | null
           secondary_contact_phone?: string | null
+          showtimes?: Json
           signature_serial?: string | null
           signed_at?: string | null
           signed_by?: string | null
           signed_by_name?: string | null
           signed_by_title?: string | null
+          signed_offline?: boolean
           signed_pdf_path?: string | null
           signed_pdf_sha256?: string | null
           special_needs?: string | null
@@ -2381,6 +2386,7 @@ export type Database = {
           square_invoice_url?: string | null
           status?: Database["public"]["Enums"]["rental_request_status"]
           submitted_at?: string
+          ticket_price?: number | null
           updated_at?: string
           venue_area?: string | null
           wants_beer_wine?: boolean | null
@@ -2422,11 +2428,13 @@ export type Database = {
           secondary_contact_email?: string | null
           secondary_contact_name?: string | null
           secondary_contact_phone?: string | null
+          showtimes?: Json
           signature_serial?: string | null
           signed_at?: string | null
           signed_by?: string | null
           signed_by_name?: string | null
           signed_by_title?: string | null
+          signed_offline?: boolean
           signed_pdf_path?: string | null
           signed_pdf_sha256?: string | null
           special_needs?: string | null
@@ -2436,6 +2444,7 @@ export type Database = {
           square_invoice_url?: string | null
           status?: Database["public"]["Enums"]["rental_request_status"]
           submitted_at?: string
+          ticket_price?: number | null
           updated_at?: string
           venue_area?: string | null
           wants_beer_wine?: boolean | null
