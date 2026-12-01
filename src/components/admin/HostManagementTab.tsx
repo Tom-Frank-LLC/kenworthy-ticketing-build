@@ -211,7 +211,7 @@ export default function HostManagementTab() {
    * Make someone a host of a production, by email address: invite-staff finds
    * their account or creates one with no password, grants the host role, adds
    * the assignment and emails the first access link, all server-side. They
-   * sign in at /host/login from then on. This is the only way in: staff need no
+   * sign in at /host/access from then on. This is the only way in: staff need no
    * host role, since they already see every production.
    */
   async function inviteHost(e: React.FormEvent) {

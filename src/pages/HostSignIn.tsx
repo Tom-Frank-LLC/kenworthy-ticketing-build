@@ -15,7 +15,9 @@ import {
 } from '@/lib/hostSignIn';
 
 /**
- * Sign-in for event hosts: an emailed link or code, no password.
+ * Event Host Access (/host/access): an emailed one-time code, no password.
+ * A host who already has a code from an email (an invite, or one staff sent)
+ * types it straight in; asking for another would replace it.
  * See src/lib/hostSignIn.ts for what the session can and cannot do.
  *
  * Not linked from anywhere a patron would look. A host reaches it from the link
@@ -27,6 +29,8 @@ export default function HostSignIn() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [step, setStep] = useState<'email' | 'code'>('email');
+  // Whether this visit asked for a code, or the host came with one already.
+  const [codeSent, setCodeSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,7 +47,18 @@ export default function HostSignIn() {
     const failure = await requestHostSignInLink(email);
     setBusy(false);
     if (failure) setError(failure);
-    else setStep('code');
+    else { setCodeSent(true); setStep('code'); }
+  }
+
+  /** Straight to the code: the address is needed to check it, nothing is sent. */
+  function haveCode() {
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setError('Enter your email address first: the code is checked against it.');
+      return;
+    }
+    setError(null);
+    setCodeSent(false);
+    setStep('code');
   }
 
   async function submitCode(e: React.FormEvent) {
@@ -92,19 +107,22 @@ export default function HostSignIn() {
                   onChange={e => setEmail(e.target.value)}
                 />
                 <p className="text-sm text-muted-foreground">
-                  The address the Kenworthy has on file for your event. We'll email you a link and a code; no password needed.
+                  The address the Kenworthy has on file for your event. We'll email you a one-time access code; no password needed.
                 </p>
               </div>
               {error && <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm">{error}</p>}
               <Button type="submit" className="w-full" disabled={busy}>
-                {busy ? 'Sending…' : 'Email me an access link'}
+                {busy ? 'Sending…' : 'Email me an access code'}
+              </Button>
+              <Button type="button" variant="outline" className="w-full" disabled={busy} onClick={haveCode}>
+                I already have a code
               </Button>
             </form>
           ) : (
             <form onSubmit={submitCode} className="space-y-4 mt-2">
-              <p className="text-sm" role="status">{LINK_SENT_MESSAGE}</p>
+              {codeSent && <p className="text-sm" role="status">{LINK_SENT_MESSAGE}</p>}
               <p className="text-sm text-muted-foreground">
-                Click the link in the email, or type the code here. Both work once, and expire after a while.
+                Type the access code from the email for {email.trim()}. It works once, and expires after a while.
               </p>
               <div className="space-y-2">
                 <Label htmlFor="host-code">Code</Label>
@@ -125,7 +143,7 @@ export default function HostSignIn() {
                 className="w-full text-sm text-muted-foreground hover:text-primary underline"
                 onClick={() => { setStep('email'); setCode(''); setError(null); }}
               >
-                Use a different address, or send another email
+                Use a different address, or send a new code
               </button>
             </form>
           )}

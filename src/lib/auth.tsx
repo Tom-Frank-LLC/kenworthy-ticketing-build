@@ -153,7 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // on token refresh and on returning to the tab — a listener would record
   // "signed in" several times a shift for someone who signed in once. This is
   // the only path into the admin screens: Auth.tsx offers password sign-in and
-  // a password reset. The one emailed-link entry point is /host/login
+  // a password reset. The one emailed-code entry point is /host/access
   // (lib/hostSignIn.ts), and the session it makes is aal1, which the database
   // gives nothing but a host-only account's own read-only view. It is not
   // logged here: a host-only sign-in changes nothing, and recordStaffLogin

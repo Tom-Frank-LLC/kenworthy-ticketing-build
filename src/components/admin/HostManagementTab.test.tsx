@@ -62,7 +62,7 @@ beforeEach(() => {
 
 describe('Hosts tab: Send host access link', () => {
   it('asks invite-staff to resend by account id, not by address', async () => {
-    invoke.mockResolvedValue({ email: 'rita@x.test', sign_in_url: 'https://site.test/host/login' });
+    invoke.mockResolvedValue({ email: 'rita@x.test', sign_in_url: 'https://site.test/host/access' });
     render(<HostManagementTab />);
     fireEvent.click(await screen.findByRole('button', { name: /send host access link/i }));
     await waitFor(() => expect(invoke).toHaveBeenCalledWith('invite-staff', { resend_host_link_for: 'u_host' }));
