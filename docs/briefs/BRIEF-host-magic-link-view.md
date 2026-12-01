@@ -1,12 +1,14 @@
 ---
 brief: host-magic-link-view
 title: A one-off event host signs in by emailed link and sees their own production's sales, read-only
-status: built
+status: shipped
 track: feature
 severity: P2
 date: 2026-11-05
-verified: false
-evidence: supabase/migrations/20261105025356_host_view_at_aal1.sql; supabase/migrations/20261105073034_host_production_contract.sql; supabase/tests/admin_mfa (127 cases)
+shipped_in: ["#414"]
+shipped_at: 2026-12-01
+verified: true
+evidence: supabase/migrations/20261105025356_host_view_at_aal1.sql; supabase/migrations/20261105073034_host_production_contract.sql; supabase/migrations/20261201014237_rental_listing_respects_production_link.sql; supabase/tests/admin_mfa (130 cases)
 ---
 
 # Brief (for Claude Code): Magic-link, view-only sales window for one-off event hosts
@@ -267,3 +269,19 @@ trip and reported it successful. Not yet exercised: a host opening the signed PD
 through the storage API from a browser (the policy is proven in SQL, against the
 real storage schema). That needs a host signed in on staging with a linked,
 archived contract.
+
+## Shipped (2026-12-01)
+
+Merged as #414 (`e674a31`). Production, in this order:
+
+- `db push --include-all`: the three migrations above (the two `20261105…` files
+  were older than migrations already applied there). Before it: 0 rentals had an
+  event link, so the unique indexes could not abort.
+- `invite-staff` v16 (rollback v15), `send-auth-email` v33 with `--no-verify-jwt`
+  (rollback v32).
+- Worker `ae959073` (rollback `340a574b`). Production matched main before the
+  deploy (`compare-prod-chunks.mjs`: identical apart from the known `dist-*` name
+  collision, checked by content). `/host/login` renders on kenworthy.org.
+
+Not yet exercised on production: a real host's emailed link, the resend button,
+and a host opening a signed PDF through the storage policy.
