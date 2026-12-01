@@ -52,7 +52,7 @@ describe('Event Host Access', () => {
   it('emails a new code and says so', async () => {
     page();
     typeEmail('rita@x.test');
-    fireEvent.click(screen.getByRole('button', { name: 'Email me an access code' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send me an access code' }));
     expect((await screen.findByRole('status')).textContent).toMatch(/emailed it an access code/);
     expect(request).toHaveBeenCalledWith('rita@x.test');
   });

@@ -8,7 +8,7 @@
 // out exactly which people: one DesiredTicket per admitted person, with a
 // stable ref so the importer can tell what it has already written.
 
-import { hasTender } from './transactions.ts';
+import { hasTender, tenderCollected } from './transactions.ts';
 
 export const SQUARE_LINK_SOURCE = 'Payment Links';
 
@@ -59,10 +59,7 @@ export function splitCents(total: number, n: number): number[] {
 
 /** The payment that paid for the order: its first collected tender's. */
 function paidTender(order: any): any | null {
-  return (order?.tenders ?? []).find((t: any) => {
-    const s = t?.card_details?.status;
-    return !(typeof s === 'string' && ['FAILED', 'VOIDED'].includes(s.toUpperCase()));
-  }) ?? null;
+  return (order?.tenders ?? []).find((t: any) => tenderCollected(t, order)) ?? null;
 }
 
 /**

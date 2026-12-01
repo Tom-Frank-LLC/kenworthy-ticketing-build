@@ -82,16 +82,16 @@ export default function HostSignIn() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <SEO
-        title="Event Host Access — Kenworthy"
+        title="Kenworthy event host access"
         description="For people hosting an event at the Kenworthy, to follow their ticket sales."
       />
-      <h1 className="sr-only">Event Host Access</h1>
+      <h1 className="sr-only">Kenworthy event host access</h1>
       <Card className="w-full max-w-md glass glow-primary">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-2">
             <KenworthyMark treatment="white" className="h-12 sm:h-14" />
           </div>
-          <CardDescription>Event Host Access — follow your event's ticket sales</CardDescription>
+          <CardDescription>Kenworthy event host access</CardDescription>
         </CardHeader>
         <CardContent>
           {step === 'email' ? (
@@ -107,12 +107,12 @@ export default function HostSignIn() {
                   onChange={e => setEmail(e.target.value)}
                 />
                 <p className="text-sm text-muted-foreground">
-                  The address the Kenworthy has on file for your event. We'll email you a one-time access code; no password needed.
+                  Please enter the email associated with your event, so that we can send you a new access code
                 </p>
               </div>
               {error && <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm">{error}</p>}
               <Button type="submit" className="w-full" disabled={busy}>
-                {busy ? 'Sending…' : 'Email me an access code'}
+                {busy ? 'Sending…' : 'Send me an access code'}
               </Button>
               <Button type="button" variant="outline" className="w-full" disabled={busy} onClick={haveCode}>
                 I already have a code

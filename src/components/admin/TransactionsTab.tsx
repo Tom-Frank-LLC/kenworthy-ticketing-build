@@ -144,6 +144,13 @@ interface TransactionRow {
   locationId: string | null;
   match: SiteMatch | null;
   reconciliation: Reconciliation;
+  /** A paid payment-link order the buyer collects at the door. Optional: an older function omits it. */
+  willCall?: 'rental' | 'plain' | null;
+}
+
+/** What a will-call order shows in place of Square's permanent OPEN. */
+function willCallLabel(row: Pick<TransactionRow, 'willCall'>): string | null {
+  return row.willCall === 'rental' ? 'Rental will-call' : row.willCall === 'plain' ? 'Will-call' : null;
 }
 
 /**
@@ -812,8 +819,14 @@ function TransactionRowView({
         <TableCell className="whitespace-nowrap">
           {row.source}
           {/* An OPEN check is real money that has not been closed out. Worth
-              seeing, since a state filter is exactly what used to hide it. */}
-          {row.state && row.state !== 'COMPLETED' && (
+              seeing, since a state filter is exactly what used to hide it.
+              Except a paid payment-link order: Square leaves those OPEN for
+              good, so it says will-call instead, which is what it is. */}
+          {willCallLabel(row) ? (
+            <Badge variant="outline" className="ml-2 text-xs" title={`Paid by payment link; Square shows it as ${row.state}`}>
+              {willCallLabel(row)}
+            </Badge>
+          ) : row.state && row.state !== 'COMPLETED' && (
             <Badge variant="outline" className="ml-2 text-xs">{row.state}</Badge>
           )}
         </TableCell>
@@ -1050,7 +1063,7 @@ function RowDetail({ row }: { row: TransactionRow }) {
             {row.state && (
               <>
                 <dt className="text-muted-foreground">State</dt>
-                <dd>{row.state}</dd>
+                <dd>{willCallLabel(row) ? `${willCallLabel(row)} (Square: ${row.state})` : row.state}</dd>
               </>
             )}
           </dl>
@@ -1164,6 +1177,7 @@ function downloadCsv(payload: TransactionsPayload) {
     'Date collected',
     'Source',
     'Square state',
+    'Will-call',
     'Tender',
     'Buyer',
     'Buyer email',
@@ -1187,6 +1201,7 @@ function downloadCsv(payload: TransactionsPayload) {
       row.collectedAt ?? '',
       row.source,
       row.state,
+      willCallLabel(row) ?? '',
       row.tenderTypes.join(' '),
       row.buyerName ?? '',
       row.buyerEmail ?? '',
