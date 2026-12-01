@@ -102,8 +102,8 @@ async function sendHostSignInEmail(admin: any, email: string): Promise<string | 
   if (!error) return null;
   console.error('[invite-staff] sign-in email failed:', error.message);
   return /seconds|rate/i.test(error.message)
-    ? 'A sign-in email went to this address moments ago; wait a minute before sending another.'
-    : 'The sign-in email could not be sent. They can request one at the host sign-in page.';
+    ? 'An access link went to this address moments ago; wait a minute before sending another.'
+    : 'The access link could not be sent. They can request one at the host sign-in page.';
 }
 
 async function resendHostLink(admin: any, userId: string, actor: { id: string; email: string | null }): Promise<Response> {
@@ -214,7 +214,7 @@ async function finishHostInvite(o: {
     sign_in_url: `${siteBase}/host/login`,
     ...(privileged ? {
       notice: 'This account already holds a staff role, so it signs in with the staff sign-in ' +
-        '(password and authenticator code), not an emailed link. No sign-in email was sent.',
+        '(password and authenticator code), not an emailed link. No access link was sent.',
     } : {}),
     ...(linkError ? { notice: linkError } : {}),
     userId,

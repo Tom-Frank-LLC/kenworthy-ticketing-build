@@ -19,7 +19,7 @@ const UNREACHABLE = "We couldn't reach the sign-in service. Check your connectio
 
 /** What the form says after a request, whoever the address belongs to. */
 export const LINK_SENT_MESSAGE =
-  "If that address is set up as a host, we've emailed it a sign-in link and a code.";
+  "If that address is set up as a host, we've emailed it an access link and a code.";
 
 /**
  * Ask for a sign-in email.

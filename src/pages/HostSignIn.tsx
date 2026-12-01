@@ -97,7 +97,7 @@ export default function HostSignIn() {
               </div>
               {error && <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm">{error}</p>}
               <Button type="submit" className="w-full" disabled={busy}>
-                {busy ? 'Sending…' : 'Email me a sign-in link'}
+                {busy ? 'Sending…' : 'Email me an access link'}
               </Button>
             </form>
           ) : (

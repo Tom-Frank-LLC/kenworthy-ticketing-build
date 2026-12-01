@@ -95,7 +95,7 @@ export default function HostManagementTab() {
   const [inviting, setInviting] = useState(false);
   // Rows whose linked contract is being changed (the picker is shown).
   const [changingContract, setChangingContract] = useState<Set<string>>(new Set());
-  // Account ids with a sign-in email on its way, so the row's button can't be
+  // Account ids with an access link on its way, so the row's button can't be
   // pressed twice into Supabase's per-address rate limit.
   const [sendingTo, setSendingTo] = useState<Set<string>>(new Set());
 
@@ -210,7 +210,7 @@ export default function HostManagementTab() {
   /**
    * Make someone a host of a production, by email address: invite-staff finds
    * their account or creates one with no password, grants the host role, adds
-   * the assignment and emails the first sign-in link, all server-side. They
+   * the assignment and emails the first access link, all server-side. They
    * sign in at /host/login from then on. This is the only way in: staff need no
    * host role, since they already see every production.
    */
@@ -241,7 +241,7 @@ export default function HostManagementTab() {
       toast.success(`${res.email} ${what}.`, {
         description: res.notice
           ?? (res.sign_in_link_sent
-            ? `A sign-in email is on its way. Later visits: ${res.sign_in_url}`
+            ? `A host access link is on its way. Later visits: ${res.sign_in_url}`
             : `They sign in at ${res.sign_in_url} — no password needed.`),
         duration: 20000,
       });
@@ -257,7 +257,7 @@ export default function HostManagementTab() {
   }
 
   /**
-   * A fresh sign-in email for a host: the old link worked once and has
+   * A fresh access link for a host: the old link worked once and has
    * expired. The account is named by id; invite-staff reads its address from
    * auth and refuses a staff account (they use the staff sign-in) and an
    * account that hosts nothing.
@@ -268,12 +268,12 @@ export default function HostManagementTab() {
       const res = await invokeFunction<{ email: string; sign_in_url: string }>('invite-staff', {
         resend_host_link_for: userId,
       });
-      toast.success(`Sign-in email sent to ${res.email}`, {
+      toast.success(`Host access link sent to ${res.email}`, {
         description: `The link and code work once. Later visits: ${res.sign_in_url}`,
         duration: 12000,
       });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not send the sign-in email');
+      toast.error(err instanceof Error ? err.message : 'Could not send the host access link');
     } finally {
       setSendingTo(prev => { const next = new Set(prev); next.delete(userId); return next; });
     }
@@ -347,7 +347,7 @@ export default function HostManagementTab() {
                 checked={inviteSendLink}
                 onCheckedChange={v => setInviteSendLink(v === true)}
               />
-              <Label htmlFor="invite-host-send" className="font-normal">Email them a sign-in link now</Label>
+              <Label htmlFor="invite-host-send" className="font-normal">Send them a host access link now</Label>
             </div>
             <Button type="submit" disabled={inviting}>
               <UserPlus className="h-4 w-4 mr-1" /> {inviting ? 'Assigning…' : 'Assign Host'}
@@ -432,7 +432,7 @@ export default function HostManagementTab() {
                           disabled={sendingTo.has(a.user_id)}
                         >
                           <Send className="h-4 w-4 mr-1" aria-hidden="true" />
-                          {sendingTo.has(a.user_id) ? 'Sending…' : 'Email a sign-in link'}
+                          {sendingTo.has(a.user_id) ? 'Sending…' : 'Send host access link'}
                         </Button>
                         <Button variant="ghost" size="sm" onClick={() => removeAssignment(a.id)} aria-label="Remove this host assignment">
                           <Trash2 className="h-4 w-4 text-destructive" />

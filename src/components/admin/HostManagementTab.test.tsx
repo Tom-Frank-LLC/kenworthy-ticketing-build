@@ -60,19 +60,19 @@ beforeEach(() => {
   };
 });
 
-describe('Hosts tab: Email a sign-in link', () => {
+describe('Hosts tab: Send host access link', () => {
   it('asks invite-staff to resend by account id, not by address', async () => {
     invoke.mockResolvedValue({ email: 'rita@x.test', sign_in_url: 'https://site.test/host/login' });
     render(<HostManagementTab />);
-    fireEvent.click(await screen.findByRole('button', { name: /email a sign-in link/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /send host access link/i }));
     await waitFor(() => expect(invoke).toHaveBeenCalledWith('invite-staff', { resend_host_link_for: 'u_host' }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Sign-in email sent to rita@x.test', expect.anything()));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Host access link sent to rita@x.test', expect.anything()));
   });
 
   it('shows the refusal, for a staff account or a rate limit', async () => {
-    invoke.mockRejectedValue(new Error('A sign-in email went to this address moments ago; wait a minute before sending another.'));
+    invoke.mockRejectedValue(new Error('An access link went to this address moments ago; wait a minute before sending another.'));
     render(<HostManagementTab />);
-    fireEvent.click(await screen.findByRole('button', { name: /email a sign-in link/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /send host access link/i }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/moments ago/)));
   });
 });
