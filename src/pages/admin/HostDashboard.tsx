@@ -216,7 +216,7 @@ export default function HostDashboard() {
 
     const count = await exportContactsCsv(a.production.type, productionId, a.production.title);
     if (count === null) {
-      toast.info('No attendees found for this production');
+      toast.info('No ticket holders found for this production');
     } else {
       toast.success(`Exported ${count} contacts`);
     }
@@ -413,7 +413,7 @@ function ProductionManager({
         <TabsTrigger value="details">Details</TabsTrigger>
         <TabsTrigger value="showings">Showings</TabsTrigger>
         <TabsTrigger value="comps">Comp Tickets</TabsTrigger>
-        <TabsTrigger value="attendees">Attendees</TabsTrigger>
+        <TabsTrigger value="attendees">Ticket holders</TabsTrigger>
       </TabsList>
 
       <TabsContent value="details" className="pt-4">
@@ -447,7 +447,7 @@ function ProductionView({ showings, ticketCounts }: { showings: any[]; ticketCou
     <Tabs defaultValue="showings" className="w-full">
       <TabsList className="grid grid-cols-2 w-full">
         <TabsTrigger value="showings">Showings</TabsTrigger>
-        <TabsTrigger value="attendees">Attendees</TabsTrigger>
+        <TabsTrigger value="attendees">Ticket holders</TabsTrigger>
       </TabsList>
       <TabsContent value="showings" className="pt-4">
         {showings.length === 0 ? (
@@ -810,7 +810,7 @@ function AttendeesList({ showings }: { showings: any[] }) {
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : failed ? (
         <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm">
-          Couldn't load the attendee list. Try reloading the page.
+          Couldn't load the ticket holder list. Try reloading the page.
         </p>
       ) : rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">No tickets for this showing yet.</p>
