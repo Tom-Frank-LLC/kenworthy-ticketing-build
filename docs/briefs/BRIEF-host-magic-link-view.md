@@ -285,3 +285,24 @@ Merged as #414 (`e674a31`). Production, in this order:
 
 Not yet exercised on production: a real host's emailed link, the resend button,
 and a host opening a signed PDF through the storage policy.
+
+## One way to assign a host; the contract shown, not chosen (follow-up, 2026-11-30)
+
+Tom, after testing on staging: the Hosts tab had two ways to make a host and a
+contract picker that looked like a second assignment.
+
+- **"Assign a Host" (search an account, then pick a production) is gone.** It dated
+  from June: it searched display names among the first 1,000 profiles (every
+  guest buyer has one), so a renter usually wasn't findable, and its only other
+  use, making a staff member a host, has no purpose, since staff already see every
+  production. The email form, which finds or creates the account by address,
+  takes the name "Assign a Host".
+- **The contract picker left the form.** A rental signed since #434 links itself
+  to the listing it creates, so a host assigned to that listing gets its contract
+  with no step at all.
+- **On a host row, a linked contract is shown, not offered.** "Contract signed"
+  plus a Change button for admins. The picker appears only for a production with
+  no link (a rental signed before 2026-11-30, or a production made by hand), and
+  lists only contracts linked to no production. It used to list every rental, so
+  another production's contract could be picked, and picking it silently moved it
+  off that production.

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { SearchableSelect } from '@/components/ui/searchable-select';
-import { Trash2, UserPlus, Search, Users, Mail, FileText, Send } from 'lucide-react';
+import { Trash2, UserPlus, Users, FileText, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import { invokeFunction } from '@/lib/functions';
@@ -50,6 +50,10 @@ function linkedProductionKey(r: RentalContract): string | null {
   return null;
 }
 
+function rentalLabel(r: RentalContract): string {
+  return `${r.event_title || 'Untitled rental'}${r.proposed_date ? ` — ${formatPlainDate(r.proposed_date)}` : ''}`;
+}
+
 function assignmentProductionKey(a: { event_id: string | null; live_performance_id: string | null; movie_id: string | null }): string | null {
   if (a.event_id) return `event::${a.event_id}`;
   if (a.live_performance_id) return `live_performance::${a.live_performance_id}`;
@@ -81,20 +85,16 @@ interface Production {
 export default function HostManagementTab() {
   const { isAdmin } = useAuth();
   const [rentals, setRentals] = useState<RentalContract[]>([]);
-  const [inviteContractId, setInviteContractId] = useState(NO_CONTRACT);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [productions, setProductions] = useState<Production[]>([]);
-  const [profiles, setProfiles] = useState<{ id: string; display_name: string | null }[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedUserId, setSelectedUserId] = useState('');
-  const [selectedProductionKey, setSelectedProductionKey] = useState('');
   const [loading, setLoading] = useState(true);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteName, setInviteName] = useState('');
   const [inviteProductionKey, setInviteProductionKey] = useState('');
   const [inviteSendLink, setInviteSendLink] = useState(true);
   const [inviting, setInviting] = useState(false);
-  const [assignSendLink, setAssignSendLink] = useState(true);
+  // Rows whose linked contract is being changed (the picker is shown).
+  const [changingContract, setChangingContract] = useState<Set<string>>(new Set());
   // Account ids with a sign-in email on its way, so the row's button can't be
   // pressed twice into Supabase's per-address rate limit.
   const [sendingTo, setSendingTo] = useState<Set<string>>(new Set());
@@ -125,27 +125,32 @@ export default function HostManagementTab() {
 
   // Signed first: the dashboard shows a host the executed contract, so that is
   // nearly always the one being picked.
-  const contractOptions = useMemo(
-    () => [
-      { value: NO_CONTRACT, label: 'No contract', hint: '' },
-      ...[...rentals]
-        .sort((x, y) => Number(!!y.signed_pdf_sha256) - Number(!!x.signed_pdf_sha256)
-          || (y.proposed_date ?? '').localeCompare(x.proposed_date ?? ''))
-        .map(r => ({
-          value: r.id,
-          label: `${r.event_title || 'Untitled rental'}${r.proposed_date ? ` — ${formatPlainDate(r.proposed_date)}` : ''}`,
-          hint: `${r.applicant_name} · ${r.signed_pdf_sha256 ? 'Signed' : 'Not signed'}`,
-        })),
-    ],
+  const sortedRentals = useMemo(
+    () => [...rentals].sort((x, y) => Number(!!y.signed_pdf_sha256) - Number(!!x.signed_pdf_sha256)
+      || (y.proposed_date ?? '').localeCompare(x.proposed_date ?? '')),
     [rentals],
   );
+
+  /*
+   * The contracts a production may be linked to: those linked to no production
+   * yet, and its own. A rental signed since 2026-11-30 links itself to the
+   * listing it creates (20261130231102), so this is for older rentals and for
+   * productions made by hand. Offering another production's contract invited
+   * picking the wrong one, and picking it moved it away from that production.
+   */
+  const contractOptionsFor = (productionKey: string) => [
+    { value: NO_CONTRACT, label: 'No contract', hint: '' },
+    ...sortedRentals
+      .filter(r => { const k = linkedProductionKey(r); return k === null || k === productionKey; })
+      .map(r => ({ value: r.id, label: rentalLabel(r), hint: `${r.applicant_name} · ${r.signed_pdf_sha256 ? 'Signed' : 'Not signed'}` })),
+  ];
 
   useEffect(() => {
     loadData();
   }, []);
 
   async function loadData() {
-    const [assignmentsRes, eventsRes, performancesRes, moviesRes, profilesRes] = await Promise.all([
+    const [assignmentsRes, eventsRes, performancesRes, moviesRes] = await Promise.all([
       supabase.from('host_event_assignments').select('*'),
       supabase.from('events').select('id, title'),
       supabase.from('live_performances').select('id, title'),
@@ -155,7 +160,6 @@ export default function HostManagementTab() {
       fetchAllRows<{ id: string; title: string }>((from, to) =>
         supabase.from('movies').select('id, title').eq('is_archival', false).order('title').order('id').range(from, to)
       ),
-      supabase.from('profiles').select('id, display_name'),
     ]);
 
     // Paged and ordered, like the films: every rental is a candidate contract.
@@ -177,12 +181,10 @@ export default function HostManagementTab() {
       ...(moviesRes.data || []).map(m => ({ id: m.id, title: m.title, type: 'movie' as const })),
     ];
     setProductions(prods);
-    setProfiles(profilesRes.data || []);
 
-    // Enrich assignments with names. Read for the assigned accounts by id: the
-    // full profiles list above is the picker's, and every guest buyer has a
-    // profile, so it is cut off at PostgREST's 1,000 rows and a host invited by
-    // email (a new profile) would show as "Unknown User".
+    // Enrich assignments with names, reading the assigned accounts by id: every
+    // guest buyer has a profile, so a full profiles read is cut off at
+    // PostgREST's 1,000 rows and a host would show as "Unknown User".
     const rawAssignments = assignmentsRes.data || [];
     const assignedIds = [...new Set(rawAssignments.map(a => a.user_id))];
     const { data: assignedProfiles } = assignedIds.length
@@ -205,52 +207,12 @@ export default function HostManagementTab() {
     setLoading(false);
   }
 
-  const filteredProfiles = profiles.filter(p =>
-    (p.display_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    p.id.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  async function assignHost() {
-    if (!selectedUserId || !selectedProductionKey) {
-      toast.error('Select a user and a production');
-      return;
-    }
-
-    const [type, prodId] = selectedProductionKey.split('::');
-    const insertData: any = { user_id: selectedUserId };
-    if (type === 'event') insertData.event_id = prodId;
-    else if (type === 'live_performance') insertData.live_performance_id = prodId;
-    else if (type === 'movie') insertData.movie_id = prodId;
-
-    // Also ensure user has the host role
-    const { error: roleError } = await supabase
-      .from('user_roles')
-      .upsert({ user_id: selectedUserId, role: 'host' as any }, { onConflict: 'user_id,role' });
-
-    if (roleError) {
-      toast.error('Failed to assign host role: ' + roleError.message);
-      return;
-    }
-
-    const { error } = await supabase.from('host_event_assignments').insert(insertData);
-    if (error) {
-      if (error.message.includes('duplicate')) toast.error('This assignment already exists');
-      else toast.error(error.message);
-      return;
-    }
-
-    toast.success('Host assigned!');
-    if (assignSendLink) await sendSignInLink(selectedUserId);
-    setSelectedUserId('');
-    setSelectedProductionKey('');
-    setSearchTerm('');
-    loadData();
-  }
-
   /**
-   * A one-off renter who has no account: create it with no password, make it a
-   * host of this production, and email the first sign-in link, all server-side
-   * in invite-staff. They sign in at /host/login from then on.
+   * Make someone a host of a production, by email address: invite-staff finds
+   * their account or creates one with no password, grants the host role, adds
+   * the assignment and emails the first sign-in link, all server-side. They
+   * sign in at /host/login from then on. This is the only way in: staff need no
+   * host role, since they already see every production.
    */
   async function inviteHost(e: React.FormEvent) {
     e.preventDefault();
@@ -283,20 +245,12 @@ export default function HostManagementTab() {
             : `They sign in at ${res.sign_in_url} — no password needed.`),
         duration: 20000,
       });
-      if (inviteContractId !== NO_CONTRACT) {
-        try {
-          await linkContract(inviteProductionKey, inviteContractId);
-        } catch (err) {
-          toast.error(`The host was invited, but the contract was not linked: ${err instanceof Error ? err.message : err}`);
-        }
-      }
       setInviteEmail('');
       setInviteName('');
       setInviteProductionKey('');
-      setInviteContractId(NO_CONTRACT);
       loadData();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not invite that host');
+      toast.error(err instanceof Error ? err.message : 'Could not assign that host');
     } finally {
       setInviting(false);
     }
@@ -332,6 +286,7 @@ export default function HostManagementTab() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not link that contract');
     }
+    setChangingContract(prev => { const next = new Set(prev); next.delete(productionKey); return next; });
     loadData();
   }
 
@@ -356,14 +311,14 @@ export default function HostManagementTab() {
 
   return (
     <div className="space-y-6">
-      <CollapsibleSection id="rentals.hosts.invite" title="Invite a Host by Email" icon={Mail} defaultOpen>
+      <CollapsibleSection id="rentals.hosts.invite" title="Assign a Host" icon={UserPlus} defaultOpen>
         <form onSubmit={inviteHost} className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            For a renter who has no account. They get a read-only view of this production's ticket sales,
-            sign in with an emailed link or code, and never set a password. They can't change showings,
-            issue comps or see patrons' contact details.
+            For a renter. They get a read-only view of this production's ticket sales, sign in with an
+            emailed link or code, and never set a password. They can't change showings, issue comps or see
+            patrons' contact details. If they already have an account, it's used.
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label htmlFor="invite-host-email">Email</Label>
               <Input id="invite-host-email" type="email" required value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} />
@@ -384,20 +339,6 @@ export default function HostManagementTab() {
                 emptyText="No production matches that search."
               />
             </div>
-            {isAdmin && (
-              <div className="space-y-2">
-                <Label htmlFor="invite-host-contract">Rental contract (optional)</Label>
-                <SearchableSelect
-                  id="invite-host-contract"
-                  options={contractOptions}
-                  value={inviteContractId}
-                  onChange={setInviteContractId}
-                  placeholder="No contract"
-                  searchPlaceholder="Search rentals or renters…"
-                  emptyText="No rental matches that search."
-                />
-              </div>
-            )}
           </div>
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-2">
@@ -409,76 +350,10 @@ export default function HostManagementTab() {
               <Label htmlFor="invite-host-send" className="font-normal">Email them a sign-in link now</Label>
             </div>
             <Button type="submit" disabled={inviting}>
-              <Mail className="h-4 w-4 mr-1" /> {inviting ? 'Inviting…' : 'Invite Host'}
+              <UserPlus className="h-4 w-4 mr-1" /> {inviting ? 'Assigning…' : 'Assign Host'}
             </Button>
           </div>
         </form>
-      </CollapsibleSection>
-
-      {/* Assign new host */}
-      <CollapsibleSection id="rentals.hosts.assign" title="Assign a Host" icon={UserPlus}>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* User search */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium">User</label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search users..."
-                value={searchTerm}
-                onChange={(e) => { setSearchTerm(e.target.value); setSelectedUserId(''); }}
-                className="pl-9"
-              />
-            </div>
-            {searchTerm && !selectedUserId && (
-              <div className="border rounded-md max-h-40 overflow-y-auto bg-popover">
-                {filteredProfiles.length === 0 ? (
-                  <p className="p-2 text-sm text-muted-foreground">No users found</p>
-                ) : (
-                  filteredProfiles.slice(0, 10).map(p => (
-                    <button
-                      key={p.id}
-                      className="w-full text-left px-3 py-2 hover:bg-accent text-sm"
-                      onClick={() => { setSelectedUserId(p.id); setSearchTerm(p.display_name || p.id); }}
-                    >
-                      {p.display_name || p.id.slice(0, 8)}
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Production select */}
-          <div className="space-y-2">
-            <label htmlFor="host-production" className="text-sm font-medium">Production</label>
-            <SearchableSelect
-              id="host-production"
-              options={productionOptions}
-              value={selectedProductionKey}
-              onChange={setSelectedProductionKey}
-              placeholder="Select production…"
-              searchPlaceholder="Search films, events, performances…"
-              emptyText="No production matches that search."
-            />
-          </div>
-
-          <div className="flex items-end">
-            <Button onClick={assignHost} className="w-full">
-              <UserPlus className="h-4 w-4 mr-1" /> Assign Host
-            </Button>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 mt-4">
-          <Checkbox
-            id="assign-host-send"
-            checked={assignSendLink}
-            onCheckedChange={v => setAssignSendLink(v === true)}
-          />
-          <Label htmlFor="assign-host-send" className="font-normal">
-            Email them a sign-in link now (hosts only; staff accounts use the staff sign-in)
-          </Label>
-        </div>
       </CollapsibleSection>
 
       <CollapsibleSection
@@ -513,27 +388,42 @@ export default function HostManagementTab() {
                       </div>
                       <div className="flex items-center gap-2 flex-wrap">
                         {/* The contract belongs to the production, so every host
-                            of it shows, and changes, the same one. */}
-                        {isAdmin && productionKey ? (
+                            of it shows the same one. A linked contract is shown,
+                            not offered as a choice; the picker is for a production
+                            with none, or for an admin correcting a wrong link. */}
+                        {productionKey && contract && !changingContract.has(productionKey) ? (
+                          <div className="flex items-center gap-1">
+                            <Badge variant="outline" className="text-xs">
+                              <FileText className="h-3 w-3 mr-1" aria-hidden="true" />
+                              {contract.signed_pdf_sha256 ? 'Contract signed' : 'Contract not signed'}
+                              <span className="sr-only">: {rentalLabel(contract)}</span>
+                            </Badge>
+                            {isAdmin && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setChangingContract(prev => new Set(prev).add(productionKey))}
+                                aria-label={`Change the rental contract for ${name}`}
+                              >
+                                Change
+                              </Button>
+                            )}
+                          </div>
+                        ) : isAdmin && productionKey ? (
                           <div className="w-72 max-w-full">
                             <Label htmlFor={`host-contract-${a.id}`} className="sr-only">
                               Rental contract for {name}
                             </Label>
                             <SearchableSelect
                               id={`host-contract-${a.id}`}
-                              options={contractOptions}
-                              value={contract?.id ?? NO_CONTRACT}
+                              options={contractOptionsFor(productionKey)}
+                              value={contract?.id ?? ''}
                               onChange={v => changeContract(productionKey, v)}
-                              placeholder="No contract"
+                              placeholder="Link its rental contract…"
                               searchPlaceholder="Search rentals or renters…"
-                              emptyText="No rental matches that search."
+                              emptyText="No unlinked rental matches that search."
                             />
                           </div>
-                        ) : contract ? (
-                          <Badge variant="outline" className="text-xs">
-                            <FileText className="h-3 w-3 mr-1" aria-hidden="true" />
-                            {contract.signed_pdf_sha256 ? 'Contract signed' : 'Contract not signed'}
-                          </Badge>
                         ) : null}
                         <Button
                           variant="outline"
