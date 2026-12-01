@@ -36,6 +36,7 @@ import {
   orderSlides,
   type FeaturedSlide,
 } from '@/lib/featuredSlides';
+import { PosterImage } from '@/components/PosterImage';
 
 /**
  * The home page's curator carousel, from the admin side — both halves of it.
@@ -678,19 +679,18 @@ export default function FeaturedSlidesTab() {
               return (
                 <Card key={`${pick.kind}-${pick.id}`}>
                   <CardContent className="p-4 flex items-center gap-4 flex-wrap">
-                    {pick.posterUrl ? (
-                      <img
-                        src={pick.posterUrl}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="h-16 w-24 shrink-0 rounded object-contain bg-muted border border-border"
-                      />
-                    ) : (
-                      <div className="h-16 w-24 shrink-0 rounded border border-dashed border-border flex items-center justify-center text-muted-foreground">
-                        <ImageIcon className="h-5 w-5" />
-                      </div>
-                    )}
+                    <PosterImage
+                      src={pick.posterUrl}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="h-16 w-24 shrink-0 rounded object-contain bg-muted border border-border"
+                      fallback={
+                        <div className="h-16 w-24 shrink-0 rounded border border-dashed border-border flex items-center justify-center text-muted-foreground">
+                          <ImageIcon className="h-5 w-5" />
+                        </div>
+                      }
+                    />
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">

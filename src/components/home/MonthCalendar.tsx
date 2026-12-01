@@ -19,6 +19,7 @@ import {
   weekStart,
 } from '@/lib/calendarWindow';
 import type { FeedItem } from './TrailerFeed';
+import { PosterImage } from '@/components/PosterImage';
 
 const TYPE_ICON = {
   movie: Film,
@@ -78,18 +79,17 @@ function DayShowings({
                     : 'border-accent/20 hover:border-primary hover:bg-primary/5 transition-colors',
                 )}
               >
-                {it.posterUrl ? (
-                  <img
-                    src={it.posterUrl}
-                    alt=""
-                    loading="lazy"
-                    className="w-14 h-20 shrink-0 object-cover rounded bg-muted lg:w-full lg:h-auto lg:aspect-[2/3]"
-                  />
-                ) : (
-                  <div className="w-14 h-20 shrink-0 rounded bg-muted flex items-center justify-center lg:w-full lg:h-auto lg:aspect-[2/3]">
-                    <Icon className="w-5 h-5 text-muted-foreground lg:w-8 lg:h-8" />
-                  </div>
-                )}
+                <PosterImage
+                  src={it.posterUrl}
+                  alt=""
+                  loading="lazy"
+                  className="w-14 h-20 shrink-0 object-cover rounded bg-muted lg:w-full lg:h-auto lg:aspect-[2/3]"
+                  fallback={
+                    <div className="w-14 h-20 shrink-0 rounded bg-muted flex items-center justify-center lg:w-full lg:h-auto lg:aspect-[2/3]">
+                      <Icon className="w-5 h-5 text-muted-foreground lg:w-8 lg:h-8" />
+                    </div>
+                  }
+                />
                 <div className="flex-1 min-w-0 lg:flex-none lg:w-full">
                   <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground mb-0.5">
                     <Icon className="w-3 h-3" />

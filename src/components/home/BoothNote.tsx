@@ -26,6 +26,7 @@ import {
   slideAltText,
   type FeaturedSlideView,
 } from '@/lib/featuredSlides';
+import { useLoadableImage } from '@/hooks/useLoadableImage';
 
 /**
  * The showings the curator wants you to see, under the listing on the home
@@ -233,12 +234,13 @@ const MEDIA_CELL =
  * being 2:3 and becomes whatever height is left — `contain` means the artwork
  * still shows whole, just letterboxed on the plinth.
  */
-function SlideImage({ src, alt }: { src: string; alt: string }) {
+function SlideImage({ src, alt, onError }: { src: string; alt: string; onError: () => void }) {
   return (
     <div className="relative overflow-hidden rounded-sm bg-muted lg:h-full">
       <img
         src={src}
         alt={alt}
+        onError={onError}
         loading="lazy"
         decoding="async"
         className="w-full aspect-[2/3] object-contain transition-transform duration-700 group-hover:scale-[1.02] lg:aspect-auto lg:h-full"
@@ -321,7 +323,10 @@ function Pick({
   // `<p></p>`, which is truthy and would otherwise reserve the note's row in
   // the band for nothing.
   const hasNote = !isRichTextEmpty(item.curatorNote);
-  const hasPoster = Boolean(item.posterUrl);
+  // A poster that fails to load counts as none, so the slide takes its
+  // no-artwork shape rather than framing a broken image.
+  const poster = useLoadableImage(item.posterUrl);
+  const hasPoster = poster.src !== null;
 
   // useFeed drops finished showings when it loads, so this only bites in a
   // tab left open across an end — which is the one case where the page would
@@ -372,14 +377,14 @@ function Pick({
         </>
       }
       media={
-        item.posterUrl ? (
+        poster.src ? (
           <button
             type="button"
             onClick={() => onSelect?.(item)}
             aria-label={`Details for ${item.title}`}
             className={MEDIA_CELL}
           >
-            <SlideImage src={item.posterUrl} alt={item.title} />
+            <SlideImage src={poster.src} alt={item.title} onError={poster.onError} />
           </button>
         ) : null
       }
@@ -463,8 +468,9 @@ function ManualSlide({ slide }: { slide: FeaturedSlideView }) {
   // taken out of the tab order rather than labelled: it goes exactly where the
   // button below it goes, and two stops at one destination is a tax on anyone
   // navigating by keyboard or by a list of links.
-  const picture = slide.imageUrl ? (
-    <SlideImage src={slide.imageUrl} alt={slideAltText(slide)} />
+  const image = useLoadableImage(slide.imageUrl);
+  const picture = image.src ? (
+    <SlideImage src={image.src} alt={slideAltText(slide)} onError={image.onError} />
   ) : null;
 
   return (
