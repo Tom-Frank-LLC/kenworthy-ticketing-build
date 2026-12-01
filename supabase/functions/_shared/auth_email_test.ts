@@ -6,7 +6,7 @@
 // The signature check is the only thing standing between this endpoint and an
 // open password-reset relay, so it gets the bulk of the coverage.
 
-import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
+import { assert, assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
 import { verifyStandardWebhook, normalizeSecret, WEBHOOK_TOLERANCE_SECONDS } from './webhook.ts';
 import {
   buildVerifyUrl,
@@ -16,6 +16,7 @@ import {
   deliverableWithoutRole,
   esc,
   holdsSignInRole,
+  hostSignInAgainUrl,
 } from './auth-email.ts';
 
 // A real-looking secret: 24 random bytes, base64. Not a live credential.
@@ -139,6 +140,29 @@ Deno.test('recovery email carries the link, not a bare code', () => {
   assertEquals(html.includes('Reset password'), true);
 });
 
+Deno.test('a recovery email never shows the code: a reset link is all it carries', () => {
+  const html = buildAuthEmailHtml({ action: 'recovery', verifyUrl: 'https://x.test/verify?token=abc', token: '123456' });
+  const text = buildAuthEmailText({ action: 'recovery', verifyUrl: 'https://x.test/verify?token=abc', token: '123456' });
+  assertEquals(html.includes('123456'), false);
+  assertEquals(text.includes('123456'), false);
+});
+
+// /host/login takes either: the link in this browser, or the code typed in another.
+Deno.test('a magic link carries the code as well as the link', () => {
+  const opts = { action: 'magiclink', verifyUrl: 'https://x.test/verify?token=abc', token: '482913' };
+  const html = buildAuthEmailHtml(opts);
+  const text = buildAuthEmailText(opts);
+  assertEquals(html.includes('https://x.test/verify?token=abc'), true);
+  assertEquals(html.includes('482913'), true);
+  assertEquals(text.includes('https://x.test/verify?token=abc'), true);
+  assertEquals(text.includes('Or enter this code: 482913'), true);
+});
+
+Deno.test('a magic link with no code in the payload shows no empty code box', () => {
+  const html = buildAuthEmailHtml({ action: 'magiclink', verifyUrl: 'https://x.test/verify' });
+  assertEquals(html.includes('Or enter this code'), false);
+});
+
 Deno.test('reauthentication shows the code and no link', () => {
   const html = buildAuthEmailHtml({ action: 'reauthentication', verifyUrl: 'https://x.test/verify', token: '654321' });
   assertEquals(html.includes('654321'), true);
@@ -205,4 +229,29 @@ Deno.test('a failed lookup is null — the hook fails closed, not open', async (
   const throwing = (() => Promise.reject(new Error('down'))) as unknown as typeof fetch;
   assertEquals(await holdsSignInRole('u1', ENV, throwing), null);
   assertEquals(await holdsSignInRole('', ENV, rolesStub(200, []).impl), null);
+});
+
+Deno.test('a host\'s magic link names the permanent sign-in address', () => {
+  const again = hostSignInAgainUrl('https://tickets.example/host');
+  assertEquals(again, 'https://tickets.example/host/login');
+  const opts = { action: 'magiclink', verifyUrl: 'https://x.test/verify?token=abc', token: '482913', signInAgainUrl: again };
+  assert(buildAuthEmailHtml(opts).includes('https://tickets.example/host/login'));
+  assert(buildAuthEmailText(opts).includes('Next time, sign in at https://tickets.example/host/login'));
+});
+
+Deno.test('only a link back to /host earns the sign-in-again line', () => {
+  assertEquals(hostSignInAgainUrl('https://tickets.example/host/login'), 'https://tickets.example/host/login');
+  assertEquals(hostSignInAgainUrl('https://tickets.example/reset-password'), null);
+  assertEquals(hostSignInAgainUrl('https://tickets.example/hosting'), null);
+  assertEquals(hostSignInAgainUrl('javascript:alert(1)//host'), null);
+  assertEquals(hostSignInAgainUrl('not a url'), null);
+  assertEquals(hostSignInAgainUrl(undefined), null);
+  const html = buildAuthEmailHtml({ action: 'magiclink', verifyUrl: 'https://x.test/verify', token: '1', signInAgainUrl: null });
+  assert(!html.includes('Next time'));
+});
+
+Deno.test('a recovery email never carries the host line, even if asked', () => {
+  const opts = { action: 'recovery', verifyUrl: 'https://x.test/verify', signInAgainUrl: 'https://tickets.example/host/login' };
+  assert(!buildAuthEmailHtml(opts).includes('Next time'));
+  assert(!buildAuthEmailText(opts).includes('Next time'));
 });

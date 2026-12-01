@@ -29,6 +29,7 @@ import { verifyStandardWebhook } from '../_shared/webhook.ts';
 import {
   buildAuthEmailHtml,
   buildAuthEmailText,
+  hostSignInAgainUrl,
   buildVerifyUrl,
   copyFor,
   deliverableWithoutRole,
@@ -135,6 +136,7 @@ Deno.serve(async (req: Request) => {
   const token: string = (useNewToken ? data.token_new : data.token) ?? data.token ?? '';
 
   const verifyUrl = buildVerifyUrl(SUPABASE_URL, tokenHash, action, data.redirect_to ?? '');
+  const signInAgainUrl = hostSignInAgainUrl(data.redirect_to);
   const subject = copyFor(action).subject;
 
   if (!RESEND_API_KEY) {
@@ -153,8 +155,8 @@ Deno.serve(async (req: Request) => {
       to: [email],
       reply_to: REPLY_TO,
       subject,
-      html: buildAuthEmailHtml({ action, verifyUrl, token }),
-      text: buildAuthEmailText({ action, verifyUrl, token }),
+      html: buildAuthEmailHtml({ action, verifyUrl, token, signInAgainUrl }),
+      text: buildAuthEmailText({ action, verifyUrl, token, signInAgainUrl }),
     }),
   });
 

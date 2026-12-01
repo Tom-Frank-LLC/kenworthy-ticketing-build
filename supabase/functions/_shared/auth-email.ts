@@ -59,7 +59,7 @@ const COPY: Record<AuthAction, Copy> = {
   magiclink: {
     subject: 'Your Kenworthy sign-in link',
     heading: 'Sign in',
-    body: 'Use the button below to sign in. The link is single-use and expires shortly.',
+    body: 'Use the button below to sign in, or type the code shown under it. Each works once and expires shortly.',
     cta: 'Sign in',
   },
   invite: {
@@ -118,14 +118,45 @@ export function buildVerifyUrl(
   return `${base}?${params.toString()}`;
 }
 
+/**
+ * Where a host signs in next time, or null for any other email.
+ *
+ * A sign-in link works once and expires, so a host who keeps the first email
+ * and clicks it again weeks later gets an error page and no way forward. The
+ * email therefore names the permanent address. A host's link redirects to
+ * /host (hostSignIn.ts and invite-staff both ask for that), and GoTrue only
+ * passes a redirect_to that is on the project's allow list, so the origin is
+ * this site's own.
+ */
+export function hostSignInAgainUrl(redirectTo: string | undefined | null): string | null {
+  if (!redirectTo) return null;
+  let url: URL;
+  try {
+    url = new URL(redirectTo);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  if (url.pathname !== '/host' && !url.pathname.startsWith('/host/')) return null;
+  return `${url.origin}/host/login`;
+}
+
+const againLine = 'This link and code work once.';
+
 export function buildAuthEmailHtml(opts: {
   action: string;
   verifyUrl: string;
   /** Numeric code, shown as the fallback and as the whole point for reauthentication. */
   token?: string;
+  /** hostSignInAgainUrl(): the permanent sign-in address, for a host's magic link. */
+  signInAgainUrl?: string | null;
 }): string {
   const c = copyFor(opts.action);
   const isCodeOnly = opts.action === 'reauthentication';
+  // A magic link also carries the same sign-in as a code, for a host who opens
+  // the email on their phone but signed in on a laptop (/host/login takes it).
+  const codeToo = opts.action === 'magiclink' && !!opts.token;
+  const again = opts.action === 'magiclink' && opts.signInAgainUrl ? opts.signInAgainUrl : null;
 
   const action = isCodeOnly
     ? `
@@ -133,7 +164,15 @@ export function buildAuthEmailHtml(opts: {
         ${esc(opts.token ?? '')}
       </div>`
     : `
-      ${primaryButton(opts.verifyUrl, c.cta)}
+      ${primaryButton(opts.verifyUrl, c.cta)}${codeToo ? `
+      <div style="font:400 14px/1.6 ${sans};color:${brand.ink};padding-top:20px;">Or enter this code:</div>
+      <div style="font:700 30px/1.2 ${mono};letter-spacing:.18em;color:${brand.ink};padding:4px 0 2px;">
+        ${esc(opts.token ?? '')}
+      </div>` : ''}${again ? `
+      <div style="font:400 14px/1.6 ${sans};color:${brand.ink};padding-top:20px;">
+        ${againLine} Next time, sign in at<br />
+        <a href="${esc(again)}" style="color:${brand.ink};font-weight:700;">${esc(again)}</a>
+      </div>` : ''}
       <div style="font:400 12px/1.6 ${sans};color:${brand.faint};padding-top:14px;word-break:break-all;">
         Or paste this into your browser:<br />${esc(opts.verifyUrl)}
       </div>`;
@@ -162,11 +201,18 @@ export function buildAuthEmailText(opts: {
   action: string;
   verifyUrl: string;
   token?: string;
+  signInAgainUrl?: string | null;
 }): string {
   const c = copyFor(opts.action);
   const lines = [c.heading, '', c.body, ''];
   if (opts.action === 'reauthentication') lines.push(`Code: ${opts.token ?? ''}`);
-  else lines.push(opts.verifyUrl);
+  else {
+    lines.push(opts.verifyUrl);
+    if (opts.action === 'magiclink' && opts.token) lines.push('', `Or enter this code: ${opts.token}`);
+    if (opts.action === 'magiclink' && opts.signInAgainUrl) {
+      lines.push('', `${againLine} Next time, sign in at ${opts.signInAgainUrl}`);
+    }
+  }
   lines.push('', ...textFooter(NOT_YOU));
   return lines.join('\n');
 }
