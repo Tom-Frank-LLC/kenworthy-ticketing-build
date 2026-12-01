@@ -7,8 +7,10 @@ import {
   expectsSquare,
   filterRows,
   hasTender,
+  markWillCall,
   MAX_RANGE_DAYS,
   normalizeOrder,
+  PAYMENT_LINKS_SOURCE,
   POS_SOURCE,
   resolveTransactionRange,
   type SiteRecord,
@@ -236,6 +238,75 @@ Deno.test('cash and other tenders without card details count as collected', () =
   assert(tenderCollected({ type: 'CARD', card_details: { status: 'CAPTURED' } }));
   assert(tenderCollected({ type: 'CARD', card_details: { status: 'AUTHORIZED' } }));
   assertFalse(tenderCollected({ type: 'CARD', card_details: { status: 'failed' } }));
+});
+
+// The shapes production carries (56,703 orders since June 2025, read
+// 2026-11-30). A Cash App or Afterpay tender has no status on the order: the
+// 8 that failed sat on CANCELED orders still owing the whole total, and all
+// 69 that paid left nothing due.
+const wallet = (over: Record<string, unknown> = {}) => ({
+  id: 'T_W', payment_id: 'PAY_W', type: 'WALLET', amount_money: { amount: 1696 }, ...over,
+});
+
+Deno.test('a failed Cash App or Afterpay attempt is not a transaction', () => {
+  const failed = (t: unknown) => order({ state: 'CANCELED', tenders: [t], net_amount_due_money: { amount: 1696 } });
+  assertFalse(hasTender(failed(wallet())));
+  assertFalse(hasTender(failed(wallet({ type: 'BUY_NOW_PAY_LATER' }))));
+  assertEquals(normalizeOrder(failed(wallet()), EMPTY).tenders, []);
+  // A tip-bearing POS attempt: the tender is larger than the total, still nothing paid.
+  assertFalse(hasTender(order({ state: 'CANCELED', tenders: [wallet({ amount_money: { amount: 2000 } })], net_amount_due_money: { amount: 1696 } })));
+});
+
+Deno.test('a paid Cash App or Afterpay order still counts', () => {
+  const paid = order({ state: 'OPEN', tenders: [wallet()], net_amount_due_money: { amount: 0 } });
+  assert(hasTender(paid));
+  assertEquals(normalizeOrder(paid, EMPTY).tenderTypes, ['WALLET']);
+  assert(hasTender(order({ tenders: [wallet({ type: 'BUY_NOW_PAY_LATER' })], net_amount_due_money: { amount: 0 } })));
+  // No due amount on the order at all: trusted, as before.
+  assert(hasTender(order({ tenders: [wallet()] })));
+});
+
+Deno.test('a card status still decides a card tender, whatever is due', () => {
+  const o = order({ net_amount_due_money: { amount: 1696 } });
+  assert(tenderCollected({ type: 'CARD', card_details: { status: 'CAPTURED' } }, o));
+  assertFalse(tenderCollected(declined(), order({ net_amount_due_money: { amount: 0 } })));
+});
+
+// ---------------------------------------------------------------------------
+// Will-call
+// ---------------------------------------------------------------------------
+
+const linkOrder = (variation: string, over: Record<string, unknown> = {}) =>
+  normalizeOrder(order({
+    state: 'OPEN',
+    source: { name: PAYMENT_LINKS_SOURCE },
+    net_amount_due_money: { amount: 0 },
+    line_items: [{ uid: 'L1', name: 'Item', catalog_object_id: variation, quantity: '2', total_money: { amount: 1696 } }],
+    ...over,
+  }), EMPTY);
+
+Deno.test('a paid payment-link order for a renter-sold showing reads Rental will-call', () => {
+  const rows = [linkOrder('VAR_NUTCRACKER_2PM')];
+  markWillCall(rows, new Set(['VAR_NUTCRACKER_2PM']));
+  assertEquals(rows[0].willCall, 'rental');
+  // Square's own state is still on the row for anyone who wants it.
+  assertEquals(rows[0].state, 'OPEN');
+});
+
+Deno.test('any other paid payment-link order (a film pass) reads plain Will-call', () => {
+  const rows = [linkOrder('VAR_FILM_PASS')];
+  markWillCall(rows, new Set(['VAR_NUTCRACKER_2PM']));
+  assertEquals(rows[0].willCall, 'plain');
+});
+
+Deno.test('only OPEN payment-link orders are relabelled', () => {
+  const rows = [
+    linkOrder('VAR_NUTCRACKER_2PM', { state: 'COMPLETED' }), // a beer paid in cash: no badge today
+    normalizeOrder(order({ state: 'OPEN' }), EMPTY), // an open POS check keeps OPEN
+    normalizeOrder(order({ state: 'OPEN', source: { name: 'Square Online' }, line_items: [{ catalog_object_id: 'VAR_NUTCRACKER_2PM' }] }), EMPTY),
+  ];
+  markWillCall(rows, new Set(['VAR_NUTCRACKER_2PM']));
+  assertEquals(rows.map((r) => r.willCall), [null, null, null]);
 });
 
 Deno.test('the order state is carried on the row, not filtered away', () => {

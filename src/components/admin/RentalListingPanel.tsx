@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, ExternalLink, Link2, Plus, Search } from 'lucide-react';
+import { BadgeCheck, ExternalLink, Link2, Plus, Search, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ShowtimeRows } from '@/components/rentals/ShowtimeRows';
 import { MarkSignedOffline } from '@/components/contract/MarkSignedOffline';
+import { AttendeeSheet } from '@/components/admin/AttendeeSheet';
 import { formatShowtime } from '@/lib/datetime';
 import { invokeFunction } from '@/lib/functions';
 import { cleanShowtimes, readShowtimes, showtimeProblem, type ShowtimeRow } from '@/lib/rentalShowtimes';
@@ -121,6 +122,9 @@ export function RentalListingPanel({ request: r, onChanged }: { request: RentalF
   const [listing, setListing] = useState<ListingShowing[]>([]);
   const [maps, setMaps] = useState<Mapping[]>([]);
   const [busyCreate, setBusyCreate] = useState(false);
+  // The door list. Opening it also runs the Square payment-link sync, so this
+  // is where a renter's link buyers become ticket holders.
+  const [holdersOpen, setHoldersOpen] = useState(false);
 
   const loadListing = useCallback(async () => {
     if (!r.linked_event_id) { setEvent(null); setListing([]); setMaps([]); return; }
@@ -335,6 +339,9 @@ export function RentalListingPanel({ request: r, onChanged }: { request: RentalF
                     <Button asChild size="sm" variant="ghost">
                       <Link to={`/admin/showings/new?kind=live&event=${event.id}`}><Plus className="h-4 w-4 mr-1" /> Add showing</Link>
                     </Button>
+                    <Button size="sm" variant="outline" onClick={() => setHoldersOpen(true)} disabled={!listing.length}>
+                      <Users className="h-4 w-4 mr-1" /> Ticket holders
+                    </Button>
                   </>
                 )}
               </div>
@@ -447,6 +454,16 @@ export function RentalListingPanel({ request: r, onChanged }: { request: RentalF
             </div>
           )}
         </section>
+      )}
+
+      {event && (
+        <AttendeeSheet
+          open={holdersOpen}
+          onOpenChange={setHoldersOpen}
+          title={event.title}
+          showingIds={listing.map(s => s.id)}
+          capacity={listing.reduce((sum, s) => sum + (s.total_seats ?? 0), 0)}
+        />
       )}
     </div>
   );
