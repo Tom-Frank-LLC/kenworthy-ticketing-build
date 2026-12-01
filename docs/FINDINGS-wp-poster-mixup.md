@@ -50,8 +50,13 @@ review of all 546 still-rehydrated posters against their titles.** The count
 is **112 wrong** (111 movies, 1 event). All 112 are past listings; none had
 an upcoming showing.
 
-The Wayback Machine crawled kenworthy.org only once, in May 2026, after the
-overwrites. So no full-resolution original can be recovered from it.
+~~The Wayback Machine crawled kenworthy.org only once, in May 2026, after the
+overwrites.~~ **Corrected 1 Dec 2026: wrong.** The Wayback Machine has
+captures of kenworthy.org in every year from 2001 to 2026, and 4,297 distinct
+`wp-content/uploads` files captured between 2014 and 2026 (most in 2022–2026).
+What holds is narrower: for these overwritten generic names (`poster-web-1.jpg`
+and so on), the captures we have show whichever image held the name at the
+time, so they cannot be trusted as the original without checking by eye.
 
 ## Fix applied (production, 14 Nov 2026)
 
@@ -136,8 +141,22 @@ The full list is in
 
 ### Still open: 610 listings
 
-610 listings still point at dead URLs: the 607 the Wayback Machine never
-captured, plus the 3 above. What could still hold them:
+**Update, 30 Nov – 1 Dec 2026.** The 609 still dead (one had a Commons poster
+by then) were all re-requested (410 Gone) and set to null on production, with
+their old URLs kept in `docs/data/dead-wp-poster-urls-cleared-2026-11-30.csv`
+and one audit row each (FINDINGS-archive-posters-commons). A fresh CDX pass
+over every archived upload (4,297 files, 2014–2026, matched on exact file and on
+the same file at any size) found 6 of the 609. Three are the three above (wrong
+image). Two were good and are restored to `posters/wp-restored/<id>.jpg`, byte-
+verified: *Backstage with the Band* (its `×` in the file name kept it out of the
+first pass) and *To Wong Foo* (Palouse Cult Film Revival). The sixth, *Pirates
+of the Caribbean* (`poster-3.jpg`), shows the To Wong Foo poster under the same
+generic name, so it was left empty. Jetpack's image CDN (`i0.wp.com`) is no
+route: live it re-fetches from kenworthy.org (404), and only 21 of its images
+are archived. The pre-WordPress site's `/images/` folder (2001–2013) is archived
+too, but its ~60 film images are 90–150px thumbnails.
+
+What remains is 607 listings with no archived copy. What could still hold them:
 
 1. **A backup of the old WordPress account from First Step Internet (FSR).**
    This is the only source likely to cover the event flyers. The dead URLs
