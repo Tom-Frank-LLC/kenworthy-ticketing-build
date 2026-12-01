@@ -177,8 +177,11 @@ const App = () => (
                       decides. See src/lib/patronDisplay.ts. */}
                   <Route path="/pos/display" element={<PatronDisplay />} />
                   <Route path="/host" element={<MfaGate><HostDashboard /></MfaGate>} />
-                  {/* Passwordless, for one-off event hosts. Unadvertised. */}
-                  <Route path="/host/login" element={<HostSignIn />} />
+                  {/* Passwordless, for one-off event hosts. Unadvertised.
+                      /host/login was its name until 2026-11-30, and emails
+                      already sent name it, so it forwards. */}
+                  <Route path="/host/access" element={<HostSignIn />} />
+                  <Route path="/host/login" element={<Navigate to="/host/access" replace />} />
                   <Route path="/sponsors" element={<Sponsors />} />
                   <Route path="/history" element={<HistoryPage />} />
                   <Route path="/rental-request" element={<RentalRequest />} />

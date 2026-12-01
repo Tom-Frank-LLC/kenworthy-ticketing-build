@@ -72,7 +72,7 @@ const NO_COUNTS: ShowingCounts = { sold: 0, comps: 0, checkedIn: 0 };
  * The host's window on their own production.
  *
  * Two audiences (docs/briefs/BRIEF-host-magic-link-view.md):
- *   - a host signs in by emailed link (/host/login) and sees sales, the
+ *   - a host signs in by emailed code (/host/access) and sees sales, the
  *     schedule and who is coming, read-only. The database gives that session
  *     nothing to change (migration 20261105025356), so the controls are not
  *     shown either: a host should never meet a dead button.
@@ -95,7 +95,7 @@ export default function HostDashboard() {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!user) { navigate('/host/login', { replace: true }); return; }
+    if (!user) { navigate('/host/access', { replace: true }); return; }
     if (!isHost && !isAdmin) { navigate('/'); return; }
     loadData();
   }, [user, isHost, isAdmin, authLoading, navigate]);

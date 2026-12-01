@@ -29,7 +29,8 @@ import { verifyStandardWebhook } from '../_shared/webhook.ts';
 import {
   buildAuthEmailHtml,
   buildAuthEmailText,
-  hostSignInAgainUrl,
+  hostAccessUrl,
+  hostEventNames,
   buildVerifyUrl,
   copyFor,
   deliverableWithoutRole,
@@ -136,8 +137,12 @@ Deno.serve(async (req: Request) => {
   const token: string = (useNewToken ? data.token_new : data.token) ?? data.token ?? '';
 
   const verifyUrl = buildVerifyUrl(SUPABASE_URL, tokenHash, action, data.redirect_to ?? '');
-  const signInAgainUrl = hostSignInAgainUrl(data.redirect_to);
-  const subject = copyFor(action).subject;
+  const accessUrl = hostAccessUrl(data.redirect_to);
+  const isHost = action === 'magiclink' && !!accessUrl;
+  const subject = copyFor(action, { host: isHost }).subject;
+  const eventNames = isHost
+    ? await hostEventNames(userId, { url: SUPABASE_URL, serviceKey: SERVICE_ROLE_KEY })
+    : [];
 
   if (!RESEND_API_KEY) {
     console.error('[send-auth-email] RESEND_API_KEY is not set');
@@ -155,8 +160,8 @@ Deno.serve(async (req: Request) => {
       to: [email],
       reply_to: REPLY_TO,
       subject,
-      html: buildAuthEmailHtml({ action, verifyUrl, token, signInAgainUrl }),
-      text: buildAuthEmailText({ action, verifyUrl, token, signInAgainUrl }),
+      html: buildAuthEmailHtml({ action, verifyUrl, token, hostAccessUrl: accessUrl, eventNames }),
+      text: buildAuthEmailText({ action, verifyUrl, token, hostAccessUrl: accessUrl, eventNames }),
     }),
   });
 

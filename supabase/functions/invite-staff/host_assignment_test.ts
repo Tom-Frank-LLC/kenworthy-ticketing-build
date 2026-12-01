@@ -31,7 +31,7 @@ Deno.test('a resend names an account by id, nothing else', () => {
   assertEquals(parseResendTarget(42), null);
 });
 
-Deno.test('a fresh sign-in email goes only to a host-only account with a production', () => {
+Deno.test('a fresh access link goes only to a host-only account with a production', () => {
   assertEquals(hostLinkRefusal(['regular_user', 'host'], 1), null);
   assertEquals(hostLinkRefusal(['host', 'staff'], 1)?.status, 409);
   assertEquals(hostLinkRefusal(['host', 'superadmin'], 3)?.error.includes('staff sign-in'), true);

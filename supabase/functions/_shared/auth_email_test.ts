@@ -16,7 +16,8 @@ import {
   deliverableWithoutRole,
   esc,
   holdsSignInRole,
-  hostSignInAgainUrl,
+  hostAccessUrl,
+  hostEventNames,
 } from './auth-email.ts';
 
 // A real-looking secret: 24 random bytes, base64. Not a live credential.
@@ -147,7 +148,6 @@ Deno.test('a recovery email never shows the code: a reset link is all it carries
   assertEquals(text.includes('123456'), false);
 });
 
-// /host/login takes either: the link in this browser, or the code typed in another.
 Deno.test('a magic link carries the code as well as the link', () => {
   const opts = { action: 'magiclink', verifyUrl: 'https://x.test/verify?token=abc', token: '482913' };
   const html = buildAuthEmailHtml(opts);
@@ -231,27 +231,86 @@ Deno.test('a failed lookup is null — the hook fails closed, not open', async (
   assertEquals(await holdsSignInRole('', ENV, rolesStub(200, []).impl), null);
 });
 
-Deno.test('a host\'s magic link names the permanent sign-in address', () => {
-  const again = hostSignInAgainUrl('https://tickets.example/host');
-  assertEquals(again, 'https://tickets.example/host/login');
-  const opts = { action: 'magiclink', verifyUrl: 'https://x.test/verify?token=abc', token: '482913', signInAgainUrl: again };
-  assert(buildAuthEmailHtml(opts).includes('https://tickets.example/host/login'));
-  assert(buildAuthEmailText(opts).includes('Next time, sign in at https://tickets.example/host/login'));
+Deno.test('only a link back to /host makes a host email, pointing at /host/access', () => {
+  assertEquals(hostAccessUrl('https://tickets.example/host'), 'https://tickets.example/host/access');
+  assertEquals(hostAccessUrl('https://tickets.example/host/access'), 'https://tickets.example/host/access');
+  assertEquals(hostAccessUrl('https://tickets.example/reset-password'), null);
+  assertEquals(hostAccessUrl('https://tickets.example/hosting'), null);
+  assertEquals(hostAccessUrl('javascript:alert(1)//host'), null);
+  assertEquals(hostAccessUrl('not a url'), null);
+  assertEquals(hostAccessUrl(undefined), null);
 });
 
-Deno.test('only a link back to /host earns the sign-in-again line', () => {
-  assertEquals(hostSignInAgainUrl('https://tickets.example/host/login'), 'https://tickets.example/host/login');
-  assertEquals(hostSignInAgainUrl('https://tickets.example/reset-password'), null);
-  assertEquals(hostSignInAgainUrl('https://tickets.example/hosting'), null);
-  assertEquals(hostSignInAgainUrl('javascript:alert(1)//host'), null);
-  assertEquals(hostSignInAgainUrl('not a url'), null);
-  assertEquals(hostSignInAgainUrl(undefined), null);
-  const html = buildAuthEmailHtml({ action: 'magiclink', verifyUrl: 'https://x.test/verify', token: '1', signInAgainUrl: null });
-  assert(!html.includes('Next time'));
+const HOST = {
+  action: 'magiclink',
+  verifyUrl: 'https://x.test/auth/v1/verify?token=secret-hash',
+  token: '482913',
+  hostAccessUrl: 'https://tickets.example/host/access',
+  eventNames: ['Harvest Gala'],
+};
+
+Deno.test("a host's email: heading, event, code, sentence, button and link to /host/access", () => {
+  assertEquals(copyFor('magiclink', { host: true }).subject, 'Access your Kenworthy event dashboard');
+  const html = buildAuthEmailHtml(HOST);
+  const order = ['Your event dashboard access', 'Harvest Gala', 'Access code', '482913',
+    'Use your one-time access code, or request a new one, at the link below to review your event details and ticket sales.',
+    'Access event dashboard'];
+  let at = -1;
+  for (const s of order) {
+    const i = html.indexOf(s, at + 1);
+    assert(i > at, `"${s}" missing or out of order`);
+    at = i;
+  }
+  assert(html.includes('href="https://tickets.example/host/access"'));
+  assert(html.includes('>https://tickets.example/host/access</a>'));
+  const text = buildAuthEmailText(HOST);
+  assert(text.startsWith('Your event dashboard access\nHarvest Gala\n'));
+  assert(text.includes('Access code: 482913'));
+  assert(text.includes('Access event dashboard: https://tickets.example/host/access'));
 });
 
-Deno.test('a recovery email never carries the host line, even if asked', () => {
-  const opts = { action: 'recovery', verifyUrl: 'https://x.test/verify', signInAgainUrl: 'https://tickets.example/host/login' };
-  assert(!buildAuthEmailHtml(opts).includes('Next time'));
-  assert(!buildAuthEmailText(opts).includes('Next time'));
+Deno.test("a host's email carries no one-click link and no token URL to paste", () => {
+  for (const out of [buildAuthEmailHtml(HOST), buildAuthEmailText(HOST)]) {
+    assert(!out.includes('/auth/v1/verify'));
+    assert(!out.includes('secret-hash'));
+    assert(!out.includes('paste this'));
+  }
+});
+
+Deno.test("a host's email lists every production, or none when the lookup found none", () => {
+  const two = buildAuthEmailText({ ...HOST, eventNames: ['Harvest Gala', 'Winter Revue'] });
+  assert(two.startsWith('Your event dashboard access\nHarvest Gala\nWinter Revue\n'));
+  const none = buildAuthEmailText({ ...HOST, eventNames: [] });
+  assert(none.startsWith('Your event dashboard access\n\nAccess code: 482913'));
+});
+
+Deno.test('any other magic link keeps the sign-in copy and its one-click link', () => {
+  assertEquals(copyFor('magiclink').subject, 'Your Kenworthy sign-in link');
+  const plain = { ...HOST, hostAccessUrl: null };
+  const html = buildAuthEmailHtml(plain);
+  assert(html.includes('/auth/v1/verify'));
+  assert(!html.includes('Access event dashboard'));
+  const recovery = buildAuthEmailHtml({ ...HOST, action: 'recovery' });
+  assert(recovery.includes('Reset password'));
+  assert(!recovery.includes('482913'));
+});
+
+Deno.test('hostEventNames reads the assigned productions by account, titles only', async () => {
+  const s = rolesStub(200, [
+    { event: { title: 'Harvest Gala' }, live_performance: null, movie: null },
+    { event: null, live_performance: null, movie: { title: 'Dune' } },
+    { event: { title: 'Harvest Gala' }, live_performance: null, movie: null },
+    { event: null, live_performance: null, movie: null },
+  ]);
+  assertEquals(await hostEventNames('u1', ENV, s.impl), ['Harvest Gala', 'Dune']);
+  const u = new URL(s.urls[0]);
+  assertEquals(u.pathname, '/rest/v1/host_event_assignments');
+  assertEquals(u.searchParams.get('user_id'), 'eq.u1');
+});
+
+Deno.test('hostEventNames gives up quietly: the email still goes', async () => {
+  assertEquals(await hostEventNames('u1', ENV, rolesStub(500, { message: 'x' }).impl), []);
+  const throwing = (() => Promise.reject(new Error('net'))) as unknown as typeof fetch;
+  assertEquals(await hostEventNames('u1', ENV, throwing), []);
+  assertEquals(await hostEventNames('', ENV, rolesStub(200, []).impl), []);
 });

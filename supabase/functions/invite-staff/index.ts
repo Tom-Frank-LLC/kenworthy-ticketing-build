@@ -32,7 +32,7 @@
 // `host_assignment`, this onboards a one-off renter in one step: the account
 // (created with no password and no invitation email), the host role, the
 // assignment to their production, and optionally their first sign-in email.
-// They never set a password: they sign in at /host/login by emailed link or
+// They never set a password: they sign in at /host/access by emailed
 // code, and that session can read their production's sales and change nothing
 // (migration 20261105025356). Without `host_assignment` a host invite is the
 // password invite it always was.
@@ -102,8 +102,8 @@ async function sendHostSignInEmail(admin: any, email: string): Promise<string | 
   if (!error) return null;
   console.error('[invite-staff] sign-in email failed:', error.message);
   return /seconds|rate/i.test(error.message)
-    ? 'A sign-in email went to this address moments ago; wait a minute before sending another.'
-    : 'The sign-in email could not be sent. They can request one at the host sign-in page.';
+    ? 'An access link went to this address moments ago; wait a minute before sending another.'
+    : 'The access link could not be sent. They can request one at the Event Host Access page.';
 }
 
 async function resendHostLink(admin: any, userId: string, actor: { id: string; email: string | null }): Promise<Response> {
@@ -135,7 +135,7 @@ async function resendHostLink(admin: any, userId: string, actor: { id: string; e
     actorEmail: actor.email,
   });
   if (failure) return json({ error: failure }, /moments ago/.test(failure) ? 429 : 502);
-  return json({ ok: true, sign_in_link_sent: true, email, sign_in_url: `${siteBase}/host/login` });
+  return json({ ok: true, sign_in_link_sent: true, email, sign_in_url: `${siteBase}/host/access` });
 }
 
 async function finishHostInvite(o: {
@@ -211,10 +211,10 @@ async function finishHostInvite(o: {
     reused_existing_account: !o.created,
     assignment_created: assignmentCreated,
     sign_in_link_sent: linkSent,
-    sign_in_url: `${siteBase}/host/login`,
+    sign_in_url: `${siteBase}/host/access`,
     ...(privileged ? {
       notice: 'This account already holds a staff role, so it signs in with the staff sign-in ' +
-        '(password and authenticator code), not an emailed link. No sign-in email was sent.',
+        '(password and authenticator code), not an emailed link. No access link was sent.',
     } : {}),
     ...(linkError ? { notice: linkError } : {}),
     userId,
@@ -338,7 +338,7 @@ Deno.serve(async (req: Request) => {
 
     if (!userId && hostAssignment) {
       // No password and no invitation email: the renter's way in is the sign-in
-      // email below, or /host/login. Confirmed, because an admin typed the
+      // email below, or /host/access. Confirmed, because an admin typed the
       // address for this person; the first sign-in still proves the inbox.
       const { data: made, error: makeError } = await admin.auth.admin.createUser({
         email,

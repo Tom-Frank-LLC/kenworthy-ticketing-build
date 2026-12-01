@@ -94,7 +94,20 @@ const COPY: Record<AuthAction, Copy> = {
   },
 };
 
-export function copyFor(action: string): Copy {
+/**
+ * A host's email (its redirect is /host, so hostAccessUrl() is set) carries a
+ * code and a button to the access page, not a one-click link: Tom's design,
+ * 2026-11-30. Any other magic link keeps the plain sign-in copy.
+ */
+const HOST_MAGICLINK: Copy = {
+  subject: 'Access your Kenworthy event dashboard',
+  heading: 'Your event dashboard access',
+  body: 'Use your one-time access code, or request a new one, at the link below to review your event details and ticket sales.',
+  cta: 'Access event dashboard',
+};
+
+export function copyFor(action: string, opts: { host?: boolean } = {}): Copy {
+  if (action === 'magiclink' && opts.host) return HOST_MAGICLINK;
   return COPY[action as AuthAction] ?? COPY.magiclink;
 }
 
@@ -119,16 +132,15 @@ export function buildVerifyUrl(
 }
 
 /**
- * Where a host signs in next time, or null for any other email.
+ * The host access page (/host/access) for a host's email, or null for any
+ * other email.
  *
- * A sign-in link works once and expires, so a host who keeps the first email
- * and clicks it again weeks later gets an error page and no way forward. The
- * email therefore names the permanent address. A host's link redirects to
- * /host (hostSignIn.ts and invite-staff both ask for that), and GoTrue only
- * passes a redirect_to that is on the project's allow list, so the origin is
- * this site's own.
+ * A host's code request redirects to /host (hostSignIn.ts and invite-staff
+ * both ask for that), and GoTrue only passes a redirect_to that is on the
+ * project's allow list, so the origin is this site's own. That redirect is
+ * also how this hook tells a host's email from anyone else's.
  */
-export function hostSignInAgainUrl(redirectTo: string | undefined | null): string | null {
+export function hostAccessUrl(redirectTo: string | undefined | null): string | null {
   if (!redirectTo) return null;
   let url: URL;
   try {
@@ -138,25 +150,89 @@ export function hostSignInAgainUrl(redirectTo: string | undefined | null): strin
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
   if (url.pathname !== '/host' && !url.pathname.startsWith('/host/')) return null;
-  return `${url.origin}/host/login`;
+  return `${url.origin}/host/access`;
 }
 
-const againLine = 'This link and code work once.';
+interface HostEmail {
+  /** hostAccessUrl(): where the button and the link go. */
+  accessUrl: string;
+  /** The productions this host is assigned, by title; may be empty. */
+  eventNames: string[];
+  token: string;
+}
+
+/*
+ * The host's email: heading, the event, the code, one sentence, a button to
+ * /host/access and that address written out. No one-click link and no
+ * token URL to paste: the code is typed on the access page, where a new one
+ * can also be requested.
+ */
+function buildHostEmailHtml(h: HostEmail): string {
+  const c = HOST_MAGICLINK;
+  const events = h.eventNames.map(n =>
+    `<div style="font:700 18px/1.4 ${serif};color:${brand.ink};">${esc(n)}</div>`).join('');
+  const content = `
+          <tr>
+            <td align="center" style="padding:32px 28px 32px;">
+              <div style="padding-bottom:10px;">${heading(c.heading)}</div>
+              ${events ? `<div style="padding-bottom:16px;">${events}</div>` : ''}
+              <div style="font:400 14px/1.6 ${sans};color:${brand.ink};">Access code</div>
+              <div style="font:700 30px/1.2 ${mono};letter-spacing:.18em;color:${brand.ink};padding:4px 0 18px;">
+                ${esc(h.token)}
+              </div>
+              <div style="padding-bottom:22px;">${paragraph(esc(c.body))}</div>
+              ${primaryButton(h.accessUrl, c.cta)}
+              <div style="font:400 14px/1.6 ${sans};padding-top:16px;">
+                <a href="${esc(h.accessUrl)}" style="color:${brand.ink};font-weight:700;">${esc(h.accessUrl)}</a>
+              </div>
+            </td>
+          </tr>`;
+  return emailLayout({
+    title: c.subject,
+    preheader: c.body,
+    contentHtml: content,
+    footerNote: NOT_YOU,
+    width: 520,
+  });
+}
+
+function buildHostEmailText(h: HostEmail): string {
+  const c = HOST_MAGICLINK;
+  return [
+    c.heading,
+    ...h.eventNames,
+    '',
+    `Access code: ${h.token}`,
+    '',
+    c.body,
+    '',
+    `${c.cta}: ${h.accessUrl}`,
+    '',
+    ...textFooter(NOT_YOU),
+  ].join('\n');
+}
+
+const isHostEmail = (o: { action: string; hostAccessUrl?: string | null; token?: string }) =>
+  o.action === 'magiclink' && !!o.hostAccessUrl && !!o.token;
+
 
 export function buildAuthEmailHtml(opts: {
   action: string;
   verifyUrl: string;
   /** Numeric code, shown as the fallback and as the whole point for reauthentication. */
   token?: string;
-  /** hostSignInAgainUrl(): the permanent sign-in address, for a host's magic link. */
-  signInAgainUrl?: string | null;
+  /** hostAccessUrl(): set for a host's email, which then takes its own shape. */
+  hostAccessUrl?: string | null;
+  eventNames?: string[];
 }): string {
+  if (isHostEmail(opts)) {
+    return buildHostEmailHtml({ accessUrl: opts.hostAccessUrl!, eventNames: opts.eventNames ?? [], token: opts.token! });
+  }
   const c = copyFor(opts.action);
   const isCodeOnly = opts.action === 'reauthentication';
-  // A magic link also carries the same sign-in as a code, for a host who opens
-  // the email on their phone but signed in on a laptop (/host/login takes it).
+  // A magic link also carries the same sign-in as a code, for someone who opens
+  // the email on their phone but signs in on a laptop.
   const codeToo = opts.action === 'magiclink' && !!opts.token;
-  const again = opts.action === 'magiclink' && opts.signInAgainUrl ? opts.signInAgainUrl : null;
 
   const action = isCodeOnly
     ? `
@@ -168,10 +244,6 @@ export function buildAuthEmailHtml(opts: {
       <div style="font:400 14px/1.6 ${sans};color:${brand.ink};padding-top:20px;">Or enter this code:</div>
       <div style="font:700 30px/1.2 ${mono};letter-spacing:.18em;color:${brand.ink};padding:4px 0 2px;">
         ${esc(opts.token ?? '')}
-      </div>` : ''}${again ? `
-      <div style="font:400 14px/1.6 ${sans};color:${brand.ink};padding-top:20px;">
-        ${againLine} Next time, sign in at<br />
-        <a href="${esc(again)}" style="color:${brand.ink};font-weight:700;">${esc(again)}</a>
       </div>` : ''}
       <div style="font:400 12px/1.6 ${sans};color:${brand.faint};padding-top:14px;word-break:break-all;">
         Or paste this into your browser:<br />${esc(opts.verifyUrl)}
@@ -201,17 +273,18 @@ export function buildAuthEmailText(opts: {
   action: string;
   verifyUrl: string;
   token?: string;
-  signInAgainUrl?: string | null;
+  hostAccessUrl?: string | null;
+  eventNames?: string[];
 }): string {
+  if (isHostEmail(opts)) {
+    return buildHostEmailText({ accessUrl: opts.hostAccessUrl!, eventNames: opts.eventNames ?? [], token: opts.token! });
+  }
   const c = copyFor(opts.action);
   const lines = [c.heading, '', c.body, ''];
   if (opts.action === 'reauthentication') lines.push(`Code: ${opts.token ?? ''}`);
   else {
     lines.push(opts.verifyUrl);
     if (opts.action === 'magiclink' && opts.token) lines.push('', `Or enter this code: ${opts.token}`);
-    if (opts.action === 'magiclink' && opts.signInAgainUrl) {
-      lines.push('', `${againLine} Next time, sign in at ${opts.signInAgainUrl}`);
-    }
   }
   lines.push('', ...textFooter(NOT_YOU));
   return lines.join('\n');
@@ -282,5 +355,39 @@ export async function holdsSignInRole(
     return Array.isArray(rows) ? rows.length > 0 : null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * The titles of the productions a host is assigned, for their email. Read as
+ * service_role through PostgREST, like holdsSignInRole. Best effort: on any
+ * failure the email goes without them, since the code is what matters.
+ */
+export async function hostEventNames(
+  userId: string,
+  env: { url: string; serviceKey: string },
+  fetchImpl: typeof fetch = fetch,
+): Promise<string[]> {
+  if (!userId || !env.url || !env.serviceKey) return [];
+  const qs = new URLSearchParams({
+    select: 'event:events(title),live_performance:live_performances(title),movie:movies(title)',
+    user_id: `eq.${userId}`,
+    order: 'created_at',
+  });
+  try {
+    const res = await fetchImpl(`${env.url.replace(/\/+$/, '')}/rest/v1/host_event_assignments?${qs}`, {
+      headers: { apikey: env.serviceKey, Authorization: `Bearer ${env.serviceKey}` },
+    });
+    if (!res.ok) return [];
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return [];
+    type T = { title?: string | null } | null;
+    const titles = rows
+      .map((r: { event?: T; live_performance?: T; movie?: T }) =>
+        (r.event?.title ?? r.live_performance?.title ?? r.movie?.title ?? '').trim())
+      .filter((t: string) => t !== '');
+    return [...new Set(titles)];
+  } catch {
+    return [];
   }
 }

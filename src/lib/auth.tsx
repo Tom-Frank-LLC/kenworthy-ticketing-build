@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { logAuthEvent, logFailedLogin } from '@/lib/auditClient';
 import { signOutDevice } from '@/lib/signOutDevice';
@@ -95,8 +95,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   //
   // The switch is re-asked on every auth change, including the hourly token
   // refresh, so a switch flipped mid-shift is noticed within the hour.
+  // Whose roles the flags below describe; see onAuthStateChange.
+  const rolesFor = useRef<string | null>(null);
   const checkRoles = async (userId: string) => {
     const [roles, state, required] = await Promise.all([fetchRoles(userId), readMfaState(), fetchMfaRequired()]);
+    rolesFor.current = userId;
     const superadmin = roles.includes('superadmin');
     setIsSuperadmin(superadmin);
     setIsAdmin(roles.includes('admin') || superadmin);
@@ -121,12 +124,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      // A different user than the one whose roles are loaded (a sign-in on this
+      // page, e.g. a host's emailed code): hold `loading` until their roles
+      // arrive. Otherwise a guard sees the new user with the old roles (none)
+      // and sends them away; /host bounced a host who had just typed a valid
+      // code to the home page. A token refresh for the same user changes nothing.
+      const nextId = session?.user?.id ?? null;
+      if (nextId && nextId !== rolesFor.current) setLoading(true);
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
         // Defer role fetch so we don't block the auth callback; still resolve loading after.
         checkRoles(session.user.id).finally(() => setLoading(false));
       } else {
+        rolesFor.current = null;
         setIsAdmin(false);
         setIsStaff(false);
         setIsHost(false);
@@ -153,7 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // on token refresh and on returning to the tab — a listener would record
   // "signed in" several times a shift for someone who signed in once. This is
   // the only path into the admin screens: Auth.tsx offers password sign-in and
-  // a password reset. The one emailed-link entry point is /host/login
+  // a password reset. The one emailed-code entry point is /host/access
   // (lib/hostSignIn.ts), and the session it makes is aal1, which the database
   // gives nothing but a host-only account's own read-only view. It is not
   // logged here: a host-only sign-in changes nothing, and recordStaffLogin

@@ -285,3 +285,53 @@ Merged as #414 (`e674a31`). Production, in this order:
 
 Not yet exercised on production: a real host's emailed link, the resend button,
 and a host opening a signed PDF through the storage policy.
+
+## One way to assign a host; the contract shown, not chosen (follow-up, 2026-11-30)
+
+Tom, after testing on staging: the Hosts tab had two ways to make a host and a
+contract picker that looked like a second assignment.
+
+- **"Assign a Host" (search an account, then pick a production) is gone.** It dated
+  from June: it searched display names among the first 1,000 profiles (every
+  guest buyer has one), so a renter usually wasn't findable, and its only other
+  use, making a staff member a host, has no purpose, since staff already see every
+  production. The email form, which finds or creates the account by address,
+  takes the name "Assign a Host".
+- **The contract picker left the form.** A rental signed since #434 links itself
+  to the listing it creates, so a host assigned to that listing gets its contract
+  with no step at all.
+- **On a host row, a linked contract is shown, not offered.** "Contract signed"
+  plus a Change button for admins. The picker appears only for a production with
+  no link (a rental signed before 2026-11-30, or a production made by hand), and
+  lists only contracts linked to no production. It used to list every rental, so
+  another production's contract could be picked, and picking it silently moved it
+  off that production.
+
+## A code, not a link; /host/access (follow-up, 2026-11-30)
+
+Tom's design for the host email, replacing the one-click link:
+
+> **Your event dashboard access** · *event name* · **Access code** 482913 ·
+> "Use your one-time access code, or request a new one, at the link below to
+> review your event details and ticket sales." · [Access event dashboard] ·
+> the access page's address
+
+- Subject "Access your Kenworthy event dashboard". The button and the written
+  address go to **/host/access**, not to the token: no one-click link, and no
+  token URL to paste. Only a host's email takes this shape (send-auth-email
+  knows it by the request's redirect to /host). Every other magic link is
+  unchanged.
+- The event names come from the host's assignments, read by the hook as
+  service_role (`hostEventNames`). On any failure the email goes without them.
+- **/host/login is now /host/access** ("Event Host Access"). The old address
+  forwards, because emails already sent name it. Emails send the host to
+  /host/access too.
+- **"I already have a code"** on the page: a host arriving with a code from an
+  email types their address and the code, and nothing is sent. Asking for a new
+  code would replace the one they have.
+- Wording elsewhere follows: the Hosts tab button is **Send host access link**,
+  and the page button is **Email me an access code**.
+
+Trade-off, Tom's call: a host now types their address and a six-digit code
+rather than clicking once. A code that sat unused past its expiry gets "request
+a new one", which the email tells them.

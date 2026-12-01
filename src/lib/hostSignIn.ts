@@ -4,7 +4,9 @@ import { appBaseUrl } from '@/lib/site';
 /**
  * Passwordless sign-in for one-off event hosts (docs/briefs/BRIEF-host-magic-link-view.md).
  *
- * A renter gets an email with a link and a code, and either one signs them in.
+ * A renter gets an email with a code, typed on /host/access. (The request
+ * still carries a link back to /host: that redirect is how send-auth-email
+ * knows to send the host email, which shows the code and no link.)
  * That session is aal1 and proves only that they hold the inbox, so the
  * database gives it their production's sales to read and nothing to change
  * (migration 20261105025356). Staff sign in with a password and a code on /auth.
@@ -19,7 +21,7 @@ const UNREACHABLE = "We couldn't reach the sign-in service. Check your connectio
 
 /** What the form says after a request, whoever the address belongs to. */
 export const LINK_SENT_MESSAGE =
-  "If that address is set up as a host, we've emailed it a sign-in link and a code.";
+  "If that address is set up as a host, we've emailed it an access code.";
 
 /**
  * Ask for a sign-in email.
