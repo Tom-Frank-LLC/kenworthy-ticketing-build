@@ -236,7 +236,7 @@ Deno.test('a host\'s magic link names the permanent sign-in address', () => {
   assertEquals(again, 'https://tickets.example/host/login');
   const opts = { action: 'magiclink', verifyUrl: 'https://x.test/verify?token=abc', token: '482913', signInAgainUrl: again };
   assert(buildAuthEmailHtml(opts).includes('https://tickets.example/host/login'));
-  assert(buildAuthEmailText(opts).includes('Next time, sign in at https://tickets.example/host/login'));
+  assert(buildAuthEmailText(opts).includes('Next time, access your event dashboard at https://tickets.example/host/login'));
 });
 
 Deno.test('only a link back to /host earns the sign-in-again line', () => {

@@ -103,7 +103,7 @@ async function sendHostSignInEmail(admin: any, email: string): Promise<string | 
   console.error('[invite-staff] sign-in email failed:', error.message);
   return /seconds|rate/i.test(error.message)
     ? 'An access link went to this address moments ago; wait a minute before sending another.'
-    : 'The access link could not be sent. They can request one at the host sign-in page.';
+    : 'The access link could not be sent. They can request one at the Event Host Access page.';
 }
 
 async function resendHostLink(admin: any, userId: string, actor: { id: string; email: string | null }): Promise<Response> {

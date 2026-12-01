@@ -183,7 +183,7 @@ export function buildAuthEmailHtml(opts: {
         ${esc(opts.token ?? '')}
       </div>` : ''}${again ? `
       <div style="font:400 14px/1.6 ${sans};color:${brand.ink};padding-top:20px;">
-        ${againLine} Next time, sign in at<br />
+        ${againLine} Next time, access your event dashboard at<br />
         <a href="${esc(again)}" style="color:${brand.ink};font-weight:700;">${esc(again)}</a>
       </div>` : ''}
       <div style="font:400 12px/1.6 ${sans};color:${brand.faint};padding-top:14px;word-break:break-all;">
@@ -223,7 +223,7 @@ export function buildAuthEmailText(opts: {
     lines.push(opts.verifyUrl);
     if (opts.action === 'magiclink' && opts.token) lines.push('', `Or enter this code: ${opts.token}`);
     if (opts.action === 'magiclink' && opts.signInAgainUrl) {
-      lines.push('', `${againLine} Next time, sign in at ${opts.signInAgainUrl}`);
+      lines.push('', `${againLine} Next time, access your event dashboard at ${opts.signInAgainUrl}`);
     }
   }
   lines.push('', ...textFooter(NOT_YOU));

@@ -67,16 +67,16 @@ export default function HostSignIn() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <SEO
-        title="Host sign in — Kenworthy"
-        description="Sign-in for people hosting an event at the Kenworthy, to follow their ticket sales."
+        title="Event Host Access — Kenworthy"
+        description="For people hosting an event at the Kenworthy, to follow their ticket sales."
       />
-      <h1 className="sr-only">Host sign in</h1>
+      <h1 className="sr-only">Event Host Access</h1>
       <Card className="w-full max-w-md glass glow-primary">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-2">
             <KenworthyMark treatment="white" className="h-12 sm:h-14" />
           </div>
-          <CardDescription>Host sign in — follow your event's ticket sales</CardDescription>
+          <CardDescription>Event Host Access — follow your event's ticket sales</CardDescription>
         </CardHeader>
         <CardContent>
           {step === 'email' ? (
@@ -118,7 +118,7 @@ export default function HostSignIn() {
               </div>
               {error && <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm">{error}</p>}
               <Button type="submit" className="w-full" disabled={busy}>
-                {busy ? 'Signing in…' : 'Sign in'}
+                {busy ? 'Opening…' : 'Access event dashboard'}
               </Button>
               <button
                 type="button"
