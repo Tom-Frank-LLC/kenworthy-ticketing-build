@@ -21,6 +21,12 @@ by eye. How, why this source, what was rejected and what is left:
 FINDINGS-archive-posters-commons.md. Every file and its licence:
 `docs/data/archive-posters-commons-2026-11-16.csv`.
 
+## Dead WordPress poster URLs (applied to production, 2026-11-30)
+
+609 dead `kenworthy.org/wp-content` poster URLs (508 movies, 101 events), all
+answering 410 Gone, set to null so no surface renders a broken image. Old values:
+`docs/data/dead-wp-poster-urls-cleared-2026-11-30.csv` and one audit row each.
+
 ## Code (this PR; not yet on production)
 
 - `ProductionMedia`: a poster that fails to load renders as no poster, and

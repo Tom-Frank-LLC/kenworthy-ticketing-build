@@ -89,8 +89,26 @@ By era: 173 from 1930 or earlier, 308 from 1931–1963, 14 from 1964–1977.
   years, 37 ambiguous. Many are retitlings or short subjects.
 - The 2,056 films after 1989, and every film without a public-domain poster,
   keep the title card.
-- 508 listings still have dead WordPress poster URLs (509 less the one replaced
-  here). With the fallback they no longer render broken on the showing page, but
-  other surfaces (calendar cards, home page) still use their own `<img>`.
-  Clearing those URLs is Tom's call: they are dead, but they are the only record
-  in the row of what the poster was (the audit log keeps them too).
+## Dead WordPress poster URLs cleared (production, 30 Nov 2026)
+
+On Tom's go-ahead, the remaining dead `kenworthy.org/wp-content` poster URLs were
+set to null: **508 movies and 101 events**. Every one was requested first and
+answered **410 Gone** (four with non-ASCII file names were re-requested
+percent-encoded; also 410). That is the 610 left open by the Wayback recovery
+(#421), less the one replaced by a Commons poster above.
+
+Why clear rather than rely on the fallback: the showing page now falls back, but
+eight other components draw a poster with their own `<img>` (home trailer feed,
+month calendar, showing preview, booth note slides, featured slides admin, Silent
+Film Festival page, host dashboard). Clearing the data fixes all of them at once.
+
+The URLs are not lost. They name the exact WordPress files, which is what a
+backup of the old WordPress account would be searched by (see
+FINDINGS-wp-poster-mixup, "Still open"). They are kept in
+`docs/data/dead-wp-poster-urls-cleared-2026-11-30.csv` (table, id, title, URL),
+and in `admin_audit_log`: the update ran outside bulk mode, so each of the 609
+rows has a `movies.update` / `events.update` entry with the old URL. The UPDATE
+changed a row only if its poster was still exactly the dead URL.
+
+Nothing else reads `poster_url` for a write: no Square sync sends it, and the
+Mailchimp campaign builder already treats a blank poster as none.
