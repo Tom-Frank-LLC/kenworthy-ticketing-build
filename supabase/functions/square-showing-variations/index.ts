@@ -158,7 +158,7 @@ Deno.serve(auditedHandler(async (req: Request, audit: StaffAuditContext) => {
   try { payload = await req.json(); } catch { /* none */ }
 
   const action: string = payload.action ?? "plan";
-  if (!["plan", "apply", "ensure_showing", "map_donation", "link_item", "plan_film_passes", "link_pass_type", "create_pass_item"].includes(action)) {
+  if (!["plan", "apply", "ensure_showing", "map_donation", "link_item", "find_items", "item_variations", "map_variation", "plan_film_passes", "link_pass_type", "create_pass_item"].includes(action)) {
     return json({ error: `Unknown action: ${action}` }, 400);
   }
 
@@ -199,7 +199,7 @@ Deno.serve(auditedHandler(async (req: Request, audit: StaffAuditContext) => {
   }
   // Anything that can write to Square or to our mapping tables. A dry run,
   // or a plan, is a read and is not logged.
-  if (isEnsure || payload.dry_run === false || action === "link_item" || action === "link_pass_type") {
+  if (isEnsure || payload.dry_run === false || action === "link_item" || action === "map_variation" || action === "link_pass_type") {
     audit.actor = { id: user.id, email: user.email };
     audit.action = `square_catalog.${action}`;
   }
@@ -538,6 +538,136 @@ Deno.serve(auditedHandler(async (req: Request, audit: StaffAuditContext) => {
         square_item_id: itemId, square_item_name: obj.item_data?.name ?? null,
         note: "Linked. Re-run plan to see its showtimes move out of needs_item.",
       });
+    } catch (e: any) {
+      return json({ error: e.message ?? String(e) }, 500);
+    }
+  }
+
+  // ---- find_items ---------------------------------------------------------
+  //
+  // Live EVENT items whose name contains the words typed, for a person picking
+  // the item a rental's payment links sell. Read-only.
+  if (action === "find_items") {
+    const words = normalizeTitle(String(payload.query ?? "")).split(" ").filter(Boolean);
+    if (!words.length) return json({ error: "query is required" }, 400);
+    try {
+      const items = (await listItems(config))
+        .filter((i) => i.item_data?.product_type === "EVENT" && !i.is_deleted && !isArchivedItem(i))
+        .filter((i) => {
+          const name = normalizeTitle(i.item_data?.name ?? "");
+          return words.every((w) => name.includes(w));
+        })
+        .slice(0, 20)
+        .map((i) => ({
+          id: i.id,
+          name: i.item_data?.name ?? "",
+          variations: (i.item_data?.variations ?? []).filter((v: any) => !v.is_deleted).length,
+        }));
+      return json({ ok: true, items });
+    } catch (e: any) {
+      return json({ error: e.message ?? String(e) }, 500);
+    }
+  }
+
+  // ---- item_variations ----------------------------------------------------
+  //
+  // One EVENT item and its variations, for a person to match showings against
+  // by hand. Read-only.
+  if (action === "item_variations") {
+    const itemId = String(payload.square_item_id ?? "").trim();
+    if (!itemId) return json({ error: "square_item_id is required" }, 400);
+    try {
+      const res = await sq(config, `/catalog/object/${itemId}?include_related_objects=false`);
+      const obj = res.object;
+      if (!obj || obj.type !== "ITEM" || obj.is_deleted) return json({ error: "That id is not a live catalog ITEM." }, 400);
+      return json({
+        ok: true,
+        square_item_id: obj.id,
+        name: obj.item_data?.name ?? null,
+        product_type: obj.item_data?.product_type ?? null,
+        variations: (obj.item_data?.variations ?? [])
+          .filter((v: any) => !v.is_deleted)
+          .map((v: any) => ({
+            id: v.id,
+            name: v.item_variation_data?.name ?? "",
+            price_cents: v.item_variation_data?.price_money?.amount ?? null,
+          })),
+      });
+    } catch (e: any) {
+      return json({ error: e.message ?? String(e) }, 500);
+    }
+  }
+
+  // ---- map_variation ------------------------------------------------------
+  //
+  // A person says: this showing is sold by that variation. For variations made
+  // in the Square dashboard (a rental's payment links), whose names are
+  // whatever their author typed, so `plan` can never match them by name
+  // (BRIEF-rental-will-call). Writes our mapping, and the showing's price to
+  // the price Square sells it at, so the POS and the payment link agree.
+  // Nothing is written to Square.
+  //
+  // The variation must be on the item the showing's production is linked to,
+  // and must not already sell another showing. Single-price showings only: a
+  // tiered showing has one variation per tier, which `plan` handles.
+  if (action === "map_variation") {
+    const showingId = String(payload.showing_id ?? "").trim();
+    const variationId = String(payload.square_variation_id ?? "").trim();
+    if (!showingId || !variationId) return json({ error: "showing_id and square_variation_id are required" }, 400);
+    try {
+      const { data: showing } = await admin
+        .from("showings")
+        .select("id, event_id, movie_id, live_performance_id")
+        .eq("id", showingId)
+        .maybeSingle();
+      if (!showing) return json({ error: "No such showing." }, 404);
+      const { count: tierCount } = await admin
+        .from("showing_price_tiers").select("id", { count: "exact", head: true }).eq("showing_id", showingId);
+      if ((tierCount ?? 0) > 0) {
+        return json({ error: "This showing has price tiers; match it from the Square catalog panel instead." }, 400);
+      }
+      const [table, prodId] = showing.event_id ? ["events", showing.event_id]
+        : showing.live_performance_id ? ["live_performances", showing.live_performance_id]
+        : ["movies", showing.movie_id];
+      const { data: prod } = await admin.from(table).select("id, square_item_id").eq("id", prodId).maybeSingle();
+      if (!prod?.square_item_id) return json({ error: "Link the listing to its Square item first." }, 400);
+
+      const res = await sq(config, `/catalog/object/${variationId}?include_related_objects=false`);
+      const v = res.object;
+      if (!v || v.type !== "ITEM_VARIATION" || v.is_deleted) return json({ error: "That id is not a live variation." }, 400);
+      if (v.item_variation_data?.item_id !== prod.square_item_id) {
+        return json({ error: "That variation belongs to a different Square item than this listing." }, 400);
+      }
+      const priceCents = v.item_variation_data?.price_money?.amount;
+      if (!Number.isInteger(priceCents)) {
+        return json({ error: "That variation has no fixed price in Square." }, 400);
+      }
+
+      const { data: taken } = await admin
+        .from("showing_square_variations").select("showing_id").eq("square_variation_id", variationId).maybeSingle();
+      if (taken && taken.showing_id !== showingId) {
+        return json({ error: "That variation already sells another showing." }, 409);
+      }
+
+      const { error: mapErr } = await admin.from("showing_square_variations").upsert({
+        showing_id: showingId,
+        tier_name: "",
+        square_item_id: prod.square_item_id,
+        square_variation_id: variationId,
+        variation_name: v.item_variation_data?.name ?? "",
+        price_cents: priceCents,
+        verified_at: new Date().toISOString(),
+      }, { onConflict: "showing_id,tier_name" });
+      if (mapErr) return json({ error: `Could not save the match: ${mapErr.message}` }, 500);
+
+      const { data: priced, error: priceErr } = await admin
+        .from("showings").update({ ticket_price: priceCents / 100 }).eq("id", showingId).select("id");
+      if (priceErr || priced?.length !== 1) {
+        return json({ ok: true, action, showing_id: showingId, square_variation_id: variationId,
+          warning: "Matched, but the showing's price was not updated to Square's." });
+      }
+      return json({ ok: true, action, showing_id: showingId, square_variation_id: variationId,
+        variation_name: v.item_variation_data?.name ?? "", price_cents: priceCents });
     } catch (e: any) {
       return json({ error: e.message ?? String(e) }, 500);
     }

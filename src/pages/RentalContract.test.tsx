@@ -80,8 +80,11 @@ const REQUEST = {
   email: 'ada@example.com',
   created_at: '2026-10-01T12:00:00Z',
   proposed_date: '2026-11-14',
-  event_start_time: '18:00',
-  event_end_time: '22:00',
+  event_start_time: '19:00',
+  event_end_time: '21:30',
+  // The Term defaults to these, not to the show's times (BRIEF-rental-will-call).
+  arrival_time: '18:00',
+  departure_time: '22:00',
   event_description: 'A dinner',
   wants_beer_wine: false,
   contract_data: null,
@@ -602,12 +605,27 @@ describe('the Term on a real contract', () => {
   const termEditor = () => within(screen.getByRole('group', { name: 'Term' }));
   const withRequest = (r: Record<string, unknown>) => rpc.mockResolvedValue({ data: [{ ...REQUEST, ...r }], error: null });
 
-  it('is the requested date and hours until staff change it', async () => {
-    withRequest({ event_start_time: '18:00:00', event_end_time: '22:00:00' });
+  it("is the renter's arrival to departure until staff change it, never the show times", async () => {
+    withRequest({ arrival_time: '18:00:00', departure_time: '22:00:00' });
     renderAt('/contract/tok_1');
     await screen.findByText(/Contract Editor/);
     expect(term()).toBe('Saturday November 14th, 2026, from 6:00 PM to 10:00 PM');
     expect(screen.queryByRole('button', { name: /reset term/i })).toBeNull();
+  });
+
+  it('with no arrival or departure, leaves the times for staff rather than printing the show time', async () => {
+    withRequest({ arrival_time: null, departure_time: null });
+    renderAt('/contract/tok_1');
+    await screen.findByText(/Contract Editor/);
+    expect(term()).toBe('Saturday November 14th, 2026, from __________ to __________');
+  });
+
+  it('spans the days of the requested showtimes', async () => {
+    withRequest({ showtimes: [{ date: '2026-11-14', time: '14:00' }, { date: '2026-11-14', time: '19:00' }, { date: '2026-11-15', time: '14:00' }] });
+    renderAt('/contract/tok_1');
+    await screen.findByText(/Contract Editor/);
+    expect(term()).toMatch(/^Saturday November 14th.*Sunday November 15th, 2026, from 6:00 PM to 10:00 PM$/);
+    expect(screen.getByText(/Showtimes:/).textContent).toMatch(/2:00 PM.*7:00 PM.*2:00 PM/);
   });
 
   it('takes staff hours over the request, and Save writes them', async () => {

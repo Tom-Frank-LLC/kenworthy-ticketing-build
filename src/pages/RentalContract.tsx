@@ -20,6 +20,8 @@ export { EMPTY_BLANK, type BlankFields, type TermDay };
 import ContractHistory, { type ContractVersion } from '@/components/contract/ContractHistory';
 import { fetchContractVersion } from '@/components/contract/ContractVersionList';
 import LinkToRequestDialog from '@/components/contract/LinkToRequestDialog';
+import { readShowtimes } from '@/lib/rentalShowtimes';
+import { MarkSignedOffline } from '@/components/contract/MarkSignedOffline';
 
 type ContractData = {
   agreement_date?: string;
@@ -568,6 +570,7 @@ export default function RentalContract({ blank = false }: { blank?: boolean }) {
   const feeOrTbd = (v: number | undefined) => (v !== undefined && v > 0 ? money(v) : 'TBD');
   const set = (k: BlankText) => (v: string) => setFields(f => ({ ...f, [k]: v }));
   const asRequested = req && requestTerm({}, req);
+  const requestedShows = req ? readShowtimes(req.showtimes) : [];
   const termEdited = TERM_OVERRIDES.some(k => data[k] !== undefined);
 
   return (
@@ -583,13 +586,20 @@ export default function RentalContract({ blank = false }: { blank?: boolean }) {
               {request?.signed_at && (
                 <p className="font-serif text-sm text-accent flex items-center gap-1 mt-1">
                   <BadgeCheck className="h-3.5 w-3.5" />
-                  Signed {format(new Date(request.signed_at), 'PPp')} by {request.signed_by_name}
-                  {' • '}
-                  <a href={`/verify/${request.id}`} target="_blank" rel="noreferrer" className="underline">verify</a>
+                  {request.signed_offline ? (
+                    // A date, not an instant, and no digital signature for /verify to check.
+                    <>Signed on paper {format(new Date(request.signed_at), 'PP')} by {request.signed_by_name}</>
+                  ) : (
+                    <>
+                      Signed {format(new Date(request.signed_at), 'PPp')} by {request.signed_by_name}
+                      {' • '}
+                      <a href={`/verify/${request.id}`} target="_blank" rel="noreferrer" className="underline">verify</a>
+                    </>
+                  )}
                 </p>
               )}
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button size="sm" onClick={blank ? () => blankAction('save') : save} disabled={saving || !!linkedRequestId}>
                 <Save className="h-4 w-4 mr-1" /> {saving ? 'Saving…' : 'Save'}
               </Button>
@@ -607,6 +617,17 @@ export default function RentalContract({ blank = false }: { blank?: boolean }) {
               <Button size="sm" variant="outline" onClick={blank ? () => blankAction('print') : printPdf} disabled={exporting}>
                 <Printer className="h-4 w-4 mr-1" /> Print / Save PDF
               </Button>
+              {/* Signed on paper, which is how most contracts are signed. */}
+              {!blank && request && !request.signed_at && !viewing && (
+                <MarkSignedOffline
+                  requestId={request.id}
+                  className="basis-full"
+                  onDone={async () => {
+                    const { data: rows } = await supabase.rpc('get_rental_request_by_token', { p_token: token! });
+                    if (rows?.[0]) setRequest(rows[0]);
+                  }}
+                />
+              )}
             </div>
           </div>
         </div>
@@ -754,8 +775,12 @@ export default function RentalContract({ blank = false }: { blank?: boolean }) {
                 <BlankField label="End time" type="time" value={term.end} onChange={v => setData({ ...data, term_end: v })} />
               </FieldGroup>
               <p className="font-serif text-sm text-muted-foreground">
-                Requested: {[eventDays(asRequested.date, asRequested.endDate), [asRequested.start, asRequested.end].map(formatClockTime).filter(Boolean).join('–')].filter(Boolean).join(', ') || 'no date or time'}.
-                {' '}The Term runs from prep to clean-up, so set it wider than the event where it needs to be.
+                The Term runs from staff prep to clean-up. It starts from the request: {eventDays(asRequested.date, asRequested.endDate) || 'no date'},
+                {' '}renter arrives {formatClockTime(asRequested.start) || '(not given)'}, leaves {formatClockTime(asRequested.end) || '(not given)'}.
+                {requestedShows.length > 0 && (
+                  <> Showtimes: {requestedShows.map(st => `${eventDays(st.date, '')} ${formatClockTime(st.time)}`).join('; ')}.</>
+                )}
+                {' '}Set the times to when staff start and finish.
                 {termEdited && (
                   <>
                     {' '}
@@ -1226,15 +1251,25 @@ function Row({ label, value }: { label: React.ReactNode; value: string }) {
   );
 }
 
-// The request's date and times, unless staff have set the Term themselves.
+// The Term, as staff set it, or else its default from the request.
+//
+// The Term runs from staff prep to clean-up, which no renter asks for: they
+// ask for showtimes (BRIEF-rental-will-call). So the default is the days the
+// showtimes fall on, from the renter's arrival to their departure, and never
+// the show's own start time, which used to be printed as the Term whenever
+// staff had not typed one. With no arrival or departure on the request the
+// time is left blank, which prints as a ruled line for staff to fill in.
 // Times are stored as `HH:mm:ss`; the time input and formatClockTime want `HH:mm`.
 function requestTerm(data: ContractData, request: any) {
   const hm = (t: string | null | undefined) => (t ?? '').slice(0, 5);
+  const shows = readShowtimes(request.showtimes);
+  const firstDay = shows[0]?.date ?? request.proposed_date ?? '';
+  const lastDay = shows.length ? shows[shows.length - 1].date : request.end_date ?? '';
   return {
-    date: data.term_date ?? request.proposed_date ?? '',
-    endDate: data.term_end_date ?? request.end_date ?? '',
-    start: data.term_start ?? hm(request.event_start_time),
-    end: data.term_end ?? hm(request.event_end_time),
+    date: data.term_date ?? firstDay,
+    endDate: data.term_end_date ?? (lastDay && lastDay !== firstDay ? lastDay : ''),
+    start: data.term_start ?? hm(request.arrival_time),
+    end: data.term_end ?? hm(request.departure_time),
     days: data.extra_days ?? [],
   };
 }

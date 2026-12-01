@@ -57,6 +57,7 @@ import { json, preflight } from '../_shared/http.ts';
 import { notifyStaffOfRentalRequest } from '../_shared/staff_notifications.ts';
 import { callerIp } from '../_shared/rate_limit.ts';
 import { verifyTurnstile } from '../_shared/turnstile.ts';
+import { parseShowtimes, parseTicketPrice } from '../_shared/rental_showtimes.ts';
 
 // Deno globals
 declare const Deno: any;
@@ -172,6 +173,24 @@ Deno.serve(async (req: Request) => {
     }
     row.expected_guests = n;
   }
+
+  // Showtimes: when the audience comes, several a day allowed. The first one
+  // also fills proposed_date / event_start_time (and the last, end_date) for
+  // everything that still reads the single-time columns.
+  const st = parseShowtimes(body.showtimes);
+  if ('error' in st) return json({ error: st.error }, 400);
+  if (st.showtimes.length) {
+    const first = st.showtimes[0];
+    const last = st.showtimes[st.showtimes.length - 1];
+    row.showtimes = st.showtimes;
+    row.proposed_date = first.date;
+    row.event_start_time = first.time;
+    row.end_date = last.date !== first.date ? last.date : null;
+  }
+
+  const price = parseTicketPrice(body.ticket_price);
+  if ('error' in price) return json({ error: price.error }, 400);
+  if (price.price !== null && row.is_ticketed === true) row.ticket_price = price.price;
 
   // Equipment is a jsonb map of {key: count}. Bounded on both sides: the keys
   // are whatever the form offers, so they are length-capped rather than

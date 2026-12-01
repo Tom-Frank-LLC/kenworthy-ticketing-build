@@ -13,6 +13,8 @@ import { rentalRequestSchema } from '@/lib/rentalRequest';
 import { invokeFunction } from '@/lib/functions';
 import { Turnstile, turnstileConfigured } from '@/components/Turnstile';
 import { SEO } from '@/components/SEO';
+import { ShowtimeRows } from '@/components/rentals/ShowtimeRows';
+import { cleanShowtimes, EMPTY_SHOWTIME, type ShowtimeRow } from '@/lib/rentalShowtimes';
 
 const EQUIPMENT = [
   { key: 'podium_mic', label: 'Podium with mic' },
@@ -79,8 +81,6 @@ export default function RentalRequest({ mode = 'theatre' }: { mode?: RentalReque
 
   const [form, setForm] = useState({
     event_title: '',
-    proposed_date: '',
-    end_date: '',
     organization_name: '',
     applicant_name: '',
     email: '',
@@ -92,11 +92,11 @@ export default function RentalRequest({ mode = 'theatre' }: { mode?: RentalReque
     wants_concessions: false,
     wants_beer_wine: false,
     arrival_time: '',
-    event_start_time: '',
     event_end_time: '',
     departure_time: '',
     venue_area: backstage ? BACKSTAGE_AREA : '',
     is_ticketed: false,
+    ticket_price: '',
     is_public: false,
     needs_digital_ticketing: false,
     expected_guests: '',
@@ -109,12 +109,15 @@ export default function RentalRequest({ mode = 'theatre' }: { mode?: RentalReque
     activity_order: '',
   });
   const [equipment, setEquipment] = useState<Record<string, string>>({});
+  // When the audience comes: rows of date + start time, several a day allowed.
+  // The server fills proposed_date / end_date / event_start_time from them.
+  const [showtimes, setShowtimes] = useState<ShowtimeRow[]>([EMPTY_SHOWTIME]);
 
   const set = <K extends keyof typeof form>(k: K, v: any) => setForm(prev => ({ ...prev, [k]: v }));
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = rentalRequestSchema.safeParse(form);
+    const parsed = rentalRequestSchema.safeParse({ ...form, showtimes });
     if (!parsed.success) {
       toast.error(parsed.error.errors[0]?.message || 'Please check the form');
       return;
@@ -129,10 +132,9 @@ export default function RentalRequest({ mode = 'theatre' }: { mode?: RentalReque
 
     const payload: any = {
       ...form,
-      proposed_date: form.proposed_date || null,
-      // A single day is stored as no end date at all, so "has an end date"
-      // means "runs longer than a day" everywhere downstream.
-      end_date: form.end_date && form.end_date !== form.proposed_date ? form.end_date : null,
+      showtimes: cleanShowtimes(showtimes),
+      // Only a ticketed event has a ticket price.
+      ticket_price: form.is_ticketed && form.ticket_price.trim() !== '' ? Number(form.ticket_price) : null,
       expected_guests: form.expected_guests ? parseInt(form.expected_guests, 10) : null,
       venue_area: form.venue_area || null,
       equipment: equipmentClean,
@@ -225,18 +227,13 @@ export default function RentalRequest({ mode = 'theatre' }: { mode?: RentalReque
           <Field label="Event Title *">
             <Input required value={form.event_title} onChange={e => set('event_title', e.target.value)} />
           </Field>
-          <div className="grid md:grid-cols-2 gap-4">
-            <Field label="Proposed Date" hint="The first day of your event.">
-              <Input type="date" value={form.proposed_date} onChange={e => set('proposed_date', e.target.value)} />
-            </Field>
-            <Field label="Last Day" hint="Only if your event runs more than one day.">
-              <Input
-                type="date"
-                min={form.proposed_date || undefined}
-                value={form.end_date}
-                onChange={e => set('end_date', e.target.value)}
-              />
-            </Field>
+          <div className="space-y-2">
+            <h3 className="font-serif text-sm font-medium">Showtimes</h3>
+            <p className="font-serif text-sm text-muted-foreground">
+              When your audience arrives for each performance or screening. Add a row for every show,
+              including two on the same day.
+            </p>
+            <ShowtimeRows rows={showtimes} onChange={setShowtimes} />
           </div>
           <Field label="Organization / Applicant's Name">
             <Input value={form.organization_name} onChange={e => set('organization_name', e.target.value)} />
@@ -282,10 +279,7 @@ export default function RentalRequest({ mode = 'theatre' }: { mode?: RentalReque
             <Field label="Time renter will arrive">
               <Input type="time" value={form.arrival_time} onChange={e => set('arrival_time', e.target.value)} />
             </Field>
-            <Field label="Event / film begins">
-              <Input type="time" value={form.event_start_time} onChange={e => set('event_start_time', e.target.value)} />
-            </Field>
-            <Field label="Event / film ends">
+            <Field label="Last show ends">
               <Input type="time" value={form.event_end_time} onChange={e => set('event_end_time', e.target.value)} />
             </Field>
             <Field label="Time renter will leave">
@@ -351,6 +345,12 @@ export default function RentalRequest({ mode = 'theatre' }: { mode?: RentalReque
         {/* Ticketing */}
         <Section title="Ticketing">
           <ToggleRow label="This is a ticketed event" checked={form.is_ticketed} onChange={v => set('is_ticketed', v)} />
+          {form.is_ticketed && (
+            <Field label="Ticket price ($)" hint="What you plan to charge per ticket. Leave blank if you don't know yet.">
+              <Input type="number" min={0} step="0.01" inputMode="decimal" value={form.ticket_price}
+                onChange={e => set('ticket_price', e.target.value)} />
+            </Field>
+          )}
           <ToggleRow label="Open to the public" checked={form.is_public} onChange={v => set('is_public', v)} />
           <ToggleRow label="Use Kenworthy's digital platform for selling tickets" checked={form.needs_digital_ticketing} onChange={v => set('needs_digital_ticketing', v)} />
         </Section>

@@ -69,10 +69,9 @@ For 12 Dec specifically, `scripts/square-will-call.mjs` produces the door list
   `contract_status` → `signed` that writes `linked_event_id` in the same row
   update. A listing that fails never blocks the signature. Hand-made
   listings (MBC, no rental record) use the same `create_unlisted_listing()`.
-  - **Showings come from the request's date and start time, not the Term.**
-    The Term runs from staff prep to clean-up, so its start is when the
-    building opens for the renter, not when the audience comes in. This
-    overrides "taken from the contract's Term" below.
+  - **Showings come from the request's showtimes, not the Term.** The Term
+    runs from staff prep to clean-up; the audience comes at the showtimes.
+    This overrides "taken from the contract's Term" below.
   - A run gets one showing a day (capped at two weeks); no usable time gets
     the event with no showings; marquee bookings get nothing; a non-ticketed
     rental gets `info_only` with walk-in showings.
@@ -89,8 +88,32 @@ For 12 Dec specifically, `scripts/square-will-call.mjs` produces the door list
     dropped out of the read, which an order older than the 180-day window
     does, and every order does if the mapping moves. Now only rows whose
     order was read, on a line still mapped, can be taken off.
-- Still open: part 3 (the badge), and the execution signal (see Open
-  questions 4).
+- **Tom, 2026-11-30 (second round), built in the follow-up PR:**
+  - **Several showtimes per request, including the same day.**
+    `rental_requests.showtimes` (`[{date, time}]`), on the public form as rows
+    of date + start time. The first and last fill `proposed_date`,
+    `event_start_time` and `end_date` for everything that still reads them.
+    The listing gets one showing per showtime (`rental_showtimes()`).
+  - **"Mark signed (offline)"** for paper contracts: on the request and on
+    the contract page. Runs `mark_contract_signed_offline()` (admin only,
+    refuses an already-signed contract or a future date, records
+    `signed_offline`), which fires the same trigger as e-signing.
+  - **The Term stays as staff set it, with a clean default.** It now
+    defaults to the showtime days, from the renter's arrival to their
+    departure, and is never the show's start time. With no arrival or
+    departure, it prints a ruled line for staff to fill in.
+  - **The listing price.** The request asks for a ticket price when ticketed,
+    and the listing starts at it. Matching a Square variation sets the
+    showing to Square's price. A $0 ticketed showing is flagged on the panel.
+  - **Square linking on the rental.** The request's "Showtimes, contract &
+    listing" panel can create the listing, find and link the Square item
+    (`find_items`, `link_item`), and match each showing to a variation by
+    hand (`item_variations`, `map_variation`). The match is suggested from
+    whatever date and time the variation's name contains. "Add unmatched
+    showtimes to Square" uses the existing `ensure_showing` path.
+- **Done 2026-11-30:** MBC's Nutcracker listing was made with
+  `create_unlisted_listing()` and mapped to its two dashboard variations.
+- Still open: part 3 (the badge).
 
 ## What already exists
 
@@ -193,14 +216,16 @@ and surname. It takes its token from `SQUARE_ACCESS_TOKEN` or the Keychain item
 2. Who makes payment links today, and from which item? If the venue makes the
    Square item by hand, part 2 needs the attach step. If it can use our "Create
    in Square", it doesn't.
-4. **What counts as "executed"?** On 2026-11-30 only 1 of 19 production
-   rentals had `contract_status = 'signed'`. Contracts are mostly made as
-   blank contracts and signed on paper, which records nothing in the
-   database, so the signing trigger alone will rarely fire. See the
-   evaluation in Progress.
 3. Is "Rental will-call" for MBC accurate in our records? There is no rental
    request on file that we could see for MBC. The listing and the request may
    both be missing, not just the listing.
+
+4. ~~What counts as "executed"?~~ Answered: e-signing **or** "Mark signed
+   (offline)". On 2026-11-30 only 1 of 19 production rentals had ever been
+   e-signed; contracts are signed on paper.
+5. An unlinked blank contract cannot be marked signed. It has no request
+   to hold the signature, so it must be linked to a request first (the
+   existing "link" step).
 
 ## Verify
 
