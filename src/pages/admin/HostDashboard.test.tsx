@@ -11,7 +11,9 @@ let rows: Record<string, unknown[]> = {};
 let contracts: unknown[] = [];
 let counts: unknown[] = [];
 let types: unknown[] = [];
+let attendees: unknown[] = [];
 const RPC: Record<string, () => unknown[]> = {
+  host_attendees: () => attendees,
   host_production_contracts: () => contracts,
   host_ticket_counts: () => counts,
   host_ticket_types: () => types,
@@ -53,6 +55,7 @@ beforeEach(() => {
   contracts = [];
   counts = [];
   types = [];
+  attendees = [];
   rows = {
     host_event_assignments: [{ id: 'a_1', user_id: 'host_1', event_id: 'ev_1', live_performance_id: null, movie_id: null }],
     events: [{
@@ -182,5 +185,36 @@ describe('tickets sold by type', () => {
     renderPage();
     await screen.findByText('0 tickets sold');
     expect(screen.queryByText('Tickets sold by type')).toBeNull();
+  });
+});
+
+describe('check-in status', () => {
+  // Hosts cannot check anyone in (that is staff work at the door), so the
+  // dashboard leaves check-in status out everywhere.
+  beforeEach(() => {
+    rows.showings = [
+      { id: 's1', event_id: 'ev_1', start_time: '2026-12-12T22:00:00Z', is_active: true, cancelled_at: null, ticket_price: 32 },
+    ];
+    counts = [{ showing_id: 's1', sold: 2, comps: 0, checked_in: 1 }];
+    attendees = [
+      { ticket_id: 't1', attendee_name: 'Ada Arrived', ticket_type: 'Adult', is_comp: false, checked_in: true, purchased_at: null },
+      { ticket_id: 't2', attendee_name: 'Bo Booked', ticket_type: 'Child', is_comp: false, checked_in: false, purchased_at: null },
+    ];
+  });
+
+  it('is not in the totals or the showings', async () => {
+    renderPage();
+    await screen.findByText('2 tickets sold');
+    expect(screen.getByText('2 sold')).toBeTruthy();
+    expect(screen.queryByText(/checked in/i)).toBeNull();
+  });
+
+  it('is not in the ticket holder list', async () => {
+    renderPage();
+    const tab = await screen.findByRole('tab', { name: 'Ticket holders' });
+    fireEvent.mouseDown(tab, { button: 0 });
+    expect(await screen.findByText('Ada Arrived')).toBeTruthy();
+    expect(screen.getByText('Bo Booked')).toBeTruthy();
+    expect(screen.queryByText(/checked in/i)).toBeNull();
   });
 });
