@@ -5,7 +5,8 @@ import { useAuth } from '@/lib/auth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Download, Ticket, Calendar, Music, PartyPopper, Film, ScanLine, Plus, Trash2, Save, Gift, Users, CheckCircle2, FileText } from 'lucide-react';
+import { Download, Ticket, Calendar, Music, PartyPopper, Film, ScanLine, Plus, Trash2, Save, Gift, Users, CheckCircle2, FileText, Info, ChevronDown } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { exportContactsCsv } from '@/lib/exportContacts';
@@ -60,14 +61,35 @@ interface ProductionContract {
   signed_pdf_path: string | null;
 }
 
-/** One row of host_ticket_counts(): confirmed tickets on a showing. */
+/** How many of one kind of ticket sold, e.g. "Adult" 122. */
+interface TypeCount {
+  label: string;
+  sold: number;
+}
+
+/**
+ * Confirmed tickets on a showing: host_ticket_counts() for the totals, and
+ * host_ticket_types() for how `sold` splits by ticket type. The two read the
+ * same rows (confirmed, comps apart), so the types add up to `sold`.
+ */
 interface ShowingCounts {
   sold: number;
   comps: number;
   checkedIn: number;
+  types: TypeCount[];
 }
 
-const NO_COUNTS: ShowingCounts = { sold: 0, comps: 0, checkedIn: 0 };
+const NO_COUNTS: ShowingCounts = { sold: 0, comps: 0, checkedIn: 0, types: [] };
+
+/** "General Admission", or "General Admission (30% off)" for a discounted sale. */
+const typeLabel = (type: string, discount: string | null) => (discount ? `${type} (${discount})` : type);
+
+/** Add type counts together by label, most sold first. */
+function mergeTypes(lists: TypeCount[][]): TypeCount[] {
+  const by = new Map<string, number>();
+  for (const list of lists) for (const t of list) by.set(t.label, (by.get(t.label) ?? 0) + t.sold);
+  return [...by].map(([label, sold]) => ({ label, sold })).sort((a, b) => b.sold - a.sold || a.label.localeCompare(b.label));
+}
 
 /**
  * The host's window on their own production.
@@ -191,19 +213,34 @@ export default function HostDashboard() {
     const relevantShowings = showingsData || [];
     setShowings(relevantShowings);
 
-    // One call for every showing, and it answers a host's emailed-link session,
-    // which may not read the tickets table itself.
+    // One call each for every showing, and both answer a host's emailed-code
+    // session, which may not read the tickets table itself.
     const counts: Record<string, ShowingCounts> = {};
     if (relevantShowings.length) {
-      const { data: countRows, error: countError } = await supabase.rpc('host_ticket_counts', {
-        p_showing_ids: relevantShowings.map(s => s.id),
-      });
-      if (countError) {
-        console.error('host_ticket_counts:', countError);
+      const ids = relevantShowings.map(s => s.id);
+      const [countRes, typeRes] = await Promise.all([
+        supabase.rpc('host_ticket_counts', { p_showing_ids: ids }),
+        supabase.rpc('host_ticket_types', { p_showing_ids: ids }),
+      ]);
+      if (countRes.error) {
+        console.error('host_ticket_counts:', countRes.error);
         toast.error("Couldn't load ticket counts. Try reloading the page.");
       }
-      for (const r of (countRows ?? []) as { showing_id: string; sold: number; comps: number; checked_in: number }[]) {
-        counts[r.showing_id] = { sold: Number(r.sold), comps: Number(r.comps), checkedIn: Number(r.checked_in) };
+      // A failed breakdown leaves the totals standing; the split just isn't shown.
+      if (typeRes.error) console.error('host_ticket_types:', typeRes.error);
+      const typesBy = new Map<string, TypeCount[]>();
+      for (const r of typeRes.data ?? []) {
+        const list = typesBy.get(r.showing_id) ?? [];
+        list.push({ label: typeLabel(r.ticket_type, r.discount_label), sold: Number(r.sold) });
+        typesBy.set(r.showing_id, list);
+      }
+      for (const r of (countRes.data ?? []) as { showing_id: string; sold: number; comps: number; checked_in: number }[]) {
+        counts[r.showing_id] = {
+          sold: Number(r.sold),
+          comps: Number(r.comps),
+          checkedIn: Number(r.checked_in),
+          types: mergeTypes([typesBy.get(r.showing_id) ?? []]),
+        };
       }
     }
     setTicketCounts(counts);
@@ -264,7 +301,12 @@ export default function HostDashboard() {
             );
             const totals = productionShowings.reduce<ShowingCounts>((t, s) => {
               const c = ticketCounts[s.id] ?? NO_COUNTS;
-              return { sold: t.sold + c.sold, comps: t.comps + c.comps, checkedIn: t.checkedIn + c.checkedIn };
+              return {
+                sold: t.sold + c.sold,
+                comps: t.comps + c.comps,
+                checkedIn: t.checkedIn + c.checkedIn,
+                types: mergeTypes([t.types, c.types]),
+              };
             }, NO_COUNTS);
 
             return (
@@ -302,6 +344,7 @@ export default function HostDashboard() {
                       <Calendar className="h-3.5 w-3.5 mr-1" /> {productionShowings.length} showings
                     </Badge>
                   </div>
+                  <TicketTypeBreakdown types={totals.types} />
 
                   {a.production && (canManage ? (
                     <ProductionManager
@@ -330,7 +373,20 @@ export default function HostDashboard() {
  */
 function ProductionSummary({ production }: { production: ProductionRecord }) {
   const runtime = displayedRuntime(production);
+  // Folded by default: on a phone the poster and synopsis filled the screen
+  // and pushed the sales figures, which are what a host opens this for, out
+  // of sight (team feedback, Dec 2026).
+  const [open, setOpen] = useState(false);
   return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger asChild>
+        <Button variant="outline" size="sm" className="h-9">
+          <Info className="h-4 w-4 mr-1" aria-hidden="true" />
+          {open ? 'Hide event info' : 'Show event info'}
+          <ChevronDown className={`h-4 w-4 ml-1 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </Button>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="pt-3">
     <div className="flex flex-col sm:flex-row gap-4">
       {production.poster_url && (
         <PosterImage
@@ -348,6 +404,37 @@ function ProductionSummary({ production }: { production: ProductionRecord }) {
           <p className="text-sm text-muted-foreground">No description yet.</p>
         )}
       </div>
+    </div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+/**
+ * Tickets sold by type ("Adult 122 · Child 5"). Renters ask for the split as
+ * well as the total. Shown even for a single type: "Payment link 157" still
+ * says where the sales came from. Nothing when no ticket has sold.
+ */
+function TicketTypeBreakdown({ types, compact = false }: { types: TypeCount[]; compact?: boolean }) {
+  if (types.length === 0) return null;
+  if (compact) {
+    return (
+      <p className="w-full text-xs text-muted-foreground">
+        {types.map(t => `${t.label} ${t.sold}`).join(' · ')}
+      </p>
+    );
+  }
+  return (
+    <div className="rounded-lg border p-3">
+      <p className="text-sm font-medium mb-2">Tickets sold by type</p>
+      <ul className="space-y-1">
+        {types.map(t => (
+          <li key={t.label} className="flex justify-between gap-3 text-sm">
+            <span className="min-w-0">{t.label}</span>
+            <span className="tabular-nums font-medium">{t.sold}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -470,6 +557,7 @@ function ProductionView({ showings, ticketCounts }: { showings: any[]; ticketCou
                       !s.is_active && <Badge variant="outline">Not on sale</Badge>
                     )}
                   </div>
+                  <TicketTypeBreakdown types={c.types} compact />
                 </div>
               );
             })}
@@ -620,6 +708,7 @@ function ShowingsManager({
               ) : (
                 !s.is_active && <Badge variant="outline">Hidden</Badge>
               )}
+              <TicketTypeBreakdown types={(ticketCounts[s.id] ?? NO_COUNTS).types} compact />
             </div>
             <div className="flex items-center gap-2">
               {/* Not offered on a cancelled showing: showing it again would make

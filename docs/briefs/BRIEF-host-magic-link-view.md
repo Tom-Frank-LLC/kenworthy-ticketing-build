@@ -335,3 +335,17 @@ Tom's design for the host email, replacing the one-click link:
 Trade-off, Tom's call: a host now types their address and a six-digit code
 rather than clicking once. A code that sat unused past its expiry gets "request
 a new one", which the email tells them.
+
+## Team feedback, 1 Dec 2026: event info folds; tickets by type
+
+- **Event info is folded by default** behind "Show event info". On a phone the
+  poster and synopsis filled the screen above the sales figures.
+- **Tickets sold by type.** Renters ask for the total and how many of each kind.
+  `host_ticket_types(uuid[])` (migration `20261201175956`) counts confirmed,
+  non-comp tickets by price tier name and discount label. It uses the same rows
+  and guard as `host_ticket_counts`, so the types add up to "tickets sold". This
+  was checked on production data: 42 upcoming showings, 756 tickets, 0
+  mismatches. Untiered sales are named for what they are: "Payment link" (Square
+  sells one variation per showing, so there is no type to report), "Film pass",
+  or "No ticket type" (sold before the showing had tiers). The dashboard shows
+  the split for the whole production under the totals, and per showing.
