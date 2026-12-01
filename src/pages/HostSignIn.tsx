@@ -67,16 +67,16 @@ export default function HostSignIn() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <SEO
-        title="Host sign in — Kenworthy"
+        title="Kenworthy event host access"
         description="Sign-in for people hosting an event at the Kenworthy, to follow their ticket sales."
       />
-      <h1 className="sr-only">Host sign in</h1>
+      <h1 className="sr-only">Kenworthy event host access</h1>
       <Card className="w-full max-w-md glass glow-primary">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-2">
             <KenworthyMark treatment="white" className="h-12 sm:h-14" />
           </div>
-          <CardDescription>Host sign in — follow your event's ticket sales</CardDescription>
+          <CardDescription>Kenworthy event host access</CardDescription>
         </CardHeader>
         <CardContent>
           {step === 'email' ? (
@@ -92,12 +92,12 @@ export default function HostSignIn() {
                   onChange={e => setEmail(e.target.value)}
                 />
                 <p className="text-sm text-muted-foreground">
-                  The address the Kenworthy has on file for your event. We'll email you a link and a code; no password needed.
+                  Please enter the email associated with your event, so that we can send you a new access code
                 </p>
               </div>
               {error && <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm">{error}</p>}
               <Button type="submit" className="w-full" disabled={busy}>
-                {busy ? 'Sending…' : 'Email me a sign-in link'}
+                {busy ? 'Sending…' : 'Send me an access code'}
               </Button>
             </form>
           ) : (
