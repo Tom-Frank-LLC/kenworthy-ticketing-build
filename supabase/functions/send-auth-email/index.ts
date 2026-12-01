@@ -137,7 +137,7 @@ Deno.serve(async (req: Request) => {
 
   const verifyUrl = buildVerifyUrl(SUPABASE_URL, tokenHash, action, data.redirect_to ?? '');
   const signInAgainUrl = hostSignInAgainUrl(data.redirect_to);
-  const subject = copyFor(action).subject;
+  const subject = copyFor(action, { host: !!signInAgainUrl }).subject;
 
   if (!RESEND_API_KEY) {
     console.error('[send-auth-email] RESEND_API_KEY is not set');

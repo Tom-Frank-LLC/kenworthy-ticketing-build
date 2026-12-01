@@ -255,3 +255,15 @@ Deno.test('a recovery email never carries the host line, even if asked', () => {
   assert(!buildAuthEmailHtml(opts).includes('Next time'));
   assert(!buildAuthEmailText(opts).includes('Next time'));
 });
+
+Deno.test("a host's magic link opens the event dashboard; any other keeps the sign-in copy", () => {
+  assertEquals(copyFor('magiclink', { host: true }).subject, 'Access your Kenworthy event dashboard');
+  assertEquals(copyFor('magiclink').subject, 'Your Kenworthy sign-in link');
+  assertEquals(copyFor('recovery', { host: true }).subject, 'Reset your Kenworthy password');
+  const host = { action: 'magiclink', verifyUrl: 'https://x.test/verify', token: '1', signInAgainUrl: 'https://tickets.example/host/login' };
+  assert(buildAuthEmailHtml(host).includes('Access event dashboard'));
+  assert(!buildAuthEmailHtml(host).includes('>Sign in<'));
+  assert(buildAuthEmailText(host).startsWith('Your event dashboard'));
+  const plain = { ...host, signInAgainUrl: null };
+  assert(!buildAuthEmailHtml(plain).includes('Access event dashboard'));
+});

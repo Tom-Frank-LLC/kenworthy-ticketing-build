@@ -94,7 +94,20 @@ const COPY: Record<AuthAction, Copy> = {
   },
 };
 
-export function copyFor(action: string): Copy {
+/**
+ * A host's magic link (its redirect is /host, so hostSignInAgainUrl() is set)
+ * opens their event dashboard, and says so: Tom's wording, 2026-11-30. Any
+ * other magic link keeps the plain sign-in copy.
+ */
+const HOST_MAGICLINK: Copy = {
+  subject: 'Access your Kenworthy event dashboard',
+  heading: 'Your event dashboard',
+  body: "Use the button below to see your event's ticket sales, or type the code shown under it. Each works once and expires shortly.",
+  cta: 'Access event dashboard',
+};
+
+export function copyFor(action: string, opts: { host?: boolean } = {}): Copy {
+  if (action === 'magiclink' && opts.host) return HOST_MAGICLINK;
   return COPY[action as AuthAction] ?? COPY.magiclink;
 }
 
@@ -151,7 +164,7 @@ export function buildAuthEmailHtml(opts: {
   /** hostSignInAgainUrl(): the permanent sign-in address, for a host's magic link. */
   signInAgainUrl?: string | null;
 }): string {
-  const c = copyFor(opts.action);
+  const c = copyFor(opts.action, { host: !!opts.signInAgainUrl });
   const isCodeOnly = opts.action === 'reauthentication';
   // A magic link also carries the same sign-in as a code, for a host who opens
   // the email on their phone but signed in on a laptop (/host/login takes it).
@@ -203,7 +216,7 @@ export function buildAuthEmailText(opts: {
   token?: string;
   signInAgainUrl?: string | null;
 }): string {
-  const c = copyFor(opts.action);
+  const c = copyFor(opts.action, { host: !!opts.signInAgainUrl });
   const lines = [c.heading, '', c.body, ''];
   if (opts.action === 'reauthentication') lines.push(`Code: ${opts.token ?? ''}`);
   else {
