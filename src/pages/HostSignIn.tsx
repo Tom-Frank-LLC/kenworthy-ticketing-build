@@ -122,7 +122,7 @@ export default function HostSignIn() {
             <form onSubmit={submitCode} className="space-y-4 mt-2">
               {codeSent && <p className="text-sm" role="status">{LINK_SENT_MESSAGE}</p>}
               <p className="text-sm text-muted-foreground">
-                Type the access code from the email for {email.trim()}. It works once.
+                Type the access code from the email for {email.trim()}. It works once and expires after 1 hour.
               </p>
               <div className="space-y-2">
                 <Label htmlFor="host-code">Code</Label>
