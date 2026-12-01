@@ -154,7 +154,8 @@ export function hostSignInAgainUrl(redirectTo: string | undefined | null): strin
   return `${url.origin}/host/login`;
 }
 
-const againLine = 'This link and code work once.';
+// Tom's wording, 2026-11-30.
+const againLine = 'The above code only works once. To access your event dashboard again, request a new code at';
 
 export function buildAuthEmailHtml(opts: {
   action: string;
@@ -183,7 +184,7 @@ export function buildAuthEmailHtml(opts: {
         ${esc(opts.token ?? '')}
       </div>` : ''}${again ? `
       <div style="font:400 14px/1.6 ${sans};color:${brand.ink};padding-top:20px;">
-        ${againLine} Next time, access your event dashboard at<br />
+        ${againLine}<br />
         <a href="${esc(again)}" style="color:${brand.ink};font-weight:700;">${esc(again)}</a>
       </div>` : ''}
       <div style="font:400 12px/1.6 ${sans};color:${brand.faint};padding-top:14px;word-break:break-all;">
@@ -223,7 +224,7 @@ export function buildAuthEmailText(opts: {
     lines.push(opts.verifyUrl);
     if (opts.action === 'magiclink' && opts.token) lines.push('', `Or enter this code: ${opts.token}`);
     if (opts.action === 'magiclink' && opts.signInAgainUrl) {
-      lines.push('', `${againLine} Next time, access your event dashboard at ${opts.signInAgainUrl}`);
+      lines.push('', `${againLine} ${opts.signInAgainUrl}`);
     }
   }
   lines.push('', ...textFooter(NOT_YOU));

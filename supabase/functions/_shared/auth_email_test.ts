@@ -236,7 +236,7 @@ Deno.test('a host\'s magic link names the permanent sign-in address', () => {
   assertEquals(again, 'https://tickets.example/host/login');
   const opts = { action: 'magiclink', verifyUrl: 'https://x.test/verify?token=abc', token: '482913', signInAgainUrl: again };
   assert(buildAuthEmailHtml(opts).includes('https://tickets.example/host/login'));
-  assert(buildAuthEmailText(opts).includes('Next time, access your event dashboard at https://tickets.example/host/login'));
+  assert(buildAuthEmailText(opts).includes('The above code only works once. To access your event dashboard again, request a new code at https://tickets.example/host/login'));
 });
 
 Deno.test('only a link back to /host earns the sign-in-again line', () => {
@@ -247,13 +247,13 @@ Deno.test('only a link back to /host earns the sign-in-again line', () => {
   assertEquals(hostSignInAgainUrl('not a url'), null);
   assertEquals(hostSignInAgainUrl(undefined), null);
   const html = buildAuthEmailHtml({ action: 'magiclink', verifyUrl: 'https://x.test/verify', token: '1', signInAgainUrl: null });
-  assert(!html.includes('Next time'));
+  assert(!html.includes('request a new code'));
 });
 
 Deno.test('a recovery email never carries the host line, even if asked', () => {
   const opts = { action: 'recovery', verifyUrl: 'https://x.test/verify', signInAgainUrl: 'https://tickets.example/host/login' };
-  assert(!buildAuthEmailHtml(opts).includes('Next time'));
-  assert(!buildAuthEmailText(opts).includes('Next time'));
+  assert(!buildAuthEmailHtml(opts).includes('request a new code'));
+  assert(!buildAuthEmailText(opts).includes('request a new code'));
 });
 
 Deno.test("a host's magic link opens the event dashboard; any other keeps the sign-in copy", () => {
