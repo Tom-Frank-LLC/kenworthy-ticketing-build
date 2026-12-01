@@ -27,6 +27,7 @@ import {
 } from '@/lib/festival';
 import { RichText } from '@/components/RichText';
 import { toMetaDescription } from '@/lib/richText';
+import { PosterImage } from '@/components/PosterImage';
 
 /**
  * The Silent Film Festival's own page.
@@ -760,7 +761,7 @@ export default function SilentFilmFestival() {
                     <Card className={passed ? 'border-border/60' : undefined}>
                       <CardContent className="p-4 md:p-5 flex flex-col sm:flex-row gap-4 md:gap-5">
                         {production?.poster_url && (
-                          <img
+                          <PosterImage
                             src={production.poster_url}
                             alt=""
                             loading="lazy"

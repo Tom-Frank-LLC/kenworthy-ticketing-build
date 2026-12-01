@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLoadableImage } from '@/hooks/useLoadableImage';
 import { Badge } from '@/components/ui/badge';
 import { Clock, Film, Music, Sparkles } from 'lucide-react';
 import { formatRuntime, runtimeLabel } from '@/lib/datetime';
@@ -60,13 +60,12 @@ export function ProductionMedia({
 }: ProductionMediaProps) {
   const Icon = typeIcons[type];
   // A poster URL that no longer loads renders as if there were no poster, not
-  // as a broken-image box with the title in it. 610 listings still point at
-  // kenworthy.org/wp-content, which answers 410 since the old site went
-  // (docs/FINDINGS-wp-poster-mixup.md). Keyed by URL, so a new one is tried.
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const showPoster = !!posterUrl && failedUrl !== posterUrl;
+  // as a broken-image box with the title in it. Keyed by URL, so a new one is
+  // tried (useLoadableImage).
+  const poster = useLoadableImage(posterUrl);
+  const showPoster = poster.src !== null;
   const onError = () => {
-    setFailedUrl(posterUrl ?? null);
+    poster.onError();
     onPosterError?.();
   };
   // resolveTrailer is the app's one trailer parser (also behind the home
@@ -102,11 +101,11 @@ export function ProductionMedia({
   if (showPoster) {
     return aspect === 'video' ? (
       <div className={`aspect-video w-full bg-secondary flex items-center justify-center overflow-hidden ${className ?? ''}`}>
-        <img src={posterUrl!} alt={title} onError={onError} className="w-full h-full object-cover" />
+        <img src={poster.src!} alt={title} onError={onError} className="w-full h-full object-cover" />
       </div>
     ) : (
       <div className={`w-full bg-secondary overflow-hidden ${className ?? ''}`}>
-        <img src={posterUrl!} alt={title} onError={onError} className={`w-full h-auto object-contain ${posterClassName ?? ''}`} />
+        <img src={poster.src!} alt={title} onError={onError} className={`w-full h-auto object-contain ${posterClassName ?? ''}`} />
       </div>
     );
   }

@@ -20,6 +20,7 @@ import { trailerUrlError } from '@/lib/trailer';
 import { ProductionMetaBadges, displayedRuntime } from '@/components/ProductionMedia';
 import { RichText } from '@/components/RichText';
 import { openSignedContractPdf } from '@/lib/signedContractPdf';
+import { PosterImage } from '@/components/PosterImage';
 
 interface Assignment {
   id: string;
@@ -332,7 +333,7 @@ function ProductionSummary({ production }: { production: ProductionRecord }) {
   return (
     <div className="flex flex-col sm:flex-row gap-4">
       {production.poster_url && (
-        <img
+        <PosterImage
           src={production.poster_url}
           alt={`Poster for ${production.title}`}
           className="w-40 sm:w-44 max-h-72 self-start object-contain rounded-md bg-muted/30"

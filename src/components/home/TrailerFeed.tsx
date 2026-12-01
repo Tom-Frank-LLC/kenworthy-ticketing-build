@@ -11,6 +11,7 @@ import { formatShowtime } from '@/lib/datetime';
 import { externalTicketLabel, isPast } from '@/lib/purchasable';
 import { htmlToPlainText } from '@/lib/richText';
 import { safeHttpUrl } from '@/lib/safeUrl';
+import { PosterImage } from '@/components/PosterImage';
 
 /** One purchasable date on a production, as the listings render it. */
 export interface UpcomingShowing {
@@ -232,8 +233,8 @@ export function TrailerFeed({ items, onSelect }: { items: FeedItem[]; onSelect?:
               {/* Blurred backdrop fills the rail edge-to-edge so the
                   contained poster has something to sit against without
                   being stretched. */}
-              {item.posterUrl && !(trailer && !reduceMotion) && (
-                <img
+              {!(trailer && !reduceMotion) && (
+                <PosterImage
                   src={item.posterUrl}
                   alt=""
                   aria-hidden="true"
@@ -266,16 +267,17 @@ export function TrailerFeed({ items, onSelect }: { items: FeedItem[]; onSelect?:
                       />
                     </div>
                   )
-                ) : item.posterUrl ? (
-                  <img
+                ) : (
+                  <PosterImage
                     src={item.posterUrl}
                     alt={item.title}
                     className="block h-full w-full object-contain"
+                    fallback={
+                      <div className="flex h-full w-full items-center justify-center bg-secondary">
+                        <Icon className="h-20 w-20 text-muted-foreground" />
+                      </div>
+                    }
                   />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-secondary">
-                    <Icon className="h-20 w-20 text-muted-foreground" />
-                  </div>
                 )}
               </div>
 

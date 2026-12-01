@@ -12,6 +12,7 @@ import { ShowtimeChips } from './ShowtimeChips';
 import type { FeedItem } from './TrailerFeed';
 import { isRichTextEmpty } from '@/lib/richText';
 import { RichText } from '@/components/RichText';
+import { PosterImage } from '@/components/PosterImage';
 
 /**
  * The inline preview panel that sits beside a list of showings.
@@ -70,25 +71,25 @@ export function ShowingPreview({
               long synopsis leaves a clean muted plinth under the artwork
               rather than a ragged card corner. */}
           <div className="relative bg-muted">
-            {item.posterUrl ? (
-              // `contain`, not `cover`: the artwork is not reliably a
-              // one-sheet. Plenty of listings use square or landscape promo
-              // graphics, and cropping those to 2:3 cuts the title clean off
-              // (Farmers Market Cartoons loses the word "CARTOONS"). Same
-              // intent as ProductionMedia's `aspect='auto'` — show the whole
-              // poster — but in a fixed frame, so the sticky pane doesn't
-              // resize every time a different row is picked.
-              <img
+            {/* `contain`, not `cover`: the artwork is not reliably a
+                one-sheet. Plenty of listings use square or landscape promo
+                graphics, and cropping those to 2:3 cuts the title clean off
+                (Farmers Market Cartoons loses the word "CARTOONS"). Same
+                intent as ProductionMedia's `aspect='auto'` — show the whole
+                poster — but in a fixed frame, so the sticky pane doesn't
+                resize every time a different row is picked. No URL, or a dead
+                one, shows "No artwork yet". */}
+            <PosterImage
                 src={item.posterUrl}
                 alt={item.title}
                 className="w-full aspect-[2/3] object-contain"
                 loading="lazy"
+                fallback={
+                  <div className="w-full aspect-[2/3] flex items-center justify-center p-4 text-center text-muted-foreground font-serif italic">
+                    No artwork yet
+                  </div>
+                }
               />
-            ) : (
-              <div className="w-full aspect-[2/3] flex items-center justify-center p-4 text-center text-muted-foreground font-serif italic">
-                No artwork yet
-              </div>
-            )}
             {/* No gradient scrim: it existed to fade a landscape image into the
                 copy sitting beneath it, and nothing sits beneath it now. */}
             {item.isFeatured && (
