@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 /**
@@ -21,6 +21,7 @@ const mockAuth = {
   isAdmin: false,
   isStaff: false,
   isHost: false,
+  isHostOnly: false,
   isSuperadmin: false,
   loading: false,
   // RoleGate also reads where the session stands on two-step sign-in; these
@@ -60,6 +61,7 @@ function signedOut() {
   mockAuth.isAdmin = false;
   mockAuth.isStaff = false;
   mockAuth.isHost = false;
+  mockAuth.isHostOnly = false;
   mockAuth.isSuperadmin = false;
   mockAuth.loading = false;
 }
@@ -70,6 +72,7 @@ function signedInAs(roles: { staff?: boolean; admin?: boolean; host?: boolean })
   mockAuth.isAdmin = !!roles.admin;
   mockAuth.isStaff = !!roles.staff || !!roles.admin;
   mockAuth.isHost = !!roles.host;
+  mockAuth.isHostOnly = !!roles.host && mockAuth.isStaff === false;
   mockAuth.isSuperadmin = false;
   mockAuth.loading = false;
 }
@@ -126,6 +129,30 @@ describe('the header', () => {
     expect(headerLink('Staff')?.getAttribute('href')).toBe('/staff');
     expect(headerLink('Admin')?.getAttribute('href')).toBe('/admin');
     expect(headerLink('Donate')).toBeNull();
+  });
+
+  // The Me menu held Sign-in security, a two-step setup page a host-only
+  // account never needs (it signs in by emailed code), and confused hosts.
+  const headerButton = (name: RegExp) =>
+    [...header().querySelectorAll('button')].find(b => name.test(b.textContent ?? '')) ?? null;
+
+  it('gives a host-only account a plain Sign Out, not the Me menu', () => {
+    signedInAs({ host: true });
+    renderHeader();
+    expect(headerButton(/^\s*Sign Out\s*$/)).toBeTruthy();
+    expect(headerButton(/\bMe\b/)).toBeNull();
+    expect(headerLink('Host')?.getAttribute('href')).toBe('/host');
+  });
+
+  it('keeps the Me menu for staff, and for a staff member who also hosts', () => {
+    signedInAs({ staff: true });
+    renderHeader();
+    expect(headerButton(/\bMe\b/)).toBeTruthy();
+    cleanup();
+
+    signedInAs({ admin: true, host: true });
+    renderHeader();
+    expect(headerButton(/\bMe\b/)).toBeTruthy();
   });
 });
 
