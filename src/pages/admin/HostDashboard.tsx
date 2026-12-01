@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/auth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Download, Ticket, Calendar, Music, PartyPopper, Film, ScanLine, Plus, Trash2, Save, Gift, Users, CheckCircle2, FileText, Info, ChevronDown } from 'lucide-react';
+import { Download, Ticket, Calendar, Music, PartyPopper, Film, ScanLine, Plus, Trash2, Save, Gift, Users, FileText, Info, ChevronDown } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -75,11 +75,10 @@ interface TypeCount {
 interface ShowingCounts {
   sold: number;
   comps: number;
-  checkedIn: number;
   types: TypeCount[];
 }
 
-const NO_COUNTS: ShowingCounts = { sold: 0, comps: 0, checkedIn: 0, types: [] };
+const NO_COUNTS: ShowingCounts = { sold: 0, comps: 0, types: [] };
 
 /** "General Admission", or "General Admission (30% off)" for a discounted sale. */
 const typeLabel = (type: string, discount: string | null) => (discount ? `${type} (${discount})` : type);
@@ -234,11 +233,10 @@ export default function HostDashboard() {
         list.push({ label: typeLabel(r.ticket_type, r.discount_label), sold: Number(r.sold) });
         typesBy.set(r.showing_id, list);
       }
-      for (const r of (countRes.data ?? []) as { showing_id: string; sold: number; comps: number; checked_in: number }[]) {
+      for (const r of (countRes.data ?? []) as { showing_id: string; sold: number; comps: number }[]) {
         counts[r.showing_id] = {
           sold: Number(r.sold),
           comps: Number(r.comps),
-          checkedIn: Number(r.checked_in),
           types: mergeTypes([typesBy.get(r.showing_id) ?? []]),
         };
       }
@@ -304,7 +302,6 @@ export default function HostDashboard() {
               return {
                 sold: t.sold + c.sold,
                 comps: t.comps + c.comps,
-                checkedIn: t.checkedIn + c.checkedIn,
                 types: mergeTypes([t.types, c.types]),
               };
             }, NO_COUNTS);
@@ -337,9 +334,6 @@ export default function HostDashboard() {
                         <Gift className="h-3.5 w-3.5 mr-1" /> {totals.comps} comps
                       </Badge>
                     )}
-                    <Badge variant="outline" className="text-sm">
-                      <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> {totals.checkedIn} checked in
-                    </Badge>
                     <Badge variant="outline" className="text-sm">
                       <Calendar className="h-3.5 w-3.5 mr-1" /> {productionShowings.length} showings
                     </Badge>
@@ -550,7 +544,6 @@ function ProductionView({ showings, ticketCounts }: { showings: any[]; ticketCou
                   <div className="flex items-center gap-2 flex-wrap">
                     <Badge variant="secondary">{c.sold} sold</Badge>
                     {c.comps > 0 && <Badge variant="outline">{c.comps} comps</Badge>}
-                    <Badge variant="outline">{c.checkedIn} checked in</Badge>
                     {s.cancelled_at ? (
                       <Badge variant="outline">Cancelled</Badge>
                     ) : (
@@ -839,12 +832,11 @@ interface AttendeeRow {
   attendee_name: string;
   ticket_type: string | null;
   is_comp: boolean;
-  checked_in: boolean;
   purchased_at: string | null;
 }
 
 /**
- * Confirmed tickets for one showing: name, ticket type, checked in.
+ * Confirmed tickets for one showing: name and ticket type.
  *
  * From host_attendees(), for staff and hosts alike. It returns no email or
  * phone: the list is for knowing who is coming, and contacts are staff work
@@ -910,16 +902,9 @@ function AttendeesList({ showings }: { showings: any[] }) {
             <Users className="h-3.5 w-3.5" /> {rows.length} ticket{rows.length === 1 ? '' : 's'}
           </p>
           {rows.map(r => (
-            <div key={r.ticket_id} className="flex items-center justify-between gap-2 p-2 rounded bg-muted/40 text-sm flex-wrap">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-medium">{r.attendee_name}</span>
-                <span className="text-muted-foreground">{r.is_comp ? 'Comp' : (r.ticket_type || 'General admission')}</span>
-              </div>
-              {r.checked_in ? (
-                <Badge variant="secondary">Checked in</Badge>
-              ) : (
-                <Badge variant="outline">Not checked in</Badge>
-              )}
+            <div key={r.ticket_id} className="flex items-center gap-2 p-2 rounded bg-muted/40 text-sm flex-wrap">
+              <span className="font-medium">{r.attendee_name}</span>
+              <span className="text-muted-foreground">{r.is_comp ? 'Comp' : (r.ticket_type || 'General admission')}</span>
             </div>
           ))}
         </div>
