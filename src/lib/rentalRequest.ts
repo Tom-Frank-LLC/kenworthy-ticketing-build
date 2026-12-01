@@ -22,13 +22,14 @@ export const rentalRequestSchema = z
     email: z.string().trim().email('Invalid email').max(255),
     showtimes: z.array(z.object({ date: z.string(), time: z.string() })),
     is_ticketed: z.boolean().optional(),
+    needs_digital_ticketing: z.boolean().optional(),
     ticket_price: z.string().optional(),
   })
   .superRefine((v, ctx) => {
     const problem = showtimeProblem(v.showtimes as ShowtimeRow[]);
     if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, message: problem });
     const p = (v.ticket_price ?? '').trim();
-    if (v.is_ticketed && p !== '' && !(Number(p) >= 0 && Number(p) <= 10000)) {
+    if (v.is_ticketed && v.needs_digital_ticketing && p !== '' && !(Number(p) >= 0 && Number(p) <= 10000)) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'That ticket price is not valid' });
     }
   });

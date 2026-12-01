@@ -102,8 +102,8 @@ For 12 Dec specifically, `scripts/square-will-call.mjs` produces the door list
     defaults to the showtime days, from the renter's arrival to their
     departure, and is never the show's start time. With no arrival or
     departure, it prints a ruled line for staff to fill in.
-  - **The listing price.** The request asks for a ticket price when ticketed,
-    and the listing starts at it. Matching a Square variation sets the
+  - **The listing price.** The request asks for a ticket price when Kenworthy
+    sells the tickets, and the listing starts at it. Matching a Square variation sets the
     showing to Square's price. A $0 ticketed showing is flagged on the panel.
   - **Square linking on the rental.** The request's "Showtimes, contract &
     listing" panel can create the listing, find and link the Square item
@@ -113,6 +113,23 @@ For 12 Dec specifically, `scripts/square-will-call.mjs` produces the door list
     showtimes to Square" uses the existing `ensure_showing` path.
 - **Done 2026-11-30:** MBC's Nutcracker listing was made with
   `create_unlisted_listing()` and mapped to its two dashboard variations.
+- **Correction, 2026-11-30: a rental the renter sells is EXTERNAL.** The
+  first listings made every ticketed rental `ticket_type = 'ticketed'`. That
+  left MBC's Nutcracker, which MBC sells through its own Square payment links,
+  buyable by anyone holding its `/showing/:id` link. That was the wrong
+  mode, not a missing block. An externally ticketed event has refused every
+  sale since #329 (`price_ticket_order`: "Tickets for this showing are not
+  sold here."). Now:
+  - **Kenworthy sells it** (`needs_digital_ticketing`): `ticketed`, at the
+    requested ticket price.
+  - **The renter sells it:** `info_only`, ticketed entry, sold nowhere here.
+  - **Not ticketed:** `info_only`, walk-in.
+
+  The Nutcracker was switched to `info_only` in production and refuses
+  online and counter sales. Payment-link buyers still import: the sync,
+  Presales and the `square_link` pricing branch ignore `ticket_type`.
+  Lesson: check a direct `/showing/:id` link for any new listing state, as
+  the Progress note above said and nobody did.
 - Still open: part 3 (the badge).
 
 ## What already exists

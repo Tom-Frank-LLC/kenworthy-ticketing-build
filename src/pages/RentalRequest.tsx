@@ -134,7 +134,7 @@ export default function RentalRequest({ mode = 'theatre' }: { mode?: RentalReque
       ...form,
       showtimes: cleanShowtimes(showtimes),
       // Only a ticketed event has a ticket price.
-      ticket_price: form.is_ticketed && form.ticket_price.trim() !== '' ? Number(form.ticket_price) : null,
+      ticket_price: form.is_ticketed && form.needs_digital_ticketing && form.ticket_price.trim() !== '' ? Number(form.ticket_price) : null,
       expected_guests: form.expected_guests ? parseInt(form.expected_guests, 10) : null,
       venue_area: form.venue_area || null,
       equipment: equipmentClean,
@@ -345,14 +345,14 @@ export default function RentalRequest({ mode = 'theatre' }: { mode?: RentalReque
         {/* Ticketing */}
         <Section title="Ticketing">
           <ToggleRow label="This is a ticketed event" checked={form.is_ticketed} onChange={v => set('is_ticketed', v)} />
-          {form.is_ticketed && (
+          <ToggleRow label="Open to the public" checked={form.is_public} onChange={v => set('is_public', v)} />
+          <ToggleRow label="Use Kenworthy's digital platform for selling tickets" checked={form.needs_digital_ticketing} onChange={v => set('needs_digital_ticketing', v)} />
+          {form.is_ticketed && form.needs_digital_ticketing && (
             <Field label="Ticket price ($)" hint="What you plan to charge per ticket. Leave blank if you don't know yet.">
               <Input type="number" min={0} step="0.01" inputMode="decimal" value={form.ticket_price}
                 onChange={e => set('ticket_price', e.target.value)} />
             </Field>
           )}
-          <ToggleRow label="Open to the public" checked={form.is_public} onChange={v => set('is_public', v)} />
-          <ToggleRow label="Use Kenworthy's digital platform for selling tickets" checked={form.needs_digital_ticketing} onChange={v => set('needs_digital_ticketing', v)} />
         </Section>
 
         {/* Guests */}

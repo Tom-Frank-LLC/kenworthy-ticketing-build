@@ -36,8 +36,8 @@ describe('rental request showtimes', () => {
   });
 
   it('refuses a negative ticket price on a ticketed event', () => {
-    expect(check({ is_ticketed: true, ticket_price: '-5' }).success).toBe(false);
-    expect(check({ is_ticketed: true, ticket_price: '12.50' }).success).toBe(true);
+    expect(check({ is_ticketed: true, needs_digital_ticketing: true, ticket_price: '-5' }).success).toBe(false);
+    expect(check({ is_ticketed: true, needs_digital_ticketing: true, ticket_price: '12.50' }).success).toBe(true);
     expect(check({ is_ticketed: true, ticket_price: '' }).success).toBe(true);
   });
 });
