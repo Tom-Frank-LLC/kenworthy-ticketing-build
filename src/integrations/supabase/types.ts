@@ -3718,6 +3718,8 @@ export type Database = {
         Args: { p_qr_code: string; p_showing_id?: string }
         Returns: Json
       }
+      check_in_ticket_by_id: { Args: { p_ticket_id: string }; Returns: Json }
+      undo_ticket_check_in: { Args: { p_ticket_id: string }; Returns: Json }
       check_rate_limit: {
         Args: {
           p_bucket: string

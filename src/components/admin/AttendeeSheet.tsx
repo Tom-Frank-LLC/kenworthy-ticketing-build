@@ -43,6 +43,7 @@ import { formatShowtime } from '@/lib/datetime';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import { refusalMessage, syncChangedList, syncSquareLinkSales } from '@/lib/squareLinkSync';
 import { groupParties, WillCallSheet, type WillCallParty } from '@/components/admin/WillCallSheet';
+import { checkInFromList, undoCheckInFromList } from '@/lib/listCheckIn';
 
 interface AttendeeSheetProps {
   open: boolean;
@@ -95,7 +96,8 @@ const PURCHASE_TYPES: Record<string, string> = {
   free: 'Free',
   film_pass: 'Film pass',
   // Sold through a Square payment link and brought onto this list by
-  // square-link-sync (BRIEF-rental-will-call). No QR: the door finds them by name.
+  // square-link-sync (BRIEF-rental-will-call). No QR: the door finds them by
+  // name and checks them in from this list.
   square_link: 'Payment link',
 };
 
@@ -127,6 +129,45 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
   // Bumped when square-link-sync changed the list, so the rows are read again.
   const [version, setVersion] = useState(0);
   const [printing, setPrinting] = useState<WillCallParty[] | null>(null);
+  // Tickets with a check-in (or undo) on its way, so a second tap waits.
+  const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
+
+  const setScanned = (id: string, scannedAt: string | null) =>
+    setRows(prev => prev.map(r => (r.id === id ? { ...r, scanned_at: scannedAt } : r)));
+  const markBusy = (id: string, on: boolean) =>
+    setBusyIds(prev => {
+      const next = new Set(prev);
+      if (on) next.add(id); else next.delete(id);
+      return next;
+    });
+
+  // Checking in from the list, by tapping the name or "Check in". This is how a
+  // Square payment-link buyer gets in at all: they have no QR to scan.
+  const checkIn = async (r: AttendeeRow) => {
+    if (busyIds.has(r.id)) return;
+    markBusy(r.id, true);
+    const out = await checkInFromList(r.id);
+    markBusy(r.id, false);
+    if (out.checkedIn) setScanned(r.id, out.scannedAt ?? new Date().toISOString());
+    if (out.problem && !out.checkedIn) { toast.error(out.problem); return; }
+    toast.success(out.problem ? `${attendeeName(r)}: ${out.problem}` : `Checked in ${attendeeName(r)}`, {
+      action: { label: 'Undo', onClick: () => { void undo(r); } },
+    });
+  };
+
+  // A tap on a list can land on the wrong row, which a scan cannot; so every
+  // check-in can be taken back, from its toast or by tapping the time.
+  const undo = async (r: AttendeeRow) => {
+    if (busyIds.has(r.id)) return;
+    markBusy(r.id, true);
+    const out = await undoCheckInFromList(r.id);
+    markBusy(r.id, false);
+    if (out.problem) { toast.error(out.problem); return; }
+    setScanned(r.id, null);
+    toast(`${attendeeName(r)} is no longer checked in`, {
+      action: { label: 'Check in', onClick: () => { void checkIn(r); } },
+    });
+  };
 
   const key = showingIds.join(',');
 
@@ -319,6 +360,9 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
               <Badge variant="outline">across {showingIds.length} showings</Badge>
             )}
             {rows.length > 0 && (
+              <Badge variant="outline">{rows.filter(r => r.scanned_at).length} checked in</Badge>
+            )}
+            {rows.length > 0 && (
               <Button variant="outline" size="sm" className="h-7" onClick={exportCsv}>
                 <Download className="h-3.5 w-3.5 mr-1" /> Export CSV
               </Button>
@@ -353,7 +397,24 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
               <TableBody>
                 {rows.map(r => (
                   <TableRow key={r.id}>
-                    <TableCell className="font-medium">{attendeeName(r)}</TableCell>
+                    <TableCell className="font-medium">
+                      {/* Tap the name to check them in. Once in, the name is
+                          plain text, so a second tap cannot undo it by
+                          accident; undo is the time badge or the toast. */}
+                      {r.scanned_at ? (
+                        attendeeName(r)
+                      ) : (
+                        <button
+                          type="button"
+                          className="text-left underline decoration-dotted underline-offset-4 hover:decoration-solid disabled:opacity-60"
+                          disabled={busyIds.has(r.id)}
+                          onClick={() => checkIn(r)}
+                          aria-label={`Check in ${attendeeName(r)}`}
+                        >
+                          {attendeeName(r)}
+                        </button>
+                      )}
+                    </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       <div>{attendeeEmail(r) || '—'}</div>
                       {r.contact?.phone && <div>{r.contact.phone}</div>}
@@ -375,11 +436,28 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
                         admission an hour late, and late shows on the wrong day. */}
                     <TableCell className="whitespace-nowrap">
                       {r.scanned_at ? (
-                        <Badge variant="default" className="text-xs">
-                          {formatShowtime(r.scanned_at, 'h:mm a')}
-                        </Badge>
+                        <button
+                          type="button"
+                          disabled={busyIds.has(r.id)}
+                          onClick={() => undo(r)}
+                          title="Undo this check-in"
+                          aria-label={`Checked in at ${formatShowtime(r.scanned_at, 'h:mm a')}. Undo check-in for ${attendeeName(r)}`}
+                        >
+                          <Badge variant="default" className="text-xs">
+                            {formatShowtime(r.scanned_at, 'h:mm a')}
+                          </Badge>
+                        </button>
                       ) : (
-                        <span className="text-xs text-muted-foreground">Not yet</span>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs"
+                          disabled={busyIds.has(r.id)}
+                          onClick={() => checkIn(r)}
+                          aria-label={`Check in ${attendeeName(r)}`}
+                        >
+                          {busyIds.has(r.id) ? 'Checking in…' : 'Check in'}
+                        </Button>
                       )}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
