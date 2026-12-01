@@ -45,7 +45,7 @@ const supportLinks: Array<[string, string]> = [
 const BARE_PATHS = new Set(['/pos/display']);
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const { user, isAdmin, isStaff, isHost, isSuperadmin, signOut } = useAuth();
+  const { user, isAdmin, isStaff, isHost, isHostOnly, isSuperadmin, signOut } = useAuth();
   const colorLab = useColorLab();
   const navigate = useNavigate();
   const location = useLocation();
@@ -84,8 +84,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
     if (isAdmin) accountLinks.push(['Dashboard', '/admin', Shield]);
     if (isSuperadmin) accountLinks.push(['Superadmin', '/superadmin', ShieldCheck]);
     if (isHost && !isAdmin) accountLinks.push(['Host Dashboard', '/host', Home]);
-    // Where an account sets up its authenticator app (BRIEF-admin-mfa).
-    if (isStaff || isHost) accountLinks.push(['Sign-in security', '/account/security', KeyRound]);
+    // Where an account sets up its authenticator app (BRIEF-admin-mfa). Staff
+    // only: a host-only account signs in by emailed code and is never asked
+    // for a second step (isHostOnly), so the page only confused hosts.
+    if (isStaff) accountLinks.push(['Sign-in security', '/account/security', KeyRound]);
   }
 
   const handleSignOut = async () => {
@@ -354,6 +356,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     </Link>
                   </Button>
                 )}
+                {/* A host-only account has nothing to choose from: its one
+                    page is the Host link beside this. Sign out, plainly. */}
+                {isHostOnly ? (
+                  <Button variant="outline" size="sm" className="hidden sm:inline-flex h-10" onClick={handleSignOut}>
+                    <LogOut className="h-4 w-4 mr-1" /> Sign Out
+                  </Button>
+                ) : (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline" size="sm" className="hidden sm:inline-flex h-10">
@@ -372,6 +381,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
+                )}
               </>
             ) : (
               <>

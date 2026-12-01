@@ -145,7 +145,8 @@ export function MobileNav() {
   if (isAdmin) staffLinks.push({ label: 'Admin', to: '/admin', icon: Shield });
   if (isSuperadmin) staffLinks.push({ label: 'Superadmin', to: '/superadmin', icon: ShieldCheck });
   if (isHost && !isAdmin) staffLinks.push({ label: 'Host Dashboard', to: '/host', icon: Home });
-  if (isStaff || isHost) staffLinks.push({ label: 'Sign-in security', to: '/account/security', icon: KeyRound });
+  // Staff only; a host-only account is never asked for a second step.
+  if (isStaff) staffLinks.push({ label: 'Sign-in security', to: '/account/security', icon: KeyRound });
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
