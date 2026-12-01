@@ -5,7 +5,7 @@
 > change a brief's frontmatter and re-run the script. Schema:
 > [`briefs/.frontmatter-schema.md`](briefs/.frontmatter-schema.md).
 
-**161 briefs** — 144 shipped, 6 built, 9 open, 0 needs triage, 2 closed.
+**162 briefs** — 144 shipped, 6 built, 10 open, 0 needs triage, 2 closed.
 
 ## Built, not deployed
 
@@ -28,6 +28,7 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 - `P2` **A released or failed card sale stops holding its assigned seat**<br>`bug` — [brief](briefs/BRIEF-seat-release-unique-index.md)
 - `P2` **Establish whether Section 504 applies to the Kenworthy, and put the record behind it in place**<br>`ops` — [brief](briefs/BRIEF-section-504-compliance.md) · [notes](briefs/../accessibility-audit.md)
 - `P3` **Anyone who signs in can add a passkey as a second factor, keeping their authenticator app as the backup**<br>`security` — [brief](briefs/BRIEF-admin-passkeys.md)
+- `P3` **Let an event host check their own ticket holders in at the door**<br>`feature` — [brief](briefs/BRIEF-host-door-check-in.md)
 - **Capture SMS consent at the box office**<br>`feature` — [brief](briefs/BRIEF-counter-sms-optin.md)
 
 ## Shipped
