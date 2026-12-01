@@ -9,6 +9,13 @@ import { MemoryRouter } from 'react-router-dom';
 
 let rows: Record<string, unknown[]> = {};
 let contracts: unknown[] = [];
+let counts: unknown[] = [];
+let types: unknown[] = [];
+const RPC: Record<string, () => unknown[]> = {
+  host_production_contracts: () => contracts,
+  host_ticket_counts: () => counts,
+  host_ticket_types: () => types,
+};
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     from: (table: string) => {
@@ -19,7 +26,7 @@ vi.mock('@/integrations/supabase/client', () => ({
       return chain;
     },
     rpc: (name: string) => Promise.resolve({
-      data: name === 'host_production_contracts' ? contracts : [],
+      data: RPC[name]?.() ?? [],
       error: null,
     }),
   },
@@ -44,6 +51,8 @@ const SIGNED = {
 beforeEach(() => {
   openPdf.mockReset();
   contracts = [];
+  counts = [];
+  types = [];
   rows = {
     host_event_assignments: [{ id: 'a_1', user_id: 'host_1', event_id: 'ev_1', live_performance_id: null, movie_id: null }],
     events: [{
@@ -59,6 +68,11 @@ function renderPage() {
   return render(<MemoryRouter><HostDashboard /></MemoryRouter>);
 }
 
+/** The poster and synopsis are folded away until asked for. */
+async function openEventInfo() {
+  fireEvent.click(await screen.findByRole('button', { name: /show event info/i }));
+}
+
 describe('HostDashboard, as a host', () => {
   it('heads the page Theatre Rental Host Dashboard, with Theatre Rental in the brand colour', async () => {
     renderPage();
@@ -67,8 +81,18 @@ describe('HostDashboard, as a host', () => {
     expect(screen.getByText('Theatre Rental').className).toContain('text-primary');
   });
 
+  it('folds the event info away until asked, so the sales come first on a phone', async () => {
+    renderPage();
+    await screen.findByRole('button', { name: /show event info/i });
+    expect(screen.queryByText('A night of music.')).toBeNull();
+    await openEventInfo();
+    expect(screen.getByText('A night of music.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /hide event info/i })).toBeTruthy();
+  });
+
   it('shows the poster, the runtime and the description', async () => {
     renderPage();
+    await openEventInfo();
     const poster = await screen.findByRole('img', { name: 'Poster for Harvest Gala' });
     expect(poster.getAttribute('src')).toBe('https://img.example/gala.jpg');
     expect(screen.getByText('1 hour 30 minutes')).toBeTruthy();
@@ -78,12 +102,14 @@ describe('HostDashboard, as a host', () => {
   it('leaves the runtime out when the production hides it', async () => {
     (rows.events[0] as Record<string, unknown>).show_runtime = false;
     renderPage();
+    await openEventInfo();
     await screen.findByText('A night of music.');
     expect(screen.queryByText('1 hour 30 minutes')).toBeNull();
   });
 
   it('shows no contract when none is linked', async () => {
     renderPage();
+    await openEventInfo();
     await screen.findByText('A night of music.');
     expect(screen.queryByText(/rental contract/i)).toBeNull();
   });
@@ -113,7 +139,48 @@ describe('HostDashboard, as a host', () => {
   it("ignores another production's contract", async () => {
     contracts = [{ ...SIGNED, event_id: 'ev_other' }];
     renderPage();
+    await openEventInfo();
     await screen.findByText('A night of music.');
     expect(screen.queryByText(/rental contract/i)).toBeNull();
+  });
+});
+
+describe('tickets sold by type', () => {
+  beforeEach(() => {
+    rows.showings = [
+      { id: 's1', event_id: 'ev_1', start_time: '2026-12-12T22:00:00Z', is_active: true, cancelled_at: null, ticket_price: 32 },
+      { id: 's2', event_id: 'ev_1', start_time: '2026-12-13T01:00:00Z', is_active: true, cancelled_at: null, ticket_price: 32 },
+    ];
+    counts = [
+      { showing_id: 's1', sold: 7, comps: 1, checked_in: 0 },
+      { showing_id: 's2', sold: 4, comps: 0, checked_in: 0 },
+    ];
+    types = [
+      { showing_id: 's1', ticket_type: 'Adult', discount_label: null, sold: 5 },
+      { showing_id: 's1', ticket_type: 'Child', discount_label: null, sold: 2 },
+      { showing_id: 's2', ticket_type: 'Adult', discount_label: null, sold: 1 },
+      { showing_id: 's2', ticket_type: 'Adult', discount_label: '30% off', sold: 3 },
+    ];
+  });
+
+  it('adds each type up across the showings, most sold first, beside the total', async () => {
+    renderPage();
+    expect(await screen.findByText('11 tickets sold')).toBeTruthy();
+    const box = screen.getByText('Tickets sold by type').parentElement!;
+    const lines = [...box.querySelectorAll('li')].map(li => li.textContent);
+    expect(lines).toEqual(['Adult6', 'Adult (30% off)3', 'Child2']);
+  });
+
+  it('splits each showing too', async () => {
+    renderPage();
+    expect(await screen.findByText('Adult 5 · Child 2')).toBeTruthy();
+    expect(screen.getByText('Adult (30% off) 3 · Adult 1')).toBeTruthy();
+  });
+
+  it('shows no breakdown before anything has sold', async () => {
+    counts = []; types = [];
+    renderPage();
+    await screen.findByText('0 tickets sold');
+    expect(screen.queryByText('Tickets sold by type')).toBeNull();
   });
 });

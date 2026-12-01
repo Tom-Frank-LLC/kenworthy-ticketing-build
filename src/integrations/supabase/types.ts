@@ -3920,6 +3920,15 @@ export type Database = {
           sold: number
         }[]
       }
+      host_ticket_types: {
+        Args: { p_showing_ids: string[] }
+        Returns: {
+          discount_label: string | null
+          showing_id: string
+          sold: number
+          ticket_type: string
+        }[]
+      }
       set_production_contract: {
         Args: { p_kind: string; p_production_id: string; p_request_id: string | null }
         Returns: undefined
