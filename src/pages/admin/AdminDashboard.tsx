@@ -13,7 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { UndeliveredOrdersCard } from '@/components/admin/UndeliveredOrdersCard';
 import { MarqueeFrame } from '@/components/MarqueeFrame';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Globe, Film, Plus, Calendar, Ticket, Edit, Trash2, Music, PartyPopper, BarChart3, UtensilsCrossed, CreditCard, Download, Users, Wallet, KeyRound, FileText, UsersRound, Handshake, History, Disc, Search, X, ChevronLeft, ChevronRight, Mail, Heart, Eye, Building2, Briefcase, Newspaper, Martini, Archive, Store, Receipt, Lock, LockOpen, Star, Bell, Tag
+import { Globe, Film, Plus, Calendar, Ticket, Edit, Trash2, Music, PartyPopper, BarChart3, UtensilsCrossed, CreditCard, Download, Users, Wallet, KeyRound, FileText, UsersRound, Handshake, History, Disc, Search, X, ChevronLeft, ChevronRight, Mail, Heart, Eye, Building2, Briefcase, Newspaper, Martini, HandHeart, Archive, Store, Receipt, Lock, LockOpen, Star, Bell, Tag
 } from 'lucide-react';
 import { ProductionDetailDrawer } from '@/components/ProductionDetailDrawer';
 import { AttendeeSheet } from '@/components/admin/AttendeeSheet';
@@ -80,6 +80,7 @@ const NotificationsTab = lazyWithRecovery(() => import('@/components/admin/Notif
 const HiringTab = lazyWithRecovery(() => import('@/components/admin/HiringTab'));
 const PressTab = lazyWithRecovery(() => import('@/components/admin/PressTab'));
 const BackstageTab = lazyWithRecovery(() => import('@/components/admin/BackstageTab'));
+const DonatePageTab = lazyWithRecovery(() => import('@/components/admin/DonatePageTab'));
 const HistoryTab = lazyWithRecovery(() => import('@/components/admin/HistoryTab'));
 const ArchiveTab = lazyWithRecovery(() => import('@/components/admin/ArchiveTab'));
 const FeaturedSlidesTab = lazyWithRecovery(() => import('@/components/admin/FeaturedSlidesTab'));
@@ -1627,6 +1628,9 @@ export default function AdminDashboard() {
                 <TabsTrigger value="backstage">
                   <Martini className="h-4 w-4 mr-1 inline" />Backstage
                 </TabsTrigger>
+                <TabsTrigger value="donate">
+                  <HandHeart className="h-4 w-4 mr-1 inline" />Donate
+                </TabsTrigger>
                 <TabsTrigger value="history">
                   <History className="h-4 w-4 mr-1 inline" />History
                 </TabsTrigger>
@@ -1652,6 +1656,11 @@ export default function AdminDashboard() {
               <TabsContent value="backstage" className="space-y-6">
                 <Suspense fallback={<TabFallback />}>
                   <BackstageTab />
+                </Suspense>
+              </TabsContent>
+              <TabsContent value="donate" className="space-y-6">
+                <Suspense fallback={<TabFallback />}>
+                  <DonatePageTab />
                 </Suspense>
               </TabsContent>
               <TabsContent value="history" className="space-y-6">

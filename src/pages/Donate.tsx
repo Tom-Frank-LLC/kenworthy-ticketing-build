@@ -12,6 +12,9 @@ import { SquareCardForm, type SquareCardFormHandle } from '@/components/SquareCa
 import { CheckoutTurnstile } from '@/components/CheckoutTurnstile';
 import { CheckoutError } from '@/components/CheckoutError';
 import { useTurnstileGate } from '@/hooks/useTurnstileGate';
+import { RichText } from '@/components/RichText';
+import { isRichTextEmpty } from '@/lib/richText';
+import { useDonatePageCopy } from '@/lib/donatePage';
 
 /**
  * The server's caps (DONATION_TEXT_CAPS in supabase/functions/_shared/
@@ -28,6 +31,10 @@ export default function Donate() {
   // that sandbox vs production comes from the server rather than a hardcoded
   // sandbox URL.
   const cardRef = useRef<SquareCardFormHandle>(null);
+  // The prose is a database row, edited from admin Pages > Donate.
+  // Undefined while it loads: the text slots stay empty for that moment
+  // rather than flashing built-in wording staff may since have changed.
+  const copy = useDonatePageCopy();
   const [cardReady, setCardReady] = useState(false);
 
   const [selectedTier, setSelectedTier] = useState<number | null>(50);
@@ -212,12 +219,12 @@ export default function Donate() {
         <h1 className="font-display text-5xl md:text-6xl uppercase tracking-wide text-foreground mb-6">
           Keep the Marquee Lit
         </h1>
-        <p className="font-serif text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-          Operational income covers about 70% of what we need to maintain the historic building,
-          exceptional programming, and our role as a community gathering space. The rest comes from
-          passionate people like you. Your tax-deductible gift secures the future of the arts on the
-          Palouse.
-        </p>
+        {copy && (
+          <RichText
+            html={copy.intro_html}
+            className="font-serif text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed"
+          />
+        )}
       </header>
 
       <div className="grid lg:grid-cols-[1fr_1.2fr] gap-10">
@@ -417,60 +424,38 @@ export default function Donate() {
 
         {/* Other ways to give */}
         <aside className="space-y-8">
-          <section>
-            <h2 className="font-display text-2xl uppercase tracking-wide text-foreground mb-3">
-              Or Mail Your Support
-            </h2>
-            <p className="font-serif text-muted-foreground leading-relaxed">
-              <strong className="text-foreground">Kenworthy Performing Arts Centre</strong><br />
-              PO Box 8126<br />
-              Moscow, ID 83843
-            </p>
-          </section>
+          {copy && !isRichTextEmpty(copy.mail_html) && (
+            <section>
+              <h2 className="font-display text-2xl uppercase tracking-wide text-foreground mb-3">
+                Or Mail Your Support
+              </h2>
+              <RichText
+                html={copy.mail_html}
+                className="font-serif text-muted-foreground leading-relaxed [&_strong]:text-foreground"
+              />
+            </section>
+          )}
 
-          <section>
-            <h2 className="font-display text-2xl uppercase tracking-wide text-foreground mb-3">
-              Additional Ways to Support
-            </h2>
-            <dl className="space-y-4 font-serif text-muted-foreground leading-relaxed">
-              <div>
-                <dt className="text-foreground font-semibold">Qualified Charitable Distribution (QCD)</dt>
-                <dd>
-                  A direct transfer of funds from your IRA custodian, payable to a qualified charity.
-                  QCDs can count toward satisfying your required minimum distributions (RMDs) for the
-                  year. Instruct the firm that manages your IRA to direct some or all of your RMD to
-                  Kenworthy.
-                </dd>
-              </div>
-              <div>
-                <dt className="text-foreground font-semibold">Stock Transfers</dt>
-                <dd>
-                  Contact your broker or financial advisor to send an electronic transfer using:
-                  <ul className="mt-2 text-sm space-y-0.5">
-                    <li>Tax ID #: 82-0519693</li>
-                    <li>DTC #: 0361</li>
-                    <li>Account #: 44906167</li>
-                    <li>Broker: DA Davidson &amp; Co.</li>
-                    <li>872 Troy Rd Ste 130, Moscow, ID 83843</li>
-                    <li>Contact: Rusty Schatz, 208-883-5396 or rschatz@dadco.com</li>
-                  </ul>
-                </dd>
-              </div>
-            </dl>
-          </section>
+          {copy && !isRichTextEmpty(copy.ways_html) && (
+            <section>
+              <h2 className="font-display text-2xl uppercase tracking-wide text-foreground mb-3">
+                Additional Ways to Support
+              </h2>
+              <RichText
+                html={copy.ways_html}
+                className="font-serif text-muted-foreground leading-relaxed [&_strong]:text-foreground [&_ul]:text-sm"
+              />
+            </section>
+          )}
 
-          <section className="border-t border-accent/20 pt-6">
-            <p className="font-serif italic text-muted-foreground leading-relaxed">
-              Would love to meet with you personally to discuss your desired level of giving.{' '}
-              <a
-                href="mailto:support@kenworthy.org?subject=Donation%20Inquiry"
-                className="text-accent underline underline-offset-2 hover:text-primary"
-              >
-                Send us an email
-              </a>{' '}
-              with any questions.
-            </p>
-          </section>
+          {copy && !isRichTextEmpty(copy.closing_html) && (
+            <section className="border-t border-accent/20 pt-6">
+              <RichText
+                html={copy.closing_html}
+                className="font-serif italic text-muted-foreground leading-relaxed [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-primary"
+              />
+            </section>
+          )}
         </aside>
       </div>
     </div>
