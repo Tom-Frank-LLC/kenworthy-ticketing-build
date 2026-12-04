@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Ban, Calendar, Edit, Lock, LockOpen, Trash2, Undo2, Users } from 'lucide-react';
 import { formatShowtime } from '@/lib/datetime';
-import { hasTypes, typeLabel, type TypeCount } from '@/lib/ticketTypeCounts';
+import { hasTypes, isTierSoldOut, typeLabel, type TypeCount } from '@/lib/ticketTypeCounts';
 
 /**
  * `sold / capacity`, plus how many of those have been checked in, clickable to
@@ -71,6 +71,15 @@ export function TicketTypeCounts({ counts, className }: { counts: TypeCount[]; c
         <span key={c.name ?? '(none)'} className="whitespace-nowrap">
           {i > 0 && <span aria-hidden> · </span>}
           {typeLabel(c.name)} <span className="font-medium text-foreground">{c.sold}</span>
+          {c.max !== null && <> of {c.max}</>}
+          {/* In words and as a badge, so a closed tier stands out on a row of
+              numbers. Past the limit too: a limit set below what had already
+              sold closes the tier without undoing those sales. */}
+          {isTierSoldOut(c) && (
+            <Badge variant="outline" className="ml-1 px-1.5 py-0 text-xs uppercase tracking-wide text-foreground">
+              Sold out
+            </Badge>
+          )}
         </span>
       ))}
     </p>

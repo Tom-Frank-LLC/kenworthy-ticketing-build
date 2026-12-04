@@ -266,14 +266,16 @@ describe('Showing: a tier that has sold out on its own', () => {
     ],
   });
 
-  it('marks the full tier sold out and stops its +, while the other tier still sells', async () => {
+  it('shows the full tier as closed, with no way to add it, while the other tier still sells', async () => {
     tables = { showings: [ballet], movies: [movie], showing_price_tiers: tiers, __rpc__: [availability(0, null)] };
     renderShowing('showing-ballet');
 
-    const plusPreferred = await screen.findByRole('button', { name: 'One more Preferred Seating ticket' });
+    const plusGa = await screen.findByRole('button', { name: 'One more General Admission ticket' });
+    expect((plusGa as HTMLButtonElement).disabled).toBe(false);
+    // "Sold out" in place of the steppers, not beside a greyed-out +.
     expect(screen.getByText('Sold out')).toBeTruthy();
-    expect((plusPreferred as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole('button', { name: 'One more General Admission ticket' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByRole('button', { name: 'One more Preferred Seating ticket' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'One fewer Preferred Seating ticket' })).toBeNull();
     // The showing itself is not sold out.
     expect(screen.queryByText('Sold Out')).toBeNull();
   });

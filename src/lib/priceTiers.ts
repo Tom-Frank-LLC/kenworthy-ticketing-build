@@ -79,3 +79,42 @@ export async function setShowingPriceTiers(
   if (error) throw new Error(error.message);
   return (data ?? []) as PriceTierRow[];
 }
+
+/**
+ * What the tier editor says under a tier, given how many of it are already
+ * sold or on hold and the limit as typed.
+ *
+ * - `over`: the limit is below what has already gone. The Celtic Christmas
+ *   4 PM Premium tier was set to 50 with 56 sold (Dec 2026) and nothing said
+ *   so. Saving is still allowed, because closing a tier is a legitimate thing
+ *   to want; the sentence makes sure it is wanted.
+ * - `soldout`: the limit is exactly reached.
+ * - `count`: just the number, so the limit is chosen knowing it.
+ * - null when the count is not known (a new showing, or the lookup failed).
+ */
+export type TierLimitNote =
+  | { kind: 'over' | 'soldout' | 'count'; text: string }
+  | null;
+
+export function tierLimitNote(
+  tierName: string,
+  held: number | undefined,
+  limitRaw: string | undefined,
+): TierLimitNote {
+  if (held === undefined) return null;
+  const name = tierName.trim() || 'This tier';
+  const gone = `${held} sold or on hold`;
+  const limit = parseTierLimit(limitRaw);
+  if (typeof limit === 'number' && held > limit) {
+    return {
+      kind: 'over',
+      text:
+        `${gone}, more than this limit of ${limit}. ${name} is closed to new sales; ` +
+        `the ${held} already sold keep their tickets.`,
+    };
+  }
+  if (typeof limit === 'number' && held === limit) {
+    return { kind: 'soldout', text: `Sold out: ${gone}, the full limit of ${limit}.` };
+  }
+  return { kind: 'count', text: typeof limit === 'number' ? `${gone} of ${limit}.` : `${gone}.` };
+}

@@ -61,6 +61,8 @@ const state = vi.hoisted(() => ({
   /** Edit mode: the showing being edited, and its live tiers. */
   editShowing: null as any,
   existingTiers: [] as any[],
+  /** Edit mode: showing_availability's per-tier counts (tier id → held). */
+  tierHeld: {} as Record<string, number>,
   passTypes: [] as any[],
   /** What the film picker lists. Reset to the one ticketed film before each test. */
   movies: [] as any[],
@@ -177,6 +179,13 @@ vi.mock('@/integrations/supabase/client', () => {
             error: null,
           });
         }
+        if (fn === 'showing_availability') {
+          const row = {
+            total_seats: 265, requires_seat_selection: false, held: 0, available: 265, taken_seat_ids: [],
+            tiers: Object.entries(state.tierHeld).map(([tier_id, held]) => ({ tier_id, held, max_tickets: null, available: null })),
+          };
+          return { maybeSingle: () => Promise.resolve({ data: row, error: null }) };
+        }
         return Promise.resolve({ data: null, error: null });
       },
       functions: {
@@ -205,6 +214,7 @@ beforeEach(() => {
   state.existingShowings = [];
   state.editShowing = null;
   state.existingTiers = [];
+  state.tierHeld = {};
   state.passTypes = [];
   state.movies = [DUNE];
   state.toasts = { error: [], success: [], warning: [] };
@@ -747,6 +757,24 @@ describe('ShowingForm — editing the price tiers of a showing that has sold', (
         { tier_name: 'Preferred Seating', price: 75, max_tickets: 45 },
       ],
     }]);
+  });
+
+  // Dec 2026: Celtic Christmas Premium was given a limit of 50 with 56 sold,
+  // and nothing said so.
+  it('says how many of each tier have gone, and warns when a limit is below that', async () => {
+    state.tierHeld = { ga: 159, ps: 56 };
+    await openForEdit();
+    expect(await screen.findByText('56 sold or on hold.')).toBeInTheDocument();
+    expect(screen.getByText('159 sold or on hold.')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Ticket limit for Preferred Seating'), { target: { value: '50' } });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      '56 sold or on hold, more than this limit of 50. Preferred Seating is closed to new sales; the 56 already sold keep their tickets.',
+    );
+
+    fireEvent.change(screen.getByLabelText('Ticket limit for Preferred Seating'), { target: { value: '56' } });
+    expect(screen.getByText('Sold out: 56 sold or on hold, the full limit of 56.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('zero is a limit (the tier is closed), not "no limit"', async () => {

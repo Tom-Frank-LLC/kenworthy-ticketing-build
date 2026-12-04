@@ -281,9 +281,9 @@ export default function AdminDashboard() {
       // The same sold count split by ticket type, so a tiered show reads
       // "General Admission 170 · Preferred Seating 46" on its row. Paged for
       // the same reason. A failure is logged and costs only the split.
-      fetchAllPages<{ showing_id: string | null; tier_name: string | null; display_order: number | null; sold: number }>(
+      fetchAllPages<{ showing_id: string | null; tier_name: string | null; display_order: number | null; max_tickets: number | null; sold: number }>(
         (from, to) =>
-          supabase.rpc('showing_ticket_type_counts').order('showing_id').order('tier_name').range(from, to)
+          supabase.rpc('showing_ticket_type_counts').order('showing_id').order('display_order').order('tier_name').range(from, to)
       ),
     ]);
     setMovies(moviesRes);

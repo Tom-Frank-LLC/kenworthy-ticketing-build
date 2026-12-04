@@ -22,7 +22,8 @@ import { DEFAULT_SHOWING_MINUTES, ticketsSoldHere } from '@/lib/purchasable';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import { safeHttpUrl } from '@/lib/safeUrl';
 import { squareSaveOutcome } from '@/lib/squareLink';
-import { parseTierLimit, setShowingPriceTiers } from '@/lib/priceTiers';
+import { parseTierLimit, setShowingPriceTiers, tierLimitNote } from '@/lib/priceTiers';
+import { fetchShowingAvailability } from '@/lib/availability';
 import {
   findCollidingRowIndexes,
   findDuplicateRowIndexes,
@@ -201,6 +202,22 @@ export default function ShowingForm() {
   const seatEditorRef = useRef<SeatTierEditorHandle>(null);
 
   const [tiers, setTiers] = useState<TierRow[]>([...DEFAULT_TIERS]);
+  // Tickets already sold or on hold per tier (by tier id), so each tier's
+  // limit is set knowing how many have gone. Editing only: a new showing has
+  // sold nothing. Empty until loaded, which shows no count rather than 0.
+  const [tierHeld, setTierHeld] = useState<Map<string, number>>(new Map());
+  useEffect(() => {
+    if (!isEdit || !id) return;
+    let cancelled = false;
+    // A failed lookup shows no counts; the editor works as it did before.
+    fetchShowingAvailability(id)
+      .then(a => {
+        if (cancelled || !a) return;
+        setTierHeld(new Map([...a.tiers].map(([tierId, t]) => [tierId, t.held])));
+      })
+      .catch(err => console.error('ShowingForm availability:', err));
+    return () => { cancelled = true; };
+  }, [isEdit, id]);
   const [useTiers, setUseTiers] = useState(true);
   const [savedShowingId, setSavedShowingId] = useState<string | null>(isEdit ? (id ?? null) : null);
 
@@ -1700,6 +1717,30 @@ export default function ShowingForm() {
                       >
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
+                      {(() => {
+                        // How many of this tier have gone, and what the limit
+                        // as typed would do to it. See tierLimitNote.
+                        const note = tierLimitNote(
+                          tier.tier_name,
+                          tier.id ? tierHeld.get(tier.id) : undefined,
+                          tier.max_tickets,
+                        );
+                        if (!note) return null;
+                        return (
+                          <p
+                            role={note.kind === 'over' ? 'alert' : undefined}
+                            className={
+                              note.kind === 'over'
+                                ? 'basis-full rounded-sm bg-destructive px-2 py-1 text-sm text-destructive-foreground'
+                                : note.kind === 'soldout'
+                                  ? 'basis-full text-sm font-semibold text-foreground'
+                                  : 'basis-full text-sm text-muted-foreground'
+                            }
+                          >
+                            {note.text}
+                          </p>
+                        );
+                      })()}
                     </div>
                   ))}
                   <Button type="button" variant="outline" size="sm" onClick={addTier} className="w-full">
