@@ -44,6 +44,7 @@ import { fetchAllRows } from '@/lib/fetchAllRows';
 import { refusalMessage, syncChangedList, syncSquareLinkSales } from '@/lib/squareLinkSync';
 import { groupParties, WillCallSheet, type WillCallParty } from '@/components/admin/WillCallSheet';
 import { checkInFromList, undoCheckInFromList } from '@/lib/listCheckIn';
+import { hasTypes, mergeTypeCounts, typeLabel, type TypeCount } from '@/lib/ticketTypeCounts';
 
 interface AttendeeSheetProps {
   open: boolean;
@@ -72,6 +73,22 @@ interface AttendeeRow {
   passCode: string | null;
   seats: { seat_row: string | null; seat_number: number | null; section: string | null } | null;
   showings: { start_time: string } | null;
+  /**
+   * The ticket type (price tier) it was sold as. Null for a ticket with no
+   * tier, such as one bought before the showing had tiers.
+   */
+  showing_price_tiers: { tier_name: string; display_order: number } | null;
+}
+
+/** How many of these rows are each ticket type. */
+export function countByType(rows: Pick<AttendeeRow, 'showing_price_tiers'>[]): TypeCount[] {
+  return mergeTypeCounts([
+    rows.map(r => ({
+      name: r.showing_price_tiers?.tier_name ?? null,
+      order: r.showing_price_tiers?.display_order ?? 0,
+      sold: 1,
+    })),
+  ]);
 }
 
 const seatLabel = (s: AttendeeRow['seats']) => {
@@ -207,7 +224,10 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
         .from('tickets')
         .select(
           'id, status, purchased_at, scanned_at, total_price, payment_method, comp_recipient_name, comp_recipient_email, ' +
-            'seats(seat_row, seat_number, section), showings(start_time)'
+            'seats(seat_row, seat_number, section), showings(start_time), ' +
+            // Staff read every tier, inactive ones included (the tiers' SELECT
+            // policy), so a type retired after the sale still has its name.
+            'showing_price_tiers(tier_name, display_order)'
         )
         .in('showing_id', showingIds)
         // Confirmed only. A pending row is a checkout still in flight and a
@@ -294,10 +314,14 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
   }, [open, key, version]);
 
   const multiShowing = showingIds.length > 1;
+  // The Ticket type column and counts appear once any ticket here has a type;
+  // a single-price show would only repeat "No type" down the list.
+  const byType = countByType(rows);
+  const typed = hasTypes(byType);
 
   const exportCsv = () => {
     const header = [
-      'Name', 'Email', 'Phone', 'Seat', 'Showing', 'Purchased',
+      'Name', 'Email', 'Phone', 'Ticket Type', 'Seat', 'Showing', 'Purchased',
       'Checked In', 'Status', 'Purchase Type', 'Pass', 'Paid',
     ];
     const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -306,6 +330,7 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
         attendeeName(r),
         attendeeEmail(r),
         r.contact?.phone ?? '',
+        r.showing_price_tiers?.tier_name ?? '',
         seatLabel(r.seats),
         r.showings?.start_time ? formatShowtime(r.showings.start_time, 'yyyy-MM-dd HH:mm') : '',
         r.purchased_at ? format(new Date(r.purchased_at), 'yyyy-MM-dd HH:mm') : '',
@@ -362,6 +387,11 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
             {rows.length > 0 && (
               <Badge variant="outline">{rows.filter(r => r.scanned_at).length} checked in</Badge>
             )}
+            {typed && byType.map(c => (
+              <Badge key={c.name ?? '(none)'} variant="outline">
+                {typeLabel(c.name)}: {c.sold}
+              </Badge>
+            ))}
             {rows.length > 0 && (
               <Button variant="outline" size="sm" className="h-7" onClick={exportCsv}>
                 <Download className="h-3.5 w-3.5 mr-1" /> Export CSV
@@ -386,6 +416,7 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
                 <TableRow>
                   <TableHead>Ticket holder</TableHead>
                   <TableHead>Contact</TableHead>
+                  {typed && <TableHead>Ticket type</TableHead>}
                   <TableHead>Seat</TableHead>
                   {multiShowing && <TableHead>Showing</TableHead>}
                   <TableHead>Purchased</TableHead>
@@ -419,6 +450,11 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
                       <div>{attendeeEmail(r) || '—'}</div>
                       {r.contact?.phone && <div>{r.contact.phone}</div>}
                     </TableCell>
+                    {typed && (
+                      <TableCell className="text-sm">
+                        {typeLabel(r.showing_price_tiers?.tier_name ?? null)}
+                      </TableCell>
+                    )}
                     <TableCell className="text-sm">{seatLabel(r.seats)}</TableCell>
                     {multiShowing && (
                       <TableCell className="text-xs whitespace-nowrap">

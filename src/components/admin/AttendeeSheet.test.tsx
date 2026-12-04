@@ -20,11 +20,14 @@ const ROWS = [
   },
 ];
 
+// Rows for one test to use in place of ROWS.
+let rowsOverride: Record<string, unknown>[] | null = null;
+
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     from: () => ({
       select: () => ({
-        in: () => ({ eq: () => ({ order: () => Promise.resolve({ data: ROWS.map(r => ({ ...r })), error: null }) }) }),
+        in: () => ({ eq: () => ({ order: () => Promise.resolve({ data: (rowsOverride ?? ROWS).map(r => ({ ...r })), error: null }) }) }),
       }),
     }),
     rpc: () => Promise.resolve({ data: [], error: null }),
@@ -63,6 +66,7 @@ const open = () =>
 const rowOf = (name: string) => screen.getByText(name).closest('tr')!;
 
 beforeEach(() => {
+  rowsOverride = null;
   checkIn.mockReset().mockResolvedValue({ checkedIn: true, scannedAt: '2026-12-12T21:55:00Z', problem: null });
   undo.mockReset().mockResolvedValue({ checkedIn: false, scannedAt: null, problem: null });
   toastSuccess.mockReset();
@@ -104,5 +108,35 @@ describe('checking in from the ticket holders list', () => {
     await waitFor(() => expect(checkIn).toHaveBeenCalled());
     expect(screen.getByText('1 checked in')).toBeTruthy();
     expect(toastSuccess).not.toHaveBeenCalled();
+  });
+});
+
+describe('ticket types on the ticket holders list', () => {
+  const holder = (id: string, name: string, tier: { tier_name: string; display_order: number } | null) => ({
+    ...ROWS[0], id, comp_recipient_name: name, payment_method: 'online', showing_price_tiers: tier,
+  });
+  const GA = { tier_name: 'General Admission', display_order: 0 };
+  const PREF = { tier_name: 'Preferred Seating', display_order: 1 };
+
+  it('shows each holder\'s type and how many of each', async () => {
+    rowsOverride = [holder('a', 'Ann', PREF), holder('b', 'Bo', GA), holder('c', 'Cy', GA), holder('d', 'Di', null)];
+    open();
+    await screen.findByText('Ann');
+    expect(screen.getByRole('columnheader', { name: 'Ticket type' })).toBeTruthy();
+    expect(within(rowOf('Ann')).getByText('Preferred Seating')).toBeTruthy();
+    expect(within(rowOf('Bo')).getByText('General Admission')).toBeTruthy();
+    // Bought before the show had types: said plainly, not guessed.
+    expect(within(rowOf('Di')).getByText('No type')).toBeTruthy();
+    expect(screen.getByText('General Admission: 2')).toBeTruthy();
+    expect(screen.getByText('Preferred Seating: 1')).toBeTruthy();
+    expect(screen.getByText('No type: 1')).toBeTruthy();
+  });
+
+  it('leaves the column out for a show with one kind of ticket', async () => {
+    rowsOverride = [holder('a', 'Ann', null), holder('b', 'Bo', null)];
+    open();
+    await screen.findByText('Ann');
+    expect(screen.queryByRole('columnheader', { name: 'Ticket type' })).toBeNull();
+    expect(screen.queryByText(/No type/)).toBeNull();
   });
 });
