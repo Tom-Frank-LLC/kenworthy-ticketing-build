@@ -20,7 +20,7 @@ import { useTurnstileGate } from '@/hooks/useTurnstileGate';
  */
 const CAPS = { name: 200, email: 320, phone: 40, message: 1000 } as const;
 
-const TIERS = [25, 50, 100, 250];
+const TIERS = [50, 100, 250, 500];
 
 export default function Donate() {
   // The SDK lifecycle used to be inlined here; it now lives in SquareCardForm,
@@ -213,13 +213,10 @@ export default function Donate() {
           Keep the Marquee Lit
         </h1>
         <p className="font-serif text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-          Operational income covers about 60% of what we need to maintain the historic building,
+          Operational income covers about 70% of what we need to maintain the historic building,
           exceptional programming, and our role as a community gathering space. The rest comes from
-          passionate people like you who want to help us provide unforgettable experiences to
-          patrons each year. Your tax-deductible gift secures the future of the arts on the Palouse.
-        </p>
-        <p className="font-serif italic text-sm text-muted-foreground mt-4">
-          All gifts have value; we use every level of contribution to its best use, with equal enthusiasm.
+          passionate people like you. Your tax-deductible gift secures the future of the arts on the
+          Palouse.
         </p>
       </header>
 
@@ -437,16 +434,6 @@ export default function Donate() {
             </h2>
             <dl className="space-y-4 font-serif text-muted-foreground leading-relaxed">
               <div>
-                <dt className="text-foreground font-semibold">In-Kind Gifts</dt>
-                <dd>
-                  We need many items to host the multitude of events at Kenworthy each year.
-                  Purchase an item from our Amazon wish list and donate it to the theatre.{' '}
-                  <a href="http://a.co/e3VuGbF" target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2 hover:text-primary">
-                    View the wish list
-                  </a>.
-                </dd>
-              </div>
-              <div>
                 <dt className="text-foreground font-semibold">Qualified Charitable Distribution (QCD)</dt>
                 <dd>
                   A direct transfer of funds from your IRA custodian, payable to a qualified charity.
@@ -474,8 +461,7 @@ export default function Donate() {
 
           <section className="border-t border-accent/20 pt-6">
             <p className="font-serif italic text-muted-foreground leading-relaxed">
-              We would love to personally meet with you to discuss yours and your family's level
-              of giving.{' '}
+              Would love to meet with you personally to discuss your desired level of giving.{' '}
               <a
                 href="mailto:support@kenworthy.org?subject=Donation%20Inquiry"
                 className="text-accent underline underline-offset-2 hover:text-primary"
