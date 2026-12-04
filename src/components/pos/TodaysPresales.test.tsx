@@ -185,6 +185,22 @@ describe('TodaysPresales', () => {
     expect(await screen.findByText('1 checked in')).toBeInTheDocument();
   });
 
+  it('leaves Square register sales out: they are walk-ups, not presales (BRIEF-square-sales-import)', async () => {
+    tables.showings = [
+      { id: 's1', start_time: '2026-09-02T02:30:00Z', total_seats: 265,
+        no_ticket_required: false, movies: { title: 'The Crowd' } },
+    ];
+    tables.tickets = [
+      { showing_id: 's1', scanned_at: null, payment_method: 'online' },
+      { showing_id: 's1', scanned_at: null, payment_method: 'square_online' },
+      { showing_id: 's1', scanned_at: null, payment_method: 'square_pos' },
+      { showing_id: 's1', scanned_at: null, payment_method: 'square_pos' },
+    ];
+
+    render(<TodaysPresales />);
+    expect(await screen.findByText('2 / 265 sold')).toBeInTheDocument();
+  });
+
   it('says so when the day is empty', async () => {
     render(<TodaysPresales />);
     expect(await screen.findByText('Nothing is scheduled for today.')).toBeInTheDocument();
@@ -232,7 +248,7 @@ describe('TodaysPresales', () => {
         error: null,
       });
       render(<TodaysPresales />);
-      await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/3 payment-link tickets .*sold out/i));
+      await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/3 tickets sold in Square .*sold out/i));
     });
 
     it('does not call Square on a day with nothing scheduled', async () => {

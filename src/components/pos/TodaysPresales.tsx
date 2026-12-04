@@ -72,7 +72,7 @@ export function TodaysPresales() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [openShowing, setOpenShowing] = useState<PresaleShowing | null>(null);
-  // Set when Square's payment-link sales could not be checked or added, so the
+  // Set when sales made in Square could not be checked or added, so the
   // counts are not mistaken for the whole house.
   const [syncNote, setSyncNote] = useState<string | null>(null);
 
@@ -151,6 +151,11 @@ export function TodaysPresales() {
     const scanned = new Map<string, number>();
     const onPasses = new Map<string, number>();
     for (const t of ticketRows ?? []) {
+      // Sold at the Square register: a walk-up who bought at the counter, not
+      // a presale still to arrive. They count towards the house everywhere
+      // else (capacity, limits, the ticket-holder list), just not here
+      // (Tom, 4 Dec 2026; BRIEF-square-sales-import).
+      if (t.payment_method === 'square_pos') continue;
       sold.set(t.showing_id, (sold.get(t.showing_id) ?? 0) + 1);
       if (t.scanned_at) scanned.set(t.showing_id, (scanned.get(t.showing_id) ?? 0) + 1);
       if (t.payment_method === 'film_pass') {
@@ -182,7 +187,7 @@ export function TodaysPresales() {
     const ids = await load();
     if (!ids.length) return;
     const r = await syncSquareLinkSales(ids);
-    setSyncNote(r === null ? 'Could not check Square for payment-link sales; counts may be missing some.' : refusalMessage(r));
+    setSyncNote(r === null ? 'Could not check Square for sales made there; counts may be missing some.' : refusalMessage(r));
     if (syncChangedList(r)) await load();
   }, [load]);
 

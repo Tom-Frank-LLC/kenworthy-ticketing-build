@@ -15,25 +15,18 @@ const update = vi.fn();
 const select = vi.fn();
 const getUser = vi.fn();
 
+// The read's filters, chained in any order; it resolves empty.
+const readChain: Record<string, unknown> = {};
+for (const k of ['eq', 'lt', 'is', 'or', 'order']) readChain[k] = () => readChain;
+readChain.range = () => Promise.resolve({ data: [], error: null });
+
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     auth: { getUser: () => getUser() },
     from: () => ({
       // The read the hook does on mount. Empty is fine — these tests are about
       // the write.
-      select: () => ({
-        eq: () => ({
-          lt: () => ({
-            is: () => ({
-              or: () => ({
-                order: () => ({
-                  range: () => Promise.resolve({ data: [], error: null }),
-                }),
-              }),
-            }),
-          }),
-        }),
-      }),
+      select: () => readChain,
       update: (fields: unknown) => {
         update(fields);
         return { eq: () => ({ select: () => select() }) };

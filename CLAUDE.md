@@ -199,6 +199,17 @@ cent is abandoned to a bare payment. An order-scoped Square discount also
 discounts donations — scope discounts to ticket lines. See
 `docs/FINDINGS-square-order-arithmetic.md`.
 
+**Most tickets are sold in Square, not on this platform.** The box office uses
+Square's own register app (order source blank or "Point of Sale"), not
+`/admin/pos`. Square Online and dashboard payment links also sell our showings'
+variations. `square-link-sync` imports all of them into `tickets` every 5
+minutes (`payment_method` `square_pos` / `square_online` / `square_link`), and
+those rows bypass the capacity, tier-limit and past-showing triggers because the
+sale already happened. Before 4 Dec 2026 none of that was counted, so every
+sold figure was website-only. Our own orders carry source "Kenworthy Website".
+A register refund is a separate return order; the original is untouched. See
+`docs/briefs/BRIEF-square-sales-import.md`.
+
 A 2xx is not proof of a write. Verify against the Square dashboard or a
 re-read, not against the response code.
 

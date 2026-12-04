@@ -1,11 +1,14 @@
 import { supabase } from '@/integrations/supabase/client';
 
 /**
- * Bring Square payment-link sales for these showings onto the door list.
+ * Bring Square-side sales onto the ticket list before a screen reads it.
  *
- * Calls the `square-link-sync` edge function (BRIEF-rental-will-call), which
- * reads payment-link orders from Square and writes the `tickets` rows for
- * showings whose Square variations we know. Safe to call as often as a screen
+ * Calls the `square-link-sync` edge function (BRIEF-rental-will-call,
+ * BRIEF-square-sales-import), which reads the Square register, Square Online
+ * and payment-link orders Square has changed since its last run, plus these
+ * showings' payment-link history, and writes the `tickets` rows for showings
+ * whose Square variations we know. A schedule also runs it every 5 minutes;
+ * calling it here only makes a list someone is looking at current. Safe to call as often as a screen
  * likes: every imported ticket has a unique Square reference, so a second call
  * adds nothing.
  *
@@ -45,5 +48,5 @@ export function refusalMessage(r: SquareLinkSyncResult | null): string | null {
   if (!r?.refused?.length) return null;
   const n = r.refused.reduce((s, x) => s + x.tickets, 0);
   const why = r.refused[0].reason;
-  return `${n} payment-link ticket${n === 1 ? '' : 's'} from Square could not be added to the list: ${why}`;
+  return `${n} ticket${n === 1 ? '' : 's'} sold in Square could not be added to the list: ${why}`;
 }

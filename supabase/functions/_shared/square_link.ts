@@ -1,25 +1,69 @@
-// Square payment-link sales → door tickets. Pure; no I/O. See
-// docs/briefs/BRIEF-rental-will-call.md and square-link-sync.
+// Square-side ticket sales → tickets. Pure; no I/O. See
+// docs/briefs/BRIEF-rental-will-call.md, docs/briefs/BRIEF-square-sales-import.md
+// and square-link-sync.
 //
-// A payment link made in the Square dashboard sells a catalog variation
-// ("December 12 at 5 PM") and our platform never sees the sale. When that
-// variation is one of ours (showing_square_variations), every paid line on
-// such an order is a person who will turn up at that showing. This module works
-// out exactly which people: one DesiredTicket per admitted person, with a
-// stable ref so the importer can tell what it has already written.
+// Square sells our showings' catalog variations in places our platform never
+// sees: the Square register app at the box office, Square Online, and payment
+// links made in the dashboard. When the variation is one of ours
+// (showing_square_variations), every paid line on such an order is a person
+// who will turn up at that showing. This module works out exactly which
+// people: one DesiredTicket per admitted person, with a stable ref so the
+// importer can tell what it has already written.
 
 import { hasTender, tenderCollected } from './transactions.ts';
 
 export const SQUARE_LINK_SOURCE = 'Payment Links';
+export const SQUARE_ONLINE_SOURCE = 'Square Online';
+/**
+ * Square's source.name on every order this platform creates (the website, the
+ * box-office screens, the Stand). Those already have tickets; never import.
+ */
+export const OUR_SOURCE = 'Kenworthy Website';
+
+/** Where a Square-side sale happened, as tickets.payment_method records it. */
+export type ImportMethod = 'square_link' | 'square_online' | 'square_pos';
+export const IMPORT_METHODS: readonly ImportMethod[] = ['square_link', 'square_online', 'square_pos'];
+
+/**
+ * The payment method for an order from this Square source, or null for our own
+ * orders. Anything not a payment link or Square Online was rung up on a Square
+ * register: most such orders carry no source at all (4,054 of ~5,000 in Oct),
+ * the rest "Point of Sale".
+ */
+export function methodForSource(sourceName: string | null | undefined): ImportMethod | null {
+  const name = (sourceName ?? '').trim();
+  if (name === OUR_SOURCE) return null;
+  if (name === SQUARE_LINK_SOURCE) return 'square_link';
+  if (name === SQUARE_ONLINE_SOURCE) return 'square_online';
+  return 'square_pos';
+}
+
+/** What a mapped variation sells: a showing, and the price tier by name ('' = untiered). */
+export interface VariationTarget {
+  showingId: string;
+  tierName: string;
+}
+export type VariationMap = Map<string, string | VariationTarget>;
+
+function targetOf(v: string | VariationTarget | undefined): VariationTarget | undefined {
+  if (v === undefined) return undefined;
+  return typeof v === 'string' ? { showingId: v, tierName: '' } : v;
+}
 
 export interface DesiredTicket {
   /** sq:<order id>:<line uid>:<n>, n from 1. Unique per admitted person. */
   ref: string;
   showingId: string;
+  /** Price tier name from the mapping; '' when the variation is untiered. */
+  tierName: string;
+  method: ImportMethod;
   orderId: string;
   paymentId: string;
   /** Square customer to read the buyer's name from, when the tender names one. */
   customerId: string | null;
+  /** The buyer as the order itself names them (Square Online's recipient). */
+  buyerName: string | null;
+  buyerEmail: string | null;
   priceCents: number;
   taxCents: number;
   createdAt: string;
@@ -36,6 +80,10 @@ const cents = (m: any): number => (Number.isFinite(m?.amount) ? Number(m.amount)
  * attempt would pass `hasTender` — but it leaves the whole total still due.
  */
 export function orderIsPaid(order: any): boolean {
+  // A DRAFT is a Square Online checkout nobody finished; a CANCELED order was
+  // called off. Both can still carry a tender record.
+  const state = String(order?.state ?? '').toUpperCase();
+  if (state && state !== 'OPEN' && state !== 'COMPLETED') return false;
   if (!hasTender(order)) return false;
   const due = order?.net_amount_due_money;
   if (due && Number.isFinite(due.amount)) return due.amount === 0;
@@ -72,18 +120,21 @@ function paidTender(order: any): any | null {
  * end — Square refunds by amount, not by person, so that is the closest honest
  * reading.
  */
-export function desiredTickets(orders: any[], variationToShowing: Map<string, string>): DesiredTicket[] {
+export function desiredTickets(orders: any[], variationToShowing: VariationMap): DesiredTicket[] {
   const out: DesiredTicket[] = [];
   for (const order of orders) {
     if (!order?.id || !orderIsPaid(order)) continue;
+    const method = methodForSource(order?.source?.name);
+    if (!method) continue;
     const tender = paidTender(order);
     const paymentId = tender?.payment_id ?? tender?.id;
     if (!paymentId) continue;
+    const recipient = orderRecipient(order);
 
     const forOrder: DesiredTicket[] = [];
     for (const li of order.line_items ?? []) {
-      const showingId = li?.catalog_object_id ? variationToShowing.get(li.catalog_object_id) : undefined;
-      if (!showingId || !li?.uid) continue;
+      const target = li?.catalog_object_id ? targetOf(variationToShowing.get(li.catalog_object_id)) : undefined;
+      if (!target || !li?.uid) continue;
       const qty = Math.floor(Number(li.quantity));
       if (!Number.isFinite(qty) || qty <= 0) continue;
       const tax = cents(li.total_tax_money);
@@ -93,10 +144,14 @@ export function desiredTickets(orders: any[], variationToShowing: Map<string, st
       for (let n = 1; n <= qty; n++) {
         forOrder.push({
           ref: `sq:${order.id}:${li.uid}:${n}`,
-          showingId,
+          showingId: target.showingId,
+          tierName: target.tierName,
+          method,
           orderId: order.id,
           paymentId,
           customerId: tender?.customer_id ?? order.customer_id ?? null,
+          buyerName: recipient.name,
+          buyerEmail: recipient.email,
           priceCents: prices[n - 1],
           taxCents: taxes[n - 1],
           createdAt: order.created_at ?? new Date().toISOString(),
@@ -124,6 +179,94 @@ export function desiredTickets(orders: any[], variationToShowing: Map<string, st
   return out;
 }
 
+/** The buyer Square Online wrote on the order's fulfillment, if any. */
+export function orderRecipient(order: any): { name: string | null; email: string | null } {
+  for (const f of order?.fulfillments ?? []) {
+    const r = f?.digital_details?.recipient ?? f?.pickup_details?.recipient ??
+      f?.shipment_details?.recipient ?? f?.delivery_details?.recipient;
+    if (!r) continue;
+    const name = (r.display_name ?? '').trim() || null;
+    const email = (r.email_address ?? '').trim() || null;
+    if (name || email) return { name, email };
+  }
+  return { name: null, email: null };
+}
+
+/**
+ * One returned line, from a Square return order.
+ *
+ * Square does not touch the original order when a register sale is refunded:
+ * it creates a separate order whose `returns` name the original order and line
+ * (13 such on ticket lines Aug–Dec 2026, none with `refunds` on the original).
+ * So a refund is only visible by reading the return order itself.
+ */
+export interface ReturnLine {
+  returnOrderId: string;
+  returnLineUid: string;
+  sourceOrderId: string;
+  sourceLineUid: string;
+  quantity: number;
+  refundId: string | null;
+}
+
+export function returnLines(orders: any[], variationToShowing: VariationMap): ReturnLine[] {
+  const out: ReturnLine[] = [];
+  for (const order of orders) {
+    if (!order?.id) continue;
+    const refund = (order.refunds ?? []).find((r: any) =>
+      ['APPROVED', 'COMPLETED', 'PENDING'].includes(String(r?.status ?? '').toUpperCase()),
+    );
+    // A return with no refund behind it (still pending its tender, or
+    // rejected) has given nobody their money back.
+    if (!refund) continue;
+    for (const ret of order.returns ?? []) {
+      for (const li of ret?.return_line_items ?? []) {
+        if (!li?.catalog_object_id || !variationToShowing.has(li.catalog_object_id)) continue;
+        const qty = Math.floor(Number(li.quantity));
+        if (!ret?.source_order_id || !li?.source_line_item_uid || !li?.uid || !(qty > 0)) continue;
+        out.push({
+          returnOrderId: order.id,
+          returnLineUid: li.uid,
+          sourceOrderId: ret.source_order_id,
+          sourceLineUid: li.source_line_item_uid,
+          quantity: qty,
+          refundId: refund?.id ?? null,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/** The `n` of an import ref (sq:<order>:<line uid>:<n>), or 0. */
+export function refNumber(ref: string): number {
+  const n = Number(ref.slice(ref.lastIndexOf(':') + 1));
+  return Number.isInteger(n) && n > 0 ? n : 0;
+}
+
+/**
+ * Which rows of one sold line a return takes off.
+ *
+ * `rows` are every imported row for that line, whatever their status.
+ * `returned` is how many of the line Square has taken back, over every return
+ * order seen so far. Square returns a quantity, not a person, so the people
+ * taken off are the last ones (highest n), as with a partial refund. Rows
+ * already refunded count towards the returned quantity, so running this twice
+ * takes nobody else off.
+ */
+export function rowsToReturn<T extends { square_import_ref: string | null; status: string }>(
+  rows: T[],
+  returned: number,
+): T[] {
+  const sorted = rows
+    .filter((r) => r.square_import_ref)
+    .sort((a, b) => refNumber(b.square_import_ref!) - refNumber(a.square_import_ref!));
+  const alreadyOff = sorted.filter((r) => r.status !== 'confirmed').length;
+  const more = Math.min(returned, sorted.length) - alreadyOff;
+  if (more <= 0) return [];
+  return sorted.filter((r) => r.status === 'confirmed').slice(0, more);
+}
+
 /**
  * Which imported rows to take back off the list.
  *
@@ -138,7 +281,7 @@ export function ticketsToRemove<T extends { square_import_ref: string | null; st
   existing: T[],
   desired: DesiredTicket[],
   orders: any[],
-  variationToShowing: Map<string, string>,
+  variationToShowing: VariationMap,
 ): T[] {
   const wanted = new Set(desired.map((d) => d.ref));
   // order id -> uids of its lines that are on a mapped variation
