@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveAdminSection } from '@/lib/adminSections';
+import { pageEditedOnSite, resolveAdminSection } from '@/lib/adminSections';
 
 describe('resolveAdminSection', () => {
   it('defaults to listings with no parameters', () => {
@@ -44,7 +44,16 @@ describe('resolveAdminSection', () => {
     expect(resolveAdminSection('pages', 'backstage').pagesTab).toBe('backstage');
     expect(resolveAdminSection('pages', 'history').pagesTab).toBe('history');
     expect(resolveAdminSection('pages', 'archive').pagesTab).toBe('archive');
-    expect(resolveAdminSection('pages', 'donate').pagesTab).toBe('donate');
+  });
+
+  // Donate moved onto the page itself (on-page editing), so its old sub-tab
+  // link opens /donate rather than a blank Pages panel.
+  it('sends the retired Pages > Donate link to the donate page', () => {
+    expect(pageEditedOnSite('pages', 'donate')).toBe('/donate');
+    expect(pageEditedOnSite('pages', 'press')).toBeNull();
+    expect(pageEditedOnSite('analytics', 'donate')).toBeNull();
+    expect(pageEditedOnSite('pages', 'constructor')).toBeNull();
+    expect(resolveAdminSection('pages', 'donate').pagesTab).toBe('festival');
   });
 
   it('sends the old superadmin ?section=archive link to the film archive', () => {

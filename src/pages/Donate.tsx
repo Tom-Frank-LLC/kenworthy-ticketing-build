@@ -12,9 +12,11 @@ import { SquareCardForm, type SquareCardFormHandle } from '@/components/SquareCa
 import { CheckoutTurnstile } from '@/components/CheckoutTurnstile';
 import { CheckoutError } from '@/components/CheckoutError';
 import { useTurnstileGate } from '@/hooks/useTurnstileGate';
-import { RichText } from '@/components/RichText';
 import { isRichTextEmpty } from '@/lib/richText';
-import { useDonatePageCopy } from '@/lib/donatePage';
+import { saveDonatePageCopy, useDonatePageCopy, type DonatePageCopy } from '@/lib/donatePage';
+import { useCanEditPages, usePageEditing } from '@/lib/pageEdit';
+import { EditPageBar } from '@/components/pageEdit/EditPageBar';
+import { EditableRichText, EditableText } from '@/components/pageEdit/Editable';
 
 /**
  * The server's caps (DONATION_TEXT_CAPS in supabase/functions/_shared/
@@ -31,10 +33,23 @@ export default function Donate() {
   // that sandbox vs production comes from the server rather than a hardcoded
   // sandbox URL.
   const cardRef = useRef<SquareCardFormHandle>(null);
-  // The prose is a database row, edited from admin Pages > Donate.
-  // Undefined while it loads: the text slots stay empty for that moment
-  // rather than flashing built-in wording staff may since have changed.
-  const copy = useDonatePageCopy();
+  // The words are a database row, edited right here by signed-in staff (the
+  // "Edit page" button; lib/pageEdit.ts). Undefined while it loads: the text
+  // slots stay empty for that moment rather than flashing built-in wording
+  // staff may since have changed.
+  const stored = useDonatePageCopy();
+  const canEdit = useCanEditPages();
+  const edit = usePageEditing<DonatePageCopy>({
+    live: stored.copy,
+    editable: canEdit && stored.fromDatabase,
+    persist: saveDonatePageCopy,
+    onSaved: saved => { stored.replace(saved); toast.success('Donate page saved'); },
+  });
+  const copy = edit.shown;
+  const editing = edit.editing;
+  // While editing, an empty block still shows (as an empty editor) so it can
+  // be filled back in; otherwise it hides its section.
+  const showBlock = (html: string | undefined) => editing || (html !== undefined && !isRichTextEmpty(html));
   const [cardReady, setCardReady] = useState(false);
 
   const [selectedTier, setSelectedTier] = useState<number | null>(50);
@@ -206,24 +221,53 @@ export default function Donate() {
   }
 
   return (
-    <div className="container max-w-5xl py-16">
+    <div className={`container max-w-5xl py-16 ${canEdit ? 'pb-32' : ''}`}>
+      {canEdit && (
+        <EditPageBar
+          edit={edit}
+          available={stored.fromDatabase}
+          unavailableReason={
+            stored.copy && !stored.fromDatabase
+              ? "This page's saved text couldn't be loaded, so it can't be edited right now. Try reloading."
+              : undefined
+          }
+        />
+      )}
       <SEO
         title="Donate — Kenworthy Performing Arts Centre"
         description="Support Kenworthy Performing Arts Centre, Moscow Idaho's historic non-profit cinema, with a tax-deductible donation."
       />
 
       <header className="text-center mb-12">
-        <p className="text-xs uppercase tracking-[0.3em] text-accent font-display mb-3">
-          Support the Mission
-        </p>
-        <h1 className="font-display text-5xl md:text-6xl uppercase tracking-wide text-foreground mb-6">
-          Keep the Marquee Lit
-        </h1>
         {copy && (
-          <RichText
-            html={copy.intro_html}
-            className="font-serif text-lg text-muted-foreground max-w-4xl mx-auto leading-relaxed [&_p]:text-pretty"
-          />
+          <>
+            <EditableText
+              editing={editing}
+              label="Line above the title"
+              value={copy.eyebrow}
+              onChange={v => edit.set('eyebrow', v)}
+              className="text-xs uppercase tracking-[0.3em] text-accent font-display mb-3"
+            />
+            <EditableText
+              as="h1"
+              editing={editing}
+              label="Page title"
+              value={copy.heading}
+              onChange={v => edit.set('heading', v)}
+              className="font-display text-5xl md:text-6xl uppercase tracking-wide text-foreground mb-6"
+            />
+            {/* keepLastWords: the intro is centred, and a two-word last line
+                ("the Palouse.") stood alone at phone and tablet widths, which
+                text-pretty does not prevent in Chrome. */}
+            <EditableRichText
+              editing={editing}
+              label="Intro"
+              value={copy.intro_html}
+              onChange={v => edit.set('intro_html', v)}
+              keepLastWords
+              className="font-serif text-lg text-muted-foreground max-w-4xl mx-auto leading-relaxed [&_p]:text-pretty"
+            />
+          </>
         )}
       </header>
 
@@ -424,34 +468,53 @@ export default function Donate() {
 
         {/* Other ways to give */}
         <aside className="space-y-8">
-          {copy && !isRichTextEmpty(copy.mail_html) && (
+          {copy && showBlock(copy.mail_html) && (
             <section>
-              <h2 className="font-display text-2xl uppercase tracking-wide text-foreground mb-3">
-                Or Mail Your Support
-              </h2>
-              <RichText
-                html={copy.mail_html}
+              <EditableText
+                as="h2"
+                editing={editing}
+                label="Mailing address heading"
+                value={copy.mail_heading}
+                onChange={v => edit.set('mail_heading', v)}
+                className="font-display text-2xl uppercase tracking-wide text-foreground mb-3"
+              />
+              <EditableRichText
+                editing={editing}
+                label="Mailing address"
+                value={copy.mail_html}
+                onChange={v => edit.set('mail_html', v)}
                 className="font-serif text-muted-foreground leading-relaxed [&_strong]:text-foreground"
               />
             </section>
           )}
 
-          {copy && !isRichTextEmpty(copy.ways_html) && (
+          {copy && showBlock(copy.ways_html) && (
             <section>
-              <h2 className="font-display text-2xl uppercase tracking-wide text-foreground mb-3">
-                Additional Ways to Support
-              </h2>
-              <RichText
-                html={copy.ways_html}
+              <EditableText
+                as="h2"
+                editing={editing}
+                label="Other ways to give heading"
+                value={copy.ways_heading}
+                onChange={v => edit.set('ways_heading', v)}
+                className="font-display text-2xl uppercase tracking-wide text-foreground mb-3"
+              />
+              <EditableRichText
+                editing={editing}
+                label="Other ways to give"
+                value={copy.ways_html}
+                onChange={v => edit.set('ways_html', v)}
                 className="font-serif text-muted-foreground leading-relaxed [&_strong]:text-foreground [&_ul]:text-sm"
               />
             </section>
           )}
 
-          {copy && !isRichTextEmpty(copy.closing_html) && (
+          {copy && showBlock(copy.closing_html) && (
             <section className="border-t border-accent/20 pt-6">
-              <RichText
-                html={copy.closing_html}
+              <EditableRichText
+                editing={editing}
+                label="Closing line"
+                value={copy.closing_html}
+                onChange={v => edit.set('closing_html', v)}
                 className="font-serif italic text-muted-foreground leading-relaxed [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-primary"
               />
             </section>

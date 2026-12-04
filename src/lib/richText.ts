@@ -148,3 +148,60 @@ export function toRichHtml(value: string | null | undefined): string {
 export function isRichTextEmpty(value: string | null | undefined): boolean {
   return htmlToPlainText(value).length === 0 && !/<hr\b/i.test(value ?? '');
 }
+
+/**
+ * Keep the last few words of each paragraph on one line, so a paragraph never
+ * ends on a stub like "the Palouse." sitting alone under a full line.
+ *
+ * CSS cannot do this on its own. `text-wrap: pretty` in Chrome only keeps a
+ * *single* word from being stranded, so a two-word tail is left where it falls
+ * (measured on /donate at 375, 640, 768 and 1024px, Dec 2026). `text-wrap:
+ * balance` gives up past six lines, which is every phone. A no-break space
+ * between the last words works in every browser and at every width.
+ *
+ * Done at render time, not in the stored copy, because staff edit the copy
+ * and would not know to type a no-break space. It joins up to `words` words,
+ * but stops before the joined tail would pass `maxChars`, so a long last word
+ * is never welded into a chunk too wide for a phone. Scanning stops at a
+ * `<br>`, which is already a line break of the author's own. Takes sanitised
+ * HTML and returns the same HTML with only space characters changed.
+ */
+export function keepLastWordsTogether(html: string, words = 3, maxChars = 24): string {
+  if (!html || typeof DOMParser === 'undefined') return html;
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+  for (const block of Array.from(doc.body.querySelectorAll('p, li, h3'))) {
+    // Only the block's own text: a <p> inside an <li> is handled as its own block.
+    if (block.querySelector('p, li')) continue;
+
+    // Every character after the last <br>, flattened across inline elements
+    // (a link or bold run at the end is still part of the last line).
+    const chars: { node: Text; at: number }[] = [];
+    const walker = doc.createTreeWalker(block, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (n.nodeName === 'BR') chars.length = 0;
+      else if (n.nodeType === Node.TEXT_NODE) {
+        const t = n as Text;
+        for (let i = 0; i < t.data.length; i++) chars.push({ node: t, at: i });
+      }
+    }
+    const ch = (k: number) => chars[k].node.data[chars[k].at];
+
+    let end = chars.length - 1;
+    while (end >= 0 && /\s/.test(ch(end))) end--;
+    const toJoin: number[] = [];
+    for (let k = end; k >= 0 && toJoin.length < words - 1; k--) {
+      if (ch(k) !== ' ') continue;
+      // Joining here makes the tail run from the start of the word before.
+      let wordStart = k - 1;
+      while (wordStart >= 0 && !/\s/.test(ch(wordStart))) wordStart--;
+      if (wordStart === k - 1) break; // two spaces in a row: leave it alone
+      if (end - wordStart > maxChars) break;
+      toJoin.push(k);
+    }
+    for (const k of toJoin) {
+      const { node, at } = chars[k];
+      node.data = node.data.slice(0, at) + '\u00a0' + node.data.slice(at + 1);
+    }
+  }
+  return doc.body.innerHTML;
+}

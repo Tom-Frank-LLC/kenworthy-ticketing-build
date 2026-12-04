@@ -568,25 +568,37 @@ export type Database = {
       donate_page_content: {
         Row: {
           closing_html: string | null
+          eyebrow: string
+          heading: string
           intro_html: string | null
           id: boolean
+          mail_heading: string
           mail_html: string | null
+          ways_heading: string
           ways_html: string | null
           updated_at: string
         }
         Insert: {
           closing_html?: string | null
+          eyebrow?: string
+          heading?: string
           intro_html?: string | null
           id?: boolean
+          mail_heading?: string
           mail_html?: string | null
+          ways_heading?: string
           ways_html?: string | null
           updated_at?: string
         }
         Update: {
           closing_html?: string | null
+          eyebrow?: string
+          heading?: string
           intro_html?: string | null
           id?: boolean
+          mail_heading?: string
           mail_html?: string | null
+          ways_heading?: string
           ways_html?: string | null
           updated_at?: string
         }

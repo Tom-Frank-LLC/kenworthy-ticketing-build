@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render as rtlRender, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
@@ -15,13 +15,31 @@ import { DEFAULT_DONATE_COPY } from '@/lib/donatePage';
 
 // The page's prose row. Each test may swap the result before rendering.
 let copyResult: { data: unknown; error: unknown } = { data: null, error: null };
+// What a save sends, and what it gets back (one row = saved, none = refused by RLS).
+let updateResult: { data: unknown; error: unknown } = { data: [{ id: true }], error: null };
+const updateSent = vi.fn();
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     from: () => ({
       select: () => ({ maybeSingle: () => Promise.resolve(copyResult) }),
+      update: (row: unknown) => {
+        updateSent(row);
+        return { eq: () => ({ select: () => Promise.resolve(updateResult) }) };
+      },
     }),
   },
 }));
+
+// Who is looking at the page. A patron unless a test says otherwise.
+const NO_MFA = { currentLevel: null, nextLevel: null, verifiedFactors: [] };
+let authState: Record<string, unknown> = { isStaff: false, loading: false, mfa: NO_MFA, mfaRequired: false };
+vi.mock('@/lib/auth', () => ({ useAuth: () => authState }));
+const STAFF = {
+  isStaff: true,
+  loading: false,
+  mfa: { currentLevel: 'aal2', nextLevel: 'aal2', verifiedFactors: [{ id: 'f', status: 'verified' }] },
+  mfaRequired: true,
+};
 
 const invokeFunction = vi.fn();
 vi.mock('@/lib/functions', () => ({
@@ -181,7 +199,7 @@ describe('Donate page content', () => {
   });
 });
 
-describe('Donate page text from Pages > Donate', () => {
+describe('Donate page text staff saved', () => {
   it('shows what staff saved', async () => {
     copyResult = {
       data: { ...DEFAULT_DONATE_COPY, intro_html: '<p>Every seat <strong>matters</strong>.</p>' },
@@ -216,5 +234,96 @@ describe('Donate page text from Pages > Donate', () => {
     const { container } = render(<Donate />);
     await screen.findByText('Hi');
     expect(container.querySelector('img, script')).toBeNull();
+  });
+});
+
+describe('Editing the donate page in place', () => {
+  beforeEach(() => {
+    copyResult = { data: { ...DEFAULT_DONATE_COPY }, error: null };
+    updateResult = { data: [{ id: true }], error: null };
+    updateSent.mockReset();
+    authState = STAFF;
+  });
+  afterEach(() => {
+    authState = { isStaff: false, loading: false, mfa: NO_MFA, mfaRequired: false };
+  });
+
+  it('offers no Edit button to a patron', async () => {
+    authState = { isStaff: false, loading: false, mfa: NO_MFA, mfaRequired: false };
+    render(<Donate />);
+    await screen.findByText(/covers about 70%/);
+    expect(screen.queryByRole('button', { name: /edit page/i })).toBeNull();
+  });
+
+  it('offers no Edit button to staff who still owe their sign-in code', async () => {
+    authState = { ...STAFF, mfa: { currentLevel: 'aal1', nextLevel: 'aal2', verifiedFactors: [{ id: 'f' }] } };
+    render(<Donate />);
+    await screen.findByText(/covers about 70%/);
+    expect(screen.queryByRole('button', { name: /edit page/i })).toBeNull();
+  });
+
+  it('edits the title in place and saves every field', async () => {
+    render(<Donate />);
+    fireEvent.click(await screen.findByRole('button', { name: /edit page/i }));
+
+    const title = screen.getByRole('textbox', { name: 'Page title' });
+    // Still the page's <h1>, with the input inside it.
+    expect(title.closest('h1')).not.toBeNull();
+    fireEvent.change(title, { target: { value: 'Light the Marquee' } });
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+
+    await waitFor(() => expect(updateSent).toHaveBeenCalledTimes(1));
+    expect(updateSent.mock.calls[0][0]).toEqual({ ...DEFAULT_DONATE_COPY, heading: 'Light the Marquee' });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Light the Marquee' })).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Page title' })).toBeNull();
+  });
+
+  it('keeps the edits and says so when the database refuses the save', async () => {
+    updateResult = { data: [], error: null };
+    render(<Donate />);
+    fireEvent.click(await screen.findByRole('button', { name: /edit page/i }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Page title' }), { target: { value: 'Changed' } });
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/nothing was saved/i);
+    expect(screen.getByRole('textbox', { name: 'Page title' })).toHaveValue('Changed');
+  });
+
+  it('refuses to save an empty title', async () => {
+    render(<Donate />);
+    fireEvent.click(await screen.findByRole('button', { name: /edit page/i }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Page title' }), { target: { value: '  ' } });
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/title can.t be empty/i);
+    expect(updateSent).not.toHaveBeenCalled();
+  });
+
+  it('throws the edits away on Cancel', async () => {
+    render(<Donate />);
+    fireEvent.click(await screen.findByRole('button', { name: /edit page/i }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Page title' }), { target: { value: 'Changed' } });
+    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Keep the Marquee Lit' })).toBeTruthy();
+    expect(updateSent).not.toHaveBeenCalled();
+  });
+
+  it('shows an emptied section while editing, so it can be filled back in', async () => {
+    copyResult = { data: { ...DEFAULT_DONATE_COPY, ways_html: '' }, error: null };
+    render(<Donate />);
+    await screen.findByText(/covers about 70%/);
+    expect(screen.queryByText('Additional Ways to Support')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /edit page/i }));
+    expect(screen.getByRole('textbox', { name: 'Other ways to give heading' })).toHaveValue('Additional Ways to Support');
+  });
+
+  it('will not edit the built-in fallback when the saved text could not be read', async () => {
+    copyResult = { data: null, error: { message: 'network down' } };
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<Donate />);
+    await screen.findByText(/covers about 70%/);
+    expect(screen.queryByRole('button', { name: /edit page/i })).toBeNull();
+    expect(screen.getByText(/couldn.t be loaded, so it can.t be edited/)).toBeTruthy();
   });
 });
