@@ -20,7 +20,7 @@ import { useTurnstileGate } from '@/hooks/useTurnstileGate';
  */
 const CAPS = { name: 200, email: 320, phone: 40, message: 1000 } as const;
 
-const TIERS = [25, 50, 100, 250];
+const TIERS = [50, 100, 250, 500];
 
 export default function Donate() {
   // The SDK lifecycle used to be inlined here; it now lives in SquareCardForm,
@@ -436,16 +436,6 @@ export default function Donate() {
               Additional Ways to Support
             </h2>
             <dl className="space-y-4 font-serif text-muted-foreground leading-relaxed">
-              <div>
-                <dt className="text-foreground font-semibold">In-Kind Gifts</dt>
-                <dd>
-                  We need many items to host the multitude of events at Kenworthy each year.
-                  Purchase an item from our Amazon wish list and donate it to the theatre.{' '}
-                  <a href="http://a.co/e3VuGbF" target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2 hover:text-primary">
-                    View the wish list
-                  </a>.
-                </dd>
-              </div>
               <div>
                 <dt className="text-foreground font-semibold">Qualified Charitable Distribution (QCD)</dt>
                 <dd>

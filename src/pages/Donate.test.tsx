@@ -137,3 +137,18 @@ describe('Donate failure banner', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("We couldn't process your donation.");
   });
 });
+
+describe('Donate page content', () => {
+  it('offers $50, $100, $250 and $500, with $50 chosen', () => {
+    render(<Donate />);
+    const tiers = screen.getAllByRole('button', { name: /^\$\d+$/ });
+    expect(tiers.map(b => b.textContent)).toEqual(['$50', '$100', '$250', '$500']);
+    expect(tiers[0].getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('no longer asks for in-kind gifts from a wish list', () => {
+    render(<Donate />);
+    expect(screen.queryByText(/in-kind gifts/i)).toBeNull();
+    expect(screen.queryByText(/wish list/i)).toBeNull();
+  });
+});
