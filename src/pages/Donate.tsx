@@ -222,7 +222,7 @@ export default function Donate() {
         {copy && (
           <RichText
             html={copy.intro_html}
-            className="font-serif text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed"
+            className="font-serif text-lg text-muted-foreground max-w-4xl mx-auto leading-relaxed [&_p]:text-pretty"
           />
         )}
       </header>
