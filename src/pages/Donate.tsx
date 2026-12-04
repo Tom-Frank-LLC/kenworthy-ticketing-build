@@ -213,13 +213,10 @@ export default function Donate() {
           Keep the Marquee Lit
         </h1>
         <p className="font-serif text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-          Operational income covers about 60% of what we need to maintain the historic building,
+          Operational income covers about 70% of what we need to maintain the historic building,
           exceptional programming, and our role as a community gathering space. The rest comes from
-          passionate people like you who want to help us provide unforgettable experiences to
-          patrons each year. Your tax-deductible gift secures the future of the arts on the Palouse.
-        </p>
-        <p className="font-serif italic text-sm text-muted-foreground mt-4">
-          All gifts have value; we use every level of contribution to its best use, with equal enthusiasm.
+          passionate people like you. Your tax-deductible gift secures the future of the arts on the
+          Palouse.
         </p>
       </header>
 
@@ -464,8 +461,7 @@ export default function Donate() {
 
           <section className="border-t border-accent/20 pt-6">
             <p className="font-serif italic text-muted-foreground leading-relaxed">
-              We would love to personally meet with you to discuss yours and your family's level
-              of giving.{' '}
+              Would love to meet with you personally to discuss your desired level of giving.{' '}
               <a
                 href="mailto:support@kenworthy.org?subject=Donation%20Inquiry"
                 className="text-accent underline underline-offset-2 hover:text-primary"
