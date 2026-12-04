@@ -45,6 +45,12 @@ interface RichTextEditorProps {
   /** Roughly how tall the writing area starts out, in lines. */
   rows?: number;
   className?: string;
+  /**
+   * Typography for the writing area itself. On-page editing passes the same
+   * classes the page renders that copy with, so the words being edited look as
+   * they will once saved.
+   */
+  contentClassName?: string;
   'aria-label'?: string;
 }
 
@@ -188,6 +194,7 @@ export function RichTextEditor({
   placeholder,
   rows = 6,
   className,
+  contentClassName,
   'aria-label': ariaLabel,
 }: RichTextEditorProps) {
   // Guards the sync effect below: without it, every keystroke would round-trip
@@ -234,6 +241,7 @@ export function RichTextEditor({
         class: cn(
           'rich-text font-serif w-full px-3 py-2 focus:outline-none',
           'overflow-y-auto',
+          contentClassName,
         ),
         style: `min-height:${rows * 1.6}em`,
       },

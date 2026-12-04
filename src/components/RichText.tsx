@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { cn } from '@/lib/utils';
-import { isRichTextEmpty, toRichHtml } from '@/lib/richText';
+import { isRichTextEmpty, keepLastWordsTogether, toRichHtml } from '@/lib/richText';
 
 interface RichTextProps {
   /**
@@ -10,6 +10,12 @@ interface RichTextProps {
   html: string | null | undefined;
   /** Typography for this slot. The component sets structure, not size or colour. */
   className?: string;
+  /**
+   * Keep each paragraph's last few words on one line, so it never ends on a
+   * stranded "the Palouse.". For centred display copy; see
+   * `keepLastWordsTogether`.
+   */
+  keepLastWords?: boolean;
 }
 
 /**
@@ -40,8 +46,13 @@ interface RichTextProps {
  *
  * See `docs/briefs/FINDINGS-richtext-description-surface.md`.
  */
-export function RichText({ html, className }: RichTextProps) {
-  const clean = useMemo(() => (isRichTextEmpty(html) ? '' : toRichHtml(html)), [html]);
+export function RichText({ html, className, keepLastWords = false }: RichTextProps) {
+  const clean = useMemo(() => {
+    if (isRichTextEmpty(html)) return '';
+    const safe = toRichHtml(html);
+    // After sanitising, and it only ever turns a space into a no-break space.
+    return keepLastWords ? keepLastWordsTogether(safe) : safe;
+  }, [html, keepLastWords]);
   // The emptiness test is on the text, not the string: an editor the author
   // cleared out stores `<p></p>`, which is truthy and would otherwise render an
   // empty box with margins. Callers rely on this — the render sites dropped

@@ -33,7 +33,26 @@ export const LEGACY_PAGE_SECTIONS = ['festival', 'hiring', 'press', 'archive'] a
  * not there: `?section=backstage` was never a working link and should not start
  * being one.
  */
-export const PAGES_SUB_TABS = [...LEGACY_PAGE_SECTIONS, 'backstage', 'history', 'donate'] as const;
+export const PAGES_SUB_TABS = [...LEGACY_PAGE_SECTIONS, 'backstage', 'history'] as const;
+
+/**
+ * Pages sub-tabs that were retired because the page is now edited where it
+ * appears (on-page editing, lib/pageEdit.ts), and the page an old link to
+ * the tab should open instead.
+ *
+ * `donate` was a Pages sub-tab from 3 to 4 Dec 2026. Same promise as the rest
+ * of this file: a link to it keeps going somewhere useful, here the page
+ * itself, where the "Edit page" button now is.
+ */
+export const PAGES_EDITED_ON_SITE: Record<string, string> = {
+  donate: '/donate',
+};
+
+/** Where an old `?section=pages&page=…` link to a retired editor should go, if anywhere. */
+export function pageEditedOnSite(section: string | null, page: string | null): string | null {
+  if (section !== 'pages' || !page) return null;
+  return Object.prototype.hasOwnProperty.call(PAGES_EDITED_ON_SITE, page) ? PAGES_EDITED_ON_SITE[page] : null;
+}
 
 /**
  * The sub-tabs of Listings, which are the `?tab=` parameter.
