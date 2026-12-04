@@ -44,7 +44,7 @@ import { fetchAllRows } from '@/lib/fetchAllRows';
 import { refusalMessage, syncChangedList, syncSquareLinkSales } from '@/lib/squareLinkSync';
 import { groupParties, WillCallSheet, type WillCallParty } from '@/components/admin/WillCallSheet';
 import { checkInFromList, undoCheckInFromList } from '@/lib/listCheckIn';
-import { hasTypes, mergeTypeCounts, typeLabel, type TypeCount } from '@/lib/ticketTypeCounts';
+import { hasTypes, isTierSoldOut, typeLabel, type TypeCount } from '@/lib/ticketTypeCounts';
 
 interface AttendeeSheetProps {
   open: boolean;
@@ -77,18 +77,38 @@ interface AttendeeRow {
    * The ticket type (price tier) it was sold as. Null for a ticket with no
    * tier, such as one bought before the showing had tiers.
    */
-  showing_price_tiers: { tier_name: string; display_order: number } | null;
+  showing_price_tiers: { tier_name: string; display_order: number; max_tickets: number | null } | null;
 }
 
-/** How many of these rows are each ticket type. */
-export function countByType(rows: Pick<AttendeeRow, 'showing_price_tiers'>[]): TypeCount[] {
-  return mergeTypeCounts([
-    rows.map(r => ({
-      name: r.showing_price_tiers?.tier_name ?? null,
-      order: r.showing_price_tiers?.display_order ?? 0,
+/**
+ * How many of these rows are each ticket type, by name.
+ *
+ * `withLimits` carries each tier's ticket limit, which only means something
+ * for one showing: a list covering several showings adds their tickets
+ * together, and two showings' limits of 50 are not a limit of 100.
+ */
+export function countByType(
+  rows: Pick<AttendeeRow, 'showing_price_tiers'>[],
+  withLimits = false,
+): TypeCount[] {
+  const byName = new Map<string | null, TypeCount>();
+  for (const r of rows) {
+    const t = r.showing_price_tiers;
+    const name = t?.tier_name ?? null;
+    const prev = byName.get(name);
+    if (prev) prev.sold += 1;
+    else byName.set(name, {
+      name,
+      order: t?.display_order ?? 0,
       sold: 1,
-    })),
-  ]);
+      max: withLimits ? t?.max_tickets ?? null : null,
+    });
+  }
+  return [...byName.values()].sort((a, b) => {
+    if (a.name === null) return 1;
+    if (b.name === null) return -1;
+    return a.order - b.order || a.name.localeCompare(b.name);
+  });
 }
 
 const seatLabel = (s: AttendeeRow['seats']) => {
@@ -227,7 +247,7 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
             'seats(seat_row, seat_number, section), showings(start_time), ' +
             // Staff read every tier, inactive ones included (the tiers' SELECT
             // policy), so a type retired after the sale still has its name.
-            'showing_price_tiers(tier_name, display_order)'
+            'showing_price_tiers(tier_name, display_order, max_tickets)'
         )
         .in('showing_id', showingIds)
         // Confirmed only. A pending row is a checkout still in flight and a
@@ -316,7 +336,7 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
   const multiShowing = showingIds.length > 1;
   // The Ticket type column and counts appear once any ticket here has a type;
   // a single-price show would only repeat "No type" down the list.
-  const byType = countByType(rows);
+  const byType = countByType(rows, !multiShowing);
   const typed = hasTypes(byType);
 
   const exportCsv = () => {
@@ -388,8 +408,13 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
               <Badge variant="outline">{rows.filter(r => r.scanned_at).length} checked in</Badge>
             )}
             {typed && byType.map(c => (
-              <Badge key={c.name ?? '(none)'} variant="outline">
+              <Badge
+                key={c.name ?? '(none)'}
+                variant={isTierSoldOut(c) ? 'default' : 'outline'}
+              >
                 {typeLabel(c.name)}: {c.sold}
+                {c.max !== null && ` of ${c.max}`}
+                {isTierSoldOut(c) && ' · Sold out'}
               </Badge>
             ))}
             {rows.length > 0 && (

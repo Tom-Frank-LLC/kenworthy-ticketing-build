@@ -4171,6 +4171,7 @@ export type Database = {
           showing_id: string
           tier_name: string | null
           display_order: number | null
+          max_tickets: number | null
           sold: number
         }[]
       }

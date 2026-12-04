@@ -1533,20 +1533,35 @@ export default function Showing() {
                   />
                 ) : hasTiers ? (
                   <div className="space-y-3">
-                    {priceTiers.map(tier => (
-                      <div key={tier.id} className="flex items-center justify-between p-4 rounded-lg bg-secondary/50">
+                    {priceTiers.map(tier => {
+                      // A tier that has reached its limit. Shown as closed,
+                      // not just labelled: a row identical to the others but
+                      // for a greyed-out + read as available (Dec 2026). The
+                      // steppers stay only while this buyer still has some of
+                      // it in their order, so they can take them back out.
+                      const closed = tierSoldOut(tier.id);
+                      const inOrder = (tierQuantities[tier.id] || 0) > 0;
+                      return (
+                      <div
+                        key={tier.id}
+                        className={`flex items-center justify-between p-4 rounded-lg ${closed ? 'border border-dashed border-border bg-transparent' : 'bg-secondary/50'}`}
+                      >
                         <div>
-                          <p className="font-medium">{tier.tier_name}</p>
+                          <p className={closed ? 'font-medium text-muted-foreground line-through decoration-1' : 'font-medium'}>
+                            {tier.tier_name}
+                          </p>
                           <p className="text-sm text-muted-foreground">
                             ${tier.price.toFixed(2)}
-                            {/* Said in words, not only by a greyed-out +: a
-                                disabled button tells a screen reader nothing
-                                about why. */}
-                            {tierSoldOut(tier.id) && (
-                              <span className="ml-2 font-semibold uppercase tracking-wide text-foreground">Sold out</span>
-                            )}
                           </p>
                         </div>
+                        {closed && !inOrder ? (
+                          // Said in words, not only by a missing button: a
+                          // screen reader hears the tier and that it is gone.
+                          <span className="rounded-sm border border-border px-3 py-1.5 text-sm font-semibold uppercase tracking-wide text-foreground">
+                            Sold out
+                          </span>
+                        ) : (
+                        <>
                         {/* Named, because the icons are not. These were two
                             unlabelled buttons — a screen reader read "button,
                             button" — and on a general-admission showing they
@@ -1586,8 +1601,11 @@ export default function Showing() {
                             <Plus className="h-4 w-4" />
                           </Button>
                         </div>
+                        </>
+                        )}
                       </div>
-                    ))}
+                      );
+                    })}
                     {/* The remaining-count line is deliberately not rendered.
                         gaAvailable still caps the steppers below and still
                         drives `soldOut`, so the limit is enforced — patrons

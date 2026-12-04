@@ -112,7 +112,7 @@ describe('checking in from the ticket holders list', () => {
 });
 
 describe('ticket types on the ticket holders list', () => {
-  const holder = (id: string, name: string, tier: { tier_name: string; display_order: number } | null) => ({
+  const holder = (id: string, name: string, tier: { tier_name: string; display_order: number; max_tickets?: number | null } | null) => ({
     ...ROWS[0], id, comp_recipient_name: name, payment_method: 'online', showing_price_tiers: tier,
   });
   const GA = { tier_name: 'General Admission', display_order: 0 };
@@ -130,6 +130,15 @@ describe('ticket types on the ticket holders list', () => {
     expect(screen.getByText('General Admission: 2')).toBeTruthy();
     expect(screen.getByText('Preferred Seating: 1')).toBeTruthy();
     expect(screen.getByText('No type: 1')).toBeTruthy();
+  });
+
+  it('says when a type is sold out on a one-show list', async () => {
+    const PREMIUM = { tier_name: 'Premium', display_order: 1, max_tickets: 2 };
+    rowsOverride = [holder('a', 'Ann', PREMIUM), holder('b', 'Bo', PREMIUM), holder('c', 'Cy', GA)];
+    open();
+    await screen.findByText('Ann');
+    expect(screen.getByText('Premium: 2 of 2 · Sold out')).toBeTruthy();
+    expect(screen.getByText('General Admission: 1')).toBeTruthy();
   });
 
   it('leaves the column out for a show with one kind of ticket', async () => {
