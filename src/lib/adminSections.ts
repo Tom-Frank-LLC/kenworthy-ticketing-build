@@ -33,7 +33,7 @@ export const LEGACY_PAGE_SECTIONS = ['festival', 'hiring', 'press', 'archive'] a
  * not there: `?section=backstage` was never a working link and should not start
  * being one.
  */
-export const PAGES_SUB_TABS = [...LEGACY_PAGE_SECTIONS, 'backstage', 'history'] as const;
+export const PAGES_SUB_TABS = [...LEGACY_PAGE_SECTIONS, 'backstage', 'history', 'donate'] as const;
 
 /**
  * The sub-tabs of Listings, which are the `?tab=` parameter.

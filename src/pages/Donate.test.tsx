@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { forwardRef, useEffect, useImperativeHandle, type ReactElement } from 'react';
 import Donate from './Donate';
+import { DEFAULT_DONATE_COPY } from '@/lib/donatePage';
 
 /**
  * The newsletter signup for a gift goes from the browser, and only when the
@@ -11,6 +12,16 @@ import Donate from './Donate';
  * used to subscribe every donor, and the call never arrived), so this is the
  * one place the rule lives and the one place it is pinned.
  */
+
+// The page's prose row. Each test may swap the result before rendering.
+let copyResult: { data: unknown; error: unknown } = { data: null, error: null };
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: {
+    from: () => ({
+      select: () => ({ maybeSingle: () => Promise.resolve(copyResult) }),
+    }),
+  },
+}));
 
 const invokeFunction = vi.fn();
 vi.mock('@/lib/functions', () => ({
@@ -139,6 +150,8 @@ describe('Donate failure banner', () => {
 });
 
 describe('Donate page content', () => {
+  beforeEach(() => { copyResult = { data: { ...DEFAULT_DONATE_COPY }, error: null }; });
+
   it('offers $50, $100, $250 and $500, with $50 chosen', () => {
     render(<Donate />);
     const tiers = screen.getAllByRole('button', { name: /^\$\d+$/ });
@@ -146,14 +159,16 @@ describe('Donate page content', () => {
     expect(tiers[0].getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('no longer asks for in-kind gifts from a wish list', () => {
+  it('no longer asks for in-kind gifts from a wish list', async () => {
     render(<Donate />);
+    await screen.findByText(/Qualified Charitable Distribution/);
     expect(screen.queryByText(/in-kind gifts/i)).toBeNull();
     expect(screen.queryByText(/wish list/i)).toBeNull();
   });
 
-  it('carries the December 2026 wording', () => {
+  it('carries the December 2026 wording', async () => {
     const { container } = render(<Donate />);
+    await screen.findByText(/covers about 70%/);
     const text = (container.textContent ?? '').replace(/\s+/g, ' ');
     expect(text).toContain('covers about 70% of what we need');
     expect(text).toContain('The rest comes from passionate people like you. Your tax-deductible gift');
@@ -161,5 +176,45 @@ describe('Donate page content', () => {
     expect(text).not.toContain('All gifts have value');
     expect(text).not.toContain('unforgettable experiences');
     expect(text).not.toContain("your family's level");
+    expect(screen.getByRole('link', { name: 'Send us an email' }).getAttribute('href'))
+      .toBe('mailto:support@kenworthy.org?subject=Donation%20Inquiry');
+  });
+});
+
+describe('Donate page text from Pages > Donate', () => {
+  it('shows what staff saved', async () => {
+    copyResult = {
+      data: { ...DEFAULT_DONATE_COPY, intro_html: '<p>Every seat <strong>matters</strong>.</p>' },
+      error: null,
+    };
+    render(<Donate />);
+    expect(await screen.findByText('matters')).toBeTruthy();
+    expect(screen.queryByText(/covers about 70%/)).toBeNull();
+  });
+
+  it('hides a section staff emptied, heading and all', async () => {
+    copyResult = { data: { ...DEFAULT_DONATE_COPY, ways_html: '<p></p>' }, error: null };
+    render(<Donate />);
+    await screen.findByText(/covers about 70%/);
+    expect(screen.queryByText('Additional Ways to Support')).toBeNull();
+    expect(screen.getByText('Or Mail Your Support')).toBeTruthy();
+  });
+
+  it('falls back to the built-in wording when the text cannot be read', async () => {
+    copyResult = { data: null, error: { message: 'network down' } };
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<Donate />);
+    expect(await screen.findByText(/covers about 70%/)).toBeTruthy();
+    expect(screen.getByText('Additional Ways to Support')).toBeTruthy();
+  });
+
+  it('never renders markup the sanitiser does not allow', async () => {
+    copyResult = {
+      data: { ...DEFAULT_DONATE_COPY, intro_html: '<p>Hi<img src=x onerror="alert(1)"><script>alert(2)</script></p>' },
+      error: null,
+    };
+    const { container } = render(<Donate />);
+    await screen.findByText('Hi');
+    expect(container.querySelector('img, script')).toBeNull();
   });
 });

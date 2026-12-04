@@ -44,6 +44,7 @@ describe('resolveAdminSection', () => {
     expect(resolveAdminSection('pages', 'backstage').pagesTab).toBe('backstage');
     expect(resolveAdminSection('pages', 'history').pagesTab).toBe('history');
     expect(resolveAdminSection('pages', 'archive').pagesTab).toBe('archive');
+    expect(resolveAdminSection('pages', 'donate').pagesTab).toBe('donate');
   });
 
   it('sends the old superadmin ?section=archive link to the film archive', () => {

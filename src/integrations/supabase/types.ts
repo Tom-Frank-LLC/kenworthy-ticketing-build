@@ -565,6 +565,33 @@ export type Database = {
           },
         ]
       }
+      donate_page_content: {
+        Row: {
+          closing_html: string | null
+          intro_html: string | null
+          id: boolean
+          mail_html: string | null
+          ways_html: string | null
+          updated_at: string
+        }
+        Insert: {
+          closing_html?: string | null
+          intro_html?: string | null
+          id?: boolean
+          mail_html?: string | null
+          ways_html?: string | null
+          updated_at?: string
+        }
+        Update: {
+          closing_html?: string | null
+          intro_html?: string | null
+          id?: boolean
+          mail_html?: string | null
+          ways_html?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       donations: {
         Row: {
           amount_cents: number
