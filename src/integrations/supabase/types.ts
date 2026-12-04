@@ -4165,6 +4165,15 @@ export type Database = {
           scanned: number
         }[]
       }
+      showing_ticket_type_counts: {
+        Args: never
+        Returns: {
+          showing_id: string
+          tier_name: string | null
+          display_order: number | null
+          sold: number
+        }[]
+      }
       ticket_hold_window: { Args: never; Returns: string }
     }
     Enums: {

@@ -18,7 +18,8 @@ import { Globe, Film, Plus, Calendar, Ticket, Edit, Trash2, Music, PartyPopper, 
 import { ProductionDetailDrawer } from '@/components/ProductionDetailDrawer';
 import { AttendeeSheet } from '@/components/admin/AttendeeSheet';
 import { CollapsibleSection } from '@/components/admin/CollapsibleSection';
-import { ProductionShowings, TicketCountBadge } from '@/components/admin/ProductionShowings';
+import { ProductionShowings, TicketCountBadge, TicketTypeCounts } from '@/components/admin/ProductionShowings';
+import { groupTypeCounts, mergeTypeCounts, type TypeCount } from '@/lib/ticketTypeCounts';
 import { liveEventTypeLabel, ticketingLabel } from '@/lib/liveEventTypes';
 import { SquareLinkPanel } from '@/components/admin/SquareLinkPanel';
 import {
@@ -144,6 +145,8 @@ export default function AdminDashboard() {
   const [showings, setShowings] = useState<any[]>([]);
   const [venues, setVenues] = useState<any[]>([]);
   const [ticketCounts, setTicketCounts] = useState<Map<string, TicketCounts>>(new Map());
+  // Sold by ticket type, per showing (showing_ticket_type_counts()).
+  const [typeCounts, setTypeCounts] = useState<Map<string, TypeCount[]>>(new Map());
   const [ticketCount, setTicketCount] = useState(0);
   const [scheduleQuery, setScheduleQuery] = useState(() => searchParams.get('q') || '');
   /*
@@ -240,7 +243,7 @@ export default function AdminDashboard() {
   }, [isAdmin, authLoading, navigate]);
 
   async function loadData() {
-    const [moviesRes, eventsRes, concertsRes, showingsRes, venuesRes, countsRes] = await Promise.all([
+    const [moviesRes, eventsRes, concertsRes, showingsRes, venuesRes, countsRes, typeCountsRes] = await Promise.all([
       // Live listings only. ~8,500 archive-only films (is_archival) and their
       // ~10,000 archival showings would otherwise come down on every load, ten
       // pages at a time; they are browsed from Pages › Film Archive instead.
@@ -275,6 +278,13 @@ export default function AdminDashboard() {
       fetchAllPages<{ showing_id: string | null; sold: number; scanned: number }>((from, to) =>
         supabase.rpc('showing_ticket_counts').order('showing_id').range(from, to)
       ),
+      // The same sold count split by ticket type, so a tiered show reads
+      // "General Admission 170 · Preferred Seating 46" on its row. Paged for
+      // the same reason. A failure is logged and costs only the split.
+      fetchAllPages<{ showing_id: string | null; tier_name: string | null; display_order: number | null; sold: number }>(
+        (from, to) =>
+          supabase.rpc('showing_ticket_type_counts').order('showing_id').order('tier_name').range(from, to)
+      ),
     ]);
     setMovies(moviesRes);
     setEvents(eventsRes);
@@ -289,6 +299,7 @@ export default function AdminDashboard() {
     }
     setTicketCounts(counts);
     setTicketCount(total);
+    setTypeCounts(groupTypeCounts(typeCountsRes));
   }
 
 
@@ -297,6 +308,8 @@ export default function AdminDashboard() {
   const countsForShowing = (showingId: string) => ticketCounts.get(showingId) ?? NO_TICKETS;
 
   const getTicketsSoldForShowing = (showingId: string) => countsForShowing(showingId).sold;
+
+  const getTypeCountsForShowing = (showingId: string) => typeCounts.get(showingId) ?? [];
 
   /** Checked-in count for one showing — sold tickets that have been scanned. */
   const getScannedForShowing = (showingId: string) => countsForShowing(showingId).scanned;
@@ -1217,6 +1230,7 @@ export default function AdminDashboard() {
                         productionTitle={movie.title}
                         getSold={getTicketsSoldForShowing}
                         getScanned={getScannedForShowing}
+                        getTypeCounts={getTypeCountsForShowing}
                         onOpenAttendees={openAttendees}
                         onToggleSoldOut={toggleSoldOut}
                         onToggleCancelled={toggleCancelled}
@@ -1307,6 +1321,11 @@ export default function AdminDashboard() {
                                 {item.is_active ? 'Active' : 'Inactive'}
                               </Badge>
                             </div>
+                            {/* Every show added together, by type name. */}
+                            <TicketTypeCounts
+                              counts={mergeTypeCounts(itemShowings.map(s => getTypeCountsForShowing(s.id)))}
+                              className="mt-1"
+                            />
                           </div>
                         </div>
                         <div className="flex items-center gap-1">
@@ -1365,6 +1384,7 @@ export default function AdminDashboard() {
                         heading="Shows"
                         getSold={getTicketsSoldForShowing}
                         getScanned={getScannedForShowing}
+                        getTypeCounts={getTypeCountsForShowing}
                         onOpenAttendees={openAttendees}
                         onToggleSoldOut={toggleSoldOut}
                         onToggleCancelled={toggleCancelled}

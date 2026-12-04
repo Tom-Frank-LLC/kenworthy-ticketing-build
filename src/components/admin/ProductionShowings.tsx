@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Ban, Calendar, Edit, Lock, LockOpen, Trash2, Undo2, Users } from 'lucide-react';
 import { formatShowtime } from '@/lib/datetime';
+import { hasTypes, typeLabel, type TypeCount } from '@/lib/ticketTypeCounts';
 
 /**
  * `sold / capacity`, plus how many of those have been checked in, clickable to
@@ -57,6 +58,26 @@ export function TicketCountBadge({
 }
 
 /**
+ * Sold tickets split by type ("General Admission 170 · Preferred Seating 46"),
+ * beside the sold / capacity count. Nothing for a showing with no ticket types,
+ * where the split would only repeat the total. See lib/ticketTypeCounts.ts.
+ */
+export function TicketTypeCounts({ counts, className }: { counts: TypeCount[]; className?: string }) {
+  if (!hasTypes(counts)) return null;
+  return (
+    <p className={`text-xs text-muted-foreground ${className ?? ''}`}>
+      <span className="sr-only">Tickets sold by type: </span>
+      {counts.map((c, i) => (
+        <span key={c.name ?? '(none)'} className="whitespace-nowrap">
+          {i > 0 && <span aria-hidden> · </span>}
+          {typeLabel(c.name)} <span className="font-medium text-foreground">{c.sold}</span>
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/**
  * The showings hanging off one production, rendered under its card.
  *
  * Extracted from the Movies listing rather than copied into Live Events. The
@@ -73,6 +94,7 @@ export function ProductionShowings({
   heading = 'Showings',
   getSold,
   getScanned,
+  getTypeCounts,
   onOpenAttendees,
   onToggleSoldOut,
   onToggleCancelled,
@@ -84,6 +106,8 @@ export function ProductionShowings({
   heading?: string;
   getSold: (showingId: string) => number;
   getScanned: (showingId: string) => number;
+  /** Sold tickets by type for one showing; see TicketTypeCounts. */
+  getTypeCounts?: (showingId: string) => TypeCount[];
   onOpenAttendees: (title: string, showingIds: string[], capacity: number) => void;
   onToggleSoldOut: (showing: any) => void;
   /** Cancel, or restore a cancelled showing. `sold` is for the confirm. */
@@ -115,6 +139,7 @@ export function ProductionShowings({
             {showing.cancelled_at && (
               <Badge variant="outline" className="text-xs">Cancelled</Badge>
             )}
+            {getTypeCounts && <TicketTypeCounts counts={getTypeCounts(showing.id)} className="basis-full sm:basis-auto" />}
           </div>
           <div className="flex items-center gap-1">
             <TicketCountBadge
