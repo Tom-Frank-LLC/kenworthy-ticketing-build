@@ -1,5 +1,15 @@
 import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
-import { desiredTickets, orderIsPaid, refundedCents, splitCents, ticketsToRemove } from './square_link.ts';
+import {
+  desiredTickets,
+  methodForSource,
+  orderIsPaid,
+  orderRecipient,
+  refundedCents,
+  returnLines,
+  rowsToReturn,
+  splitCents,
+  ticketsToRemove,
+} from './square_link.ts';
 
 /**
  * Shapes are the ones production Square returned for MBC's Nutcracker payment
@@ -26,6 +36,7 @@ const line = (over: Record<string, unknown> = {}) => ({
 const order = (over: Record<string, unknown> = {}) => ({
   id: 'ORDER_A',
   state: 'OPEN',
+  source: { name: 'Payment Links' },
   created_at: '2026-11-30T17:26:27.510Z',
   total_money: { amount: 4240 },
   net_amount_due_money: { amount: 0 },
@@ -126,4 +137,102 @@ Deno.test('rows already refunded, or still wanted, are left alone', () => {
     { square_import_ref: 'sq:ORDER_A:L1:2', status: 'refunded' },
   ];
   assertEquals(ticketsToRemove(rows, desiredTickets([order()], MAP), [order()], MAP), []);
+});
+
+// --- Every Square source (BRIEF-square-sales-import) ------------------------
+
+Deno.test('each Square source is labelled for what it is, and our own orders are never imported', () => {
+  assertEquals(methodForSource('Payment Links'), 'square_link');
+  assertEquals(methodForSource('Square Online'), 'square_online');
+  // Most register orders carry no source at all; the rest "Point of Sale".
+  assertEquals(methodForSource(undefined), 'square_pos');
+  assertEquals(methodForSource(''), 'square_pos');
+  assertEquals(methodForSource('Point of Sale'), 'square_pos');
+  assertEquals(methodForSource('Kenworthy Website'), null);
+  assertEquals(desiredTickets([order({ source: { name: 'Kenworthy Website' } })], MAP), []);
+});
+
+// The Nutcracker 20 Dec register sale of 29 Oct 2026, as Square returned it:
+// COMPLETED, no source, a captured card, 3 Preferred on a tiered variation.
+const TIERED = new Map([['VAR_PREF_1PM', { showingId: 'showing-1pm', tierName: 'Preferred Seating' }]]);
+const registerSale = order({
+  id: 'REG_1',
+  state: 'COMPLETED',
+  source: undefined,
+  total_money: { amount: 17490 },
+  fulfillments: [],
+  tenders: [{ id: 'PAY_R', payment_id: 'PAY_R', type: 'CARD', card_details: { status: 'CAPTURED' } }],
+  line_items: [line({ uid: 'g0', catalog_object_id: 'VAR_PREF_1PM', quantity: '3', total_tax_money: { amount: 990 }, total_money: { amount: 17490 } })],
+});
+
+Deno.test('a register sale becomes square_pos tickets on its price tier', () => {
+  const got = desiredTickets([registerSale], TIERED);
+  assertEquals(got.length, 3);
+  assertEquals(got.every((t) => t.method === 'square_pos' && t.tierName === 'Preferred Seating' && t.showingId === 'showing-1pm'), true);
+  assertEquals(got.map((t) => t.priceCents + t.taxCents), [5830, 5830, 5830]);
+  assertEquals(got[0].buyerName, null);
+});
+
+Deno.test('an unfinished or cancelled Square Online checkout admits nobody', () => {
+  // DRAFT: a Square Online cart nobody paid for (2 Preferred on 20 Sep).
+  assertEquals(orderIsPaid(order({ state: 'DRAFT', tenders: [], net_amount_due_money: { amount: 11660 } })), false);
+  // CANCELED can still carry the tender it was cancelled from.
+  assertEquals(orderIsPaid(order({ state: 'CANCELED' })), false);
+  assertEquals(orderIsPaid(order({ state: 'COMPLETED' })), true);
+});
+
+Deno.test('a cancelled order takes its imported people off', () => {
+  const cancelled = order({ state: 'CANCELED' });
+  const rows = [1, 2, 3, 4].map((n) => ({ square_import_ref: `sq:ORDER_A:L1:${n}`, status: 'confirmed' }));
+  assertEquals(ticketsToRemove(rows, desiredTickets([cancelled], MAP), [cancelled], MAP).length, 4);
+});
+
+Deno.test('Square Online names its buyer on the fulfillment', () => {
+  const online = order({
+    source: { name: 'Square Online' },
+    fulfillments: [{ type: 'DIGITAL', state: 'PROPOSED', digital_details: { recipient: { display_name: 'Ada Lovelace', email_address: 'ada@example.org' } } }],
+  });
+  assertEquals(orderRecipient(online), { name: 'Ada Lovelace', email: 'ada@example.org' });
+  const got = desiredTickets([online], MAP);
+  assertEquals(got[0].method, 'square_online');
+  assertEquals([got[0].buyerName, got[0].buyerEmail], ['Ada Lovelace', 'ada@example.org']);
+  assertEquals(orderRecipient(order()), { name: null, email: null });
+});
+
+// A return order as production Square returned one on 20 Nov 2026: no line
+// items, no tenders, a return naming the original order and line, a refund.
+const returnOrder = (over: Record<string, unknown> = {}) => ({
+  id: 'RET_1',
+  state: 'COMPLETED',
+  line_items: [],
+  tenders: [],
+  returns: [{ source_order_id: 'REG_1', return_line_items: [{ uid: 'r0', catalog_object_id: 'VAR_PREF_1PM', quantity: '1', source_line_item_uid: 'g0' }] }],
+  refunds: [{ id: 'REFUND_1', status: 'APPROVED', amount_money: { amount: 5830 } }],
+  ...over,
+});
+
+Deno.test('a return order names the sold line it takes back', () => {
+  assertEquals(returnLines([returnOrder()], TIERED), [{
+    returnOrderId: 'RET_1', returnLineUid: 'r0', sourceOrderId: 'REG_1', sourceLineUid: 'g0', quantity: 1, refundId: 'REFUND_1',
+  }]);
+  // It admits nobody itself.
+  assertEquals(desiredTickets([returnOrder()], TIERED), []);
+  // Not ours, or no refund behind it: nothing.
+  assertEquals(returnLines([returnOrder()], MAP), []);
+  assertEquals(returnLines([returnOrder({ refunds: [{ id: 'X', status: 'REJECTED' }] })], TIERED), []);
+});
+
+Deno.test('a return takes the last people of the line off, once', () => {
+  const rows = [1, 2, 3].map((n) => ({ square_import_ref: `sq:REG_1:g0:${n}`, status: 'confirmed' }));
+  assertEquals(rowsToReturn(rows, 1).map((r) => r.square_import_ref), ['sq:REG_1:g0:3']);
+  // Already done: nobody else.
+  const after = rows.map((r) => (r.square_import_ref.endsWith(':3') ? { ...r, status: 'refunded' } : r));
+  assertEquals(rowsToReturn(after, 1), []);
+  // A second return of one more.
+  assertEquals(rowsToReturn(after, 2).map((r) => r.square_import_ref), ['sq:REG_1:g0:2']);
+  // More returned than sold: everyone, no more.
+  assertEquals(rowsToReturn(rows, 5).length, 3);
+  // ref numbers compare as numbers, not strings (10 after 9).
+  const many = Array.from({ length: 10 }, (_, i) => ({ square_import_ref: `sq:REG_1:g0:${i + 1}`, status: 'confirmed' }));
+  assertEquals(rowsToReturn(many, 1)[0].square_import_ref, 'sq:REG_1:g0:10');
 });

@@ -136,6 +136,11 @@ const PURCHASE_TYPES: Record<string, string> = {
   // square-link-sync (BRIEF-rental-will-call). No QR: the door finds them by
   // name and checks them in from this list.
   square_link: 'Payment link',
+  // Sold in Square itself and imported the same way (BRIEF-square-sales-import):
+  // Square Online, and the Square register at the box office, where a walk-up
+  // usually leaves no name.
+  square_online: 'Square Online',
+  square_pos: 'Square register',
 };
 
 const purchaseType = (method: string | null) =>
@@ -217,7 +222,7 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
     let cancelled = false;
     syncSquareLinkSales(showingIds).then((r) => {
       if (cancelled) return;
-      if (r === null) toast.warning('Could not check Square for payment-link sales; this list may be missing some');
+      if (r === null) toast.warning('Could not check Square for sales made there; this list may be missing some');
       const refused = refusalMessage(r);
       if (refused) toast.warning(refused);
       if (syncChangedList(r)) setVersion((v) => v + 1);

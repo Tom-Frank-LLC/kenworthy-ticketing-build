@@ -51,6 +51,11 @@ export function useUndeliveredOrders() {
         // an admin has just decided no further send is coming. See the
         // migration for why this hides rather than rewrites.
         .is('confirmation_dismissed_at', null)
+        // A sale made in Square (register, Square Online, payment link) gets
+        // Square's receipt, never ours, so it is not waiting on a delivery.
+        // Without this every imported order read as undelivered: 42 payment-
+        // link orders did on 4 Dec 2026, before register sales were imported.
+        .is('square_import_ref', null)
         .or('confirmation_error.not.is.null,confirmation_sent_at.is.null')
         .order('purchased_at', { ascending: false })
         .range(from, to),
