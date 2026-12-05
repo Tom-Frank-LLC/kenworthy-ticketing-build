@@ -5,7 +5,7 @@
 > change a brief's frontmatter and re-run the script. Schema:
 > [`briefs/.frontmatter-schema.md`](briefs/.frontmatter-schema.md).
 
-**164 briefs** — 146 shipped, 6 built, 10 open, 0 needs triage, 2 closed.
+**165 briefs** — 147 shipped, 5 built, 11 open, 0 needs triage, 2 closed.
 
 ## Built, not deployed
 
@@ -13,7 +13,6 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 
 - `P0` **End-to-end security audit, second pass — every finding located, ranked and routed to a follow-up**<br>`security` — `#356` — [brief](briefs/BRIEF-security-audit-2026-10-06.md) · [notes](briefs/../AUDIT-security-2026-10-06.md)
 - `P1` **LGL constituent lookup fails — it sends a query parameter LGL does not accept**<br>`bug` — [brief](briefs/BRIEF-lgl-constituent-search-bad-parameter.md)
-- `P1` **Tickets sold in Square (register, Square Online, payment links) count toward sold, tier limits and capacity**<br>`data` — [brief](briefs/BRIEF-square-sales-import.md)
 - `P2` **The current site ships as an iOS app (Capacitor), with online checkout working inside it**<br>`feature` — [brief](briefs/BRIEF-capacitor-ios-app.md) · [notes](briefs/../FINDINGS-ios-webview-origin.md)
 - `P2` **The box office can see today's presales, and the checkout panel stops being painted over**<br>`feature` — [brief](briefs/BRIEF-pos-todays-presales.md) · [notes](briefs/FINDINGS-pos-revenue-sources.md)
 - `P2` **Rebuild /rentals — marquee-led hero, a real marquee booking form, hourly day-view availability, and the official rate grid**<br>`feature` — [brief](briefs/BRIEF-rentals-page-overhaul.md)
@@ -22,6 +21,7 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 
 - `P1` **Everyone who signs in needs an authenticator code, enforced on the server, not only asked for in the browser**<br>`security` — [brief](briefs/BRIEF-admin-mfa.md) · [notes](briefs/../AUDIT-security-2026-10-06.md)
 - `P1` **The box-office iPad takes cards through its Square Stand, from the Staff POS in the iOS app**<br>`feature` — [brief](briefs/BRIEF-ios-stand-reader.md)
+- `P1` **The platform keeps its own copy of every Square sale since 2022, and pass sales, door admissions, concessions and history read from it**<br>`data` — [brief](briefs/BRIEF-square-sales-mirror.md) · [notes](briefs/FINDINGS-square-sales-mirror.md)
 - `P2` **Comp tickets are issued but never delivered to the person receiving them**<br>`bug` — [brief](briefs/BRIEF-comp-ticket-delivery.md)
 - `P2` **The Mailchimp campaign has never been able to send, because it queries a column that does not exist**<br>`bug` — [brief](briefs/BRIEF-mailchimp-campaign-dead-column.md)
 - `P2` **Settle the privacy model for media buckets, and fix the one place it already broke**<br>`security` — [brief](briefs/BRIEF-media-bucket-privacy-model.md)
@@ -33,6 +33,7 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 
 ## Shipped
 
+- **Tickets sold in Square (register, Square Online, payment links) count toward sold, tier limits and capacity**<br>`data` — `#453` — [brief](briefs/BRIEF-square-sales-import.md)
 - **A one-off event host signs in by emailed link and sees their own production's sales, read-only**<br>`feature` — `#414` — [brief](briefs/BRIEF-host-magic-link-view.md)
 - **Archive films show public-domain posters from Wikimedia Commons, and a dead poster no longer renders broken**<br>`ux` — `#423` — [brief](briefs/BRIEF-archive-posters-commons.md) · [notes](briefs/FINDINGS-archive-posters-commons.md)
 - **Rental tickets sold by Square payment link reach the door, and a signed rental creates its own unlisted listing**<br>`feature` — `#433`, `#434`, `#435`, `#436`, `#439` — [brief](briefs/BRIEF-rental-will-call.md)
