@@ -41,8 +41,14 @@ everything Square holds, and each gap becomes a reading of that copy.
    Square's first order (28 Mar 2022). Admin-only to read.
    Acceptance: `scripts/square-mirror-reconcile.mjs` matches Square's
    Reporting API to the cent for every month.
-2. **Pass sales** from the copy into `film_pass_orders` (or a view the pass
-   screens read), labelled by where sold.
+2. **Pass sales** (built 5 Dec 2026). Read from the copy, not copied into
+   `film_pass_orders`: the platform's pass tables had no activated pass and no
+   admission, and a register sale is a card over the counter, not a platform
+   pass with a balance (FINDINGS §4). `square_pass_catalog` names the pass
+   items (a category and six items), `square_pass_sale_lines` and
+   `square_pass_sales(from, to)` read them, and Admin → Film Passes → Pass
+   sales shows sold by channel (register, Square Online, website, payment
+   link), refunded and net sales for any year back to 2022.
 3. **Door admissions.** Each `… Redeemed` line becomes an admission on the
    showing playing when it was rung: within 2 h before to 1 h after a start,
    which places 93% (single screen, never two candidates). The rest go on a
