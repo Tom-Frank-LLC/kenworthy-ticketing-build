@@ -21,7 +21,7 @@ WITH
 -- only "may name any column".
 table_allow(t) AS (VALUES
   ('app_config'), ('backstage_page_content'), ('concession_combo_items'),
-  ('concession_items'), ('dvd_settings'), ('dvds'), ('events'),
+  ('concession_items'), ('donate_page_content'), ('dvd_settings'), ('dvds'), ('events'),
   ('festival_years'), ('festivals'), ('film_pass_types'),
   ('historical_screenings'), ('job_postings'), ('kenworthy_history'),
   ('live_performances'), ('press_articles'), ('press_page_content'),
