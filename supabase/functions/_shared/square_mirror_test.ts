@@ -1,5 +1,5 @@
 import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
-import { mapCatalogObjects, mapOrder, paidAt } from './square_mirror.ts';
+import { mapCatalogObjects, mapOrder, paidAt, paymentsToLookUp } from './square_mirror.ts';
 
 // Shapes are trimmed from production orders read on 2026-12-04 (Oct 2026 and
 // Dec 2024), keeping the fields the mapping reads.
@@ -77,7 +77,7 @@ Deno.test('a register sale: order, every line (a $0 redemption and a custom amou
   assertEquals(order.team_member_id, 'TM1');
   assertEquals(order.total_cents, 4740);
   assertEquals(order.returned_cents, 2120);
-  assertEquals(order.paid_at, '2026-10-03T16:40:00.500Z');
+  assertEquals(order.paid_at, '2026-10-03T16:40:00.500Z'); // its one payment
   assertEquals(lines.map((l) => [l.uid, l.kind, l.quantity, l.gross_sales_cents, l.total_cents]), [
     ['L1', 'sale', 2, 4000, 4240],
     ['L2', 'sale', 1, 0, 0],
@@ -95,7 +95,8 @@ Deno.test('a register sale: order, every line (a $0 redemption and a custom amou
 
 Deno.test('a return order: its lines are kind return, pointing at the sold line; the original is untouched', () => {
   const { order, lines } = mapOrder(returnOrder);
-  assertEquals(order.paid_at, null);
+  // A completed return order with no tender of its own is dated when it closed.
+  assertEquals(order.paid_at, '2026-10-04T18:00:00.000Z');
   assertEquals(lines, [{
     order_id: 'ORD_RETURN', uid: 'RL1', kind: 'return', catalog_object_id: 'VAR_MET', item_type: 'ITEM',
     name: 'Met Live in HD: COSÌ FAN TUTTE', variation_name: 'Adult ~ Saturday, October 3 at 10 AM', quantity: 1,
@@ -104,24 +105,57 @@ Deno.test('a return order: its lines are kind return, pointing at the sold line;
   }]);
 });
 
-Deno.test('paidAt: Square counts an OPEN or COMPLETED order from its first payment that went through', () => {
-  const t = (type: string, status: string | null, created_at: string) => ({ type, status, created_at });
-  // An invoice: created weeks earlier, counted when paid.
-  assertEquals(paidAt('COMPLETED', [t('CARD', 'CAPTURED', '2026-10-20T00:00:00Z')]), '2026-10-20T00:00:00Z');
-  // A paid order Square left OPEN.
-  assertEquals(paidAt('OPEN', [t('CARD', 'CAPTURED', '2026-10-21T00:00:00Z')]), '2026-10-21T00:00:00Z');
-  // Cash App Pay and Afterpay carry no status: they count (Dec 2024 was $160 short without this).
-  assertEquals(paidAt('OPEN', [t('WALLET', null, '2024-12-21T22:29:34Z')]), '2024-12-21T22:29:34Z');
-  assertEquals(paidAt('OPEN', [t('BUY_NOW_PAY_LATER', null, '2024-12-07T22:05:10Z')]), '2024-12-07T22:05:10Z');
-  // A declined card, a voided one, a drawer opening: not money.
-  assertEquals(paidAt('OPEN', [t('CARD', 'FAILED', '2024-12-26T18:34:14Z')]), null);
-  assertEquals(paidAt('COMPLETED', [t('CARD', 'VOIDED', '2024-12-26T18:34:14Z')]), null);
-  assertEquals(paidAt('COMPLETED', [t('NO_SALE', null, '2024-12-26T18:34:14Z')]), null);
-  // The first good payment, after a decline.
-  assertEquals(paidAt('COMPLETED', [t('CARD', 'FAILED', '2026-10-01T00:00:00Z'), t('CASH', null, '2026-10-01T00:05:00Z')]), '2026-10-01T00:05:00Z');
-  // Cancelled and draft orders are never sales, whatever their tenders say.
-  assertEquals(paidAt('CANCELED', [t('CARD', 'CAPTURED', '2026-10-01T00:00:00Z')]), null);
-  assertEquals(paidAt('DRAFT', []), null);
+Deno.test('paidAt: COMPLETED is always a sale, dated by its last payment', () => {
+  const o = (over = {}) => ({ state: 'COMPLETED', total_cents: 317980, created_at: '2026-04-16T23:33:18Z', closed_at: '2026-08-17T23:02:56Z', ...over });
+  const t = (id: string, type: string, status: string | null, amount_cents: number, created_at: string) => ({ id, type, status, amount_cents, created_at });
+  // A rental invoice: deposit in April, balance in August. Square counts it in August.
+  assertEquals(paidAt(o(), [t('a', 'OTHER', null, 305750, '2026-04-28T00:41:52Z'), t('b', 'CASH', null, 12230, '2026-08-17T23:02:56Z')]), '2026-08-17T23:02:56Z');
+  // An offline card payment declined after the order completed: Square still counts it.
+  assertEquals(paidAt(o({ total_cents: 3000 }), [t('a', 'CARD', 'FAILED', 3000, '2024-09-26T01:22:35Z')]), '2024-09-26T01:22:35Z');
+  // No payments at all: when it closed.
+  assertEquals(paidAt(o(), []), '2026-08-17T23:02:56Z');
+  // A drawer opening is not a payment.
+  assertEquals(paidAt(o(), [t('a', 'CASH', null, 100, '2026-04-01T00:00:00Z'), t('b', 'NO_SALE', null, 0, '2026-04-02T00:00:00Z')]), '2026-04-01T00:00:00Z');
+});
+
+Deno.test('paidAt: OPEN is a sale once good payments cover the total', () => {
+  const o = (over = {}) => ({ state: 'OPEN', total_cents: 1600, created_at: '2024-12-21T22:29:00Z', closed_at: null, ...over });
+  const t = (id: string, type: string, status: string | null, amount_cents: number, created_at: string) => ({ id, type, status, amount_cents, created_at });
+  assertEquals(paidAt(o(), [t('a', 'CARD', 'CAPTURED', 1600, '2024-12-21T22:29:34Z')]), '2024-12-21T22:29:34Z');
+  // Cash App Pay whose payment completed (status read from the payment).
+  assertEquals(paidAt(o(), [t('a', 'WALLET', 'COMPLETED', 1600, '2024-12-21T22:29:34Z')]), '2024-12-21T22:29:34Z');
+  // Afterpay whose payment failed: Sep 2024 was $160 high counting two of these.
+  assertEquals(paidAt(o(), [t('a', 'BUY_NOW_PAY_LATER', 'FAILED', 1600, '2024-09-03T19:55:36Z')]), null);
+  assertEquals(paidAt(o(), [t('a', 'CARD', 'FAILED', 1600, '2024-12-26T18:34:14Z')]), null);
+  assertEquals(paidAt(o(), [t('a', 'CARD', 'VOIDED', 1600, '2024-12-26T18:34:14Z')]), null);
+  // Part-paid is not yet a sale; dated by the payment that completed it.
+  assertEquals(paidAt(o(), [t('a', 'CARD', 'CAPTURED', 1000, '2024-12-01T00:00:00Z')]), null);
+  assertEquals(paidAt(o(), [t('b', 'CASH', null, 600, '2024-12-02T00:00:00Z'), t('a', 'CARD', 'CAPTURED', 1000, '2024-12-01T00:00:00Z')]), '2024-12-02T00:00:00Z');
+  // A 100%-discounted Square Online order: nothing to pay, still a sale.
+  assertEquals(paidAt(o({ total_cents: 0 }), []), '2024-12-21T22:29:00Z');
+  // An unpaid order with something owing is not.
+  assertEquals(paidAt(o(), []), null);
+});
+
+Deno.test('paidAt: drafts and cancelled orders are never sales', () => {
+  const t = { id: 'a', type: 'CARD', status: 'CAPTURED', amount_cents: 100, created_at: '2026-10-01T00:00:00Z' };
+  assertEquals(paidAt({ state: 'CANCELED', total_cents: 100, created_at: '2026-10-01T00:00:00Z', closed_at: null }, [t]), null);
+  assertEquals(paidAt({ state: 'DRAFT', total_cents: 0, created_at: '2026-10-01T00:00:00Z', closed_at: null }, []), null);
+});
+
+Deno.test('statusless payments: looked up only on OPEN orders, and used by the mapping', () => {
+  const open = {
+    id: 'O', state: 'OPEN', created_at: '2024-09-03T19:55:00Z', updated_at: '2024-09-03T19:55:40Z', total_money: usd(8000),
+    tenders: [
+      { id: 'T1', payment_id: 'P_BNPL', type: 'BUY_NOW_PAY_LATER', amount_money: usd(8000), created_at: '2024-09-03T19:55:36Z' },
+      { id: 'T2', payment_id: 'P_CARD', type: 'CARD', amount_money: usd(0), created_at: '2024-09-03T19:55:30Z', card_details: { status: 'FAILED' } },
+    ],
+  };
+  assertEquals(paymentsToLookUp(open), ['P_BNPL']);
+  assertEquals(paymentsToLookUp({ ...open, state: 'COMPLETED' }), []);
+  assertEquals(mapOrder(open, new Map([['P_BNPL', 'FAILED']])).order.paid_at, null);
+  assertEquals(mapOrder(open, new Map([['P_BNPL', 'COMPLETED']])).order.paid_at, '2024-09-03T19:55:36Z');
+  assertEquals(mapOrder(open, new Map([['P_BNPL', 'COMPLETED']])).tenders[0].status, 'COMPLETED');
 });
 
 Deno.test('a Square Online order names its pickup recipient', () => {

@@ -113,7 +113,26 @@ export function recipientName(order: any): string | null {
   return null;
 }
 
-export function mapOrder(order: any): { order: MirrorOrder; lines: MirrorLine[]; tenders: MirrorTender[] } {
+/**
+ * Tender types whose status the order does not carry (Cash App Pay, Afterpay,
+ * ACH). Their real status is the payment's, from GET /payments/{id}; the
+ * function looks those up for OPEN orders and passes them in.
+ */
+export const STATUSLESS_TENDER_TYPES = new Set(['WALLET', 'BUY_NOW_PAY_LATER', 'BANK_ACCOUNT']);
+
+/** Tenders whose payment the function should look up: statusless, on an OPEN order. */
+export function paymentsToLookUp(order: any): string[] {
+  if (order?.state !== 'OPEN') return [];
+  return (order.tenders ?? [])
+    .filter((t: any) => STATUSLESS_TENDER_TYPES.has(t?.type) && !t?.card_details?.status && t?.payment_id)
+    .map((t: any) => t.payment_id);
+}
+
+export function mapOrder(
+  order: any,
+  /** Payment id -> the payment's status, for tenders the order gives no status. */
+  paymentStatus: Map<string, string> = new Map(),
+): { order: MirrorOrder; lines: MirrorLine[]; tenders: MirrorTender[] } {
   const id: string = order.id;
   const row: MirrorOrder = {
     id,
@@ -191,7 +210,7 @@ export function mapOrder(order: any): { order: MirrorOrder; lines: MirrorLine[];
       order_id: id,
       payment_id: str(t.payment_id),
       type: str(t.type) ?? 'UNKNOWN',
-      status: str(t.card_details?.status) ?? str(t.other_details?.status) ?? null,
+      status: str(t.card_details?.status) ?? str(t.other_details?.status) ?? (t.payment_id ? paymentStatus.get(t.payment_id) ?? null : null),
       amount_cents: money(t.amount_money),
       tip_cents: money(t.tip_money),
       card_brand: str(t.card_details?.card?.card_brand),
@@ -199,36 +218,54 @@ export function mapOrder(order: any): { order: MirrorOrder; lines: MirrorLine[];
     });
   }
 
-  row.paid_at = paidAt(row.state, tenders);
+  row.paid_at = paidAt(row, tenders);
   return { order: row, lines, tenders };
 }
 
 /**
- * When Square counts an order as a sale: the moment of its first payment that
- * went through, if the order is OPEN or COMPLETED. Null means Square does not
- * count it at all.
+ * When Square counts an order as a sale, or null if it does not.
  *
- * This is Square's own rule, found by measurement rather than from the docs:
- * summing sale lines' gross_sales_money over orders with a non-null paid_at,
- * by paid_at's venue-local month, equals the Reporting API's
- * ItemTransactions.sales_gross_amount (RECOGNIZED) to the cent, and per sales
- * channel, for Mar 2023, Dec 2024 and Oct 2026. Two rules that look right and
- * are not:
- *   - COMPLETED only, by created_at: Oct 2026 $50,842.75 vs Square $57,568.75.
- *     An invoice is created weeks before it is paid, and a paid order can sit
- *     OPEN.
- *   - Card tenders CAPTURED only: Dec 2024 $160 short. Cash App Pay (WALLET)
- *     and Afterpay (BUY_NOW_PAY_LATER) tenders carry no status at all, so a
- *     tender counts unless Square says it FAILED or was VOIDED.
- * NO_SALE is a drawer opening, not money. See FINDINGS-square-sales-mirror.md.
+ *   COMPLETED  always a sale, dated by its last payment (any status). A
+ *              deposit-then-balance invoice counts when the balance is paid;
+ *              an offline card payment that was declined later still counts,
+ *              because the order completed. No payments: closed_at.
+ *   OPEN       a sale once payments that went through cover the total, dated
+ *              by the payment that covered it. A $0 order with nothing to pay
+ *              (a 100%-discounted Square Online order) counts at created_at.
+ *   otherwise  never.
+ *
+ * "Went through" = not FAILED, VOIDED or CANCELED, and not a NO_SALE (a drawer
+ * opening). Cash App Pay / Afterpay / ACH carry no status on the order, so the
+ * function reads the payment's (STATUSLESS_TENDER_TYPES).
+ *
+ * Found by measurement, not from the docs: with this rule, sale lines'
+ * gross_sales_money by paid_at's venue-local month equals the Reporting API's
+ * ItemTransactions.sales_gross_amount (RECOGNIZED) to the cent in 55 of the 57
+ * months Mar 2022 – Nov 2026; every other day-level difference was traced to an
+ * order. The two that remain are one $21 bar sale whose card was captured two
+ * minutes after midnight on 1 Jan 2024: Square dates by card capture, which an
+ * order does not carry, and a capture only lags the tender for an offline or
+ * held payment. See FINDINGS-square-sales-mirror.md §2.
  */
-export function paidAt(state: string, tenders: Pick<MirrorTender, 'type' | 'status' | 'created_at'>[]): string | null {
-  if (state !== 'OPEN' && state !== 'COMPLETED') return null;
-  const times = tenders
-    .filter((t) => t.type !== 'NO_SALE' && t.status !== 'FAILED' && t.status !== 'VOIDED' && t.created_at)
-    .map((t) => t.created_at as string)
-    .sort();
-  return times[0] ?? null;
+export function paidAt(
+  order: Pick<MirrorOrder, 'state' | 'total_cents' | 'created_at' | 'closed_at'>,
+  tenders: Pick<MirrorTender, 'id' | 'type' | 'status' | 'amount_cents' | 'created_at'>[],
+): string | null {
+  const money = tenders
+    .filter((t) => t.type !== 'NO_SALE' && t.created_at)
+    .sort((a, b) => (a.created_at! < b.created_at! ? -1 : a.created_at! > b.created_at! ? 1 : a.id < b.id ? -1 : 1));
+  if (order.state === 'COMPLETED') {
+    return money.length ? money[money.length - 1].created_at! : order.closed_at ?? order.created_at;
+  }
+  if (order.state !== 'OPEN') return null;
+  const good = money.filter((t) => t.status !== 'FAILED' && t.status !== 'VOIDED' && t.status !== 'CANCELED');
+  if (order.total_cents <= 0 && !good.length) return order.created_at;
+  let paid = 0;
+  for (const t of good) {
+    paid += t.amount_cents;
+    if (paid >= order.total_cents) return t.created_at!;
+  }
+  return null;
 }
 
 /**
