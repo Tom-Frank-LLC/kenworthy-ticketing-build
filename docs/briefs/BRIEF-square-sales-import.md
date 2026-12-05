@@ -1,11 +1,13 @@
 ---
 brief: square-sales-import
 title: Tickets sold in Square (register, Square Online, payment links) count toward sold, tier limits and capacity
-status: built
+status: shipped
 track: data
 severity: P1
 date: 2026-12-04
-verified: false
+shipped_in: ["#453"]
+shipped_at: 2026-12-04
+verified: true
 ---
 
 # Square sales import
