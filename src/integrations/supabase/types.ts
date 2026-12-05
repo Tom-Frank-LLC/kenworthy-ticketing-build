@@ -4175,6 +4175,23 @@ export type Database = {
           sold: number
         }[]
       }
+      square_pass_sales: {
+        Args: { p_from?: string | null; p_to?: string | null }
+        Returns: {
+          item_id: string
+          item_name: string
+          first_sale: string | null
+          last_sale: string | null
+          sold: number
+          refunded: number
+          register: number
+          square_online: number
+          website: number
+          payment_link: number
+          invoice: number
+          net_sales_cents: number
+        }[]
+      }
       ticket_hold_window: { Args: never; Returns: string }
     }
     Enums: {

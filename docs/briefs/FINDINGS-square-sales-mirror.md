@@ -98,3 +98,52 @@ window: one order on 11 Sep at 8:41 PM (95 Free Film + 5 pass, 1 h 41 min after
 *Michael* started at 7 PM, apparently a comp group rung after the show), and 8
 strays. Breakdown by item: Kenworthy Film Pass Redeemed 1,010 (891 Regular,
 119 "Red"), Free Film Redeemed 344, Silent Film Pass 109, MET 4, FFF 3.
+
+## 4. Which Square items are passes (piece 2, 5 Dec 2026)
+
+Read from production's copy: every item whose name or variation mentions a
+pass, a redemption or a punch card, across all history
+(`square_sale_lines`, grouped by item and variation).
+
+**The platform's pass records are not where passes live.** On 5 Dec 2026
+production had 99 `user_film_passes` rows: 90 blank stickers never activated
+and 9 "first test pass" stickers. No pass had ever been activated for a buyer
+and `film_pass_redemptions` was empty. `film_pass_orders` held the website's
+own ~30 orders. Every pass the theatre sells and every admission it takes on
+one is in Square, so pass sales are read from the copy, not copied into those
+tables (which would invent balances and pickups nobody owes).
+
+**Pass items.** Most are in the category "9 Film Passes"
+(`YYYDADWWCPCV56NBPUX3XDOD`): Kenworthy Film Pass (`R7OJ4F…`, since Mar 2023),
+MET Live in HD member pass, the Silent Film Festival passes (a new item each
+year: 2023, 2024, 2025, 2026), the 2026 French festival pass, Roots of a
+Nation, and the 2023–24 Movie Night gift card (redeemed as "Movie Night Gift
+Pass Redeemed"). Six pass items sit outside it and are listed by id in
+`square_pass_catalog`: the first Kenworthy Film Pass (Apr 2022 – Mar 2023,
+under "6 Film Tickets"), the French festival passes for 2022 and 2023 (no
+category) and 2024 and 2025 (under "6 Rental Tickets"), and The Hunger Games
+Pass (Dec 2025, no category). The "MET Live Pass" category is empty.
+
+**Not passes.** "Star Wars Week: Original Trilogy" (Dec 2024) and "The Lord of
+the Rings Week" (Dec 2023) sold one "General Admission" line for a week of
+screenings and had "… Pass Redeemed" lines at the door, but in Square they are
+ticket items; they stay with tickets. There is no pass item for the Dec 2024
+Hunger Games run that "Hunger Games Pass Redeemed" (Dec 2024) refers to.
+
+**Sources.** `square_orders.source_name` over all history: none (register,
+122k), Square Online (22k), Point of Sale (register, since Sep 2026, 5.7k),
+Kenworthy Website (this platform, since Aug 2026), Checkout Link (payment
+links until Nov 2025), Invoices, Square Online Store (2022), Payment Links
+(since Nov 2025), and one each of QR Code and terminal. `square_sale_channel()`
+maps these.
+
+**The website's own sales are in the copy too,** so reading only the copy
+counts each once. Since 1 Aug 2026 the copy's website counts equal
+`film_pass_orders` for the Silent (14), French (9) and MET (3) passes. The
+Kenworthy Film Pass shows 10 against 11 paid orders: the first, 19 Aug 2026
+(payment `hwiZu7…`), was sent to Square as a payment on an order with no line
+items, so Square counts it as an unitemised sale and so does the copy. The
+report follows Square, which is also what the QBO export reads.
+
+**Totals by year** (sold, all channels): 2022 87, 2023 438, 2024 504,
+2025 687, 2026 to 4 Dec 531.
