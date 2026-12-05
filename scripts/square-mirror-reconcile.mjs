@@ -2,9 +2,11 @@
 //
 // Compares, month by month, gross sales and returns in square_sale_lines with
 // Square's Reporting API (ItemTransactions, RECOGNIZED: the figures behind
-// Square's own Dashboard reports). Every month should match to the cent; a
-// month that does not means an order is missing from the copy or the paid_at
-// rule (_shared/square_mirror.ts paidAt) has met a case it does not know.
+// Square's own Dashboard reports). Every month should match to the cent except
+// Dec 2023 (+$21) and Jan 2024 (-$21), one card captured after midnight that
+// the copy cannot date (FINDINGS §2). Any other month that differs means an
+// order is missing or the paid_at rule (_shared/square_mirror.ts paidAt) has
+// met a case it does not know: compare that month per day, then per item.
 // See docs/briefs/FINDINGS-square-sales-mirror.md.
 //
 //   SQUARE_ACCESS_TOKEN=... node scripts/square-mirror-reconcile.mjs <supabase workdir> 2022-03 2026-12

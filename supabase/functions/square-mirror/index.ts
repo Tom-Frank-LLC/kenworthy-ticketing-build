@@ -20,7 +20,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.0';
 import { json, preflight } from '../_shared/http.ts';
 import { loadSquareConfig, squareFetch, type SquareConfig } from '../_shared/square.ts';
-import { mapCatalogObjects, mapOrder, type MirrorLine, type MirrorOrder, type MirrorTender } from '../_shared/square_mirror.ts';
+import { mapCatalogObjects, mapOrder, paymentsToLookUp, type MirrorLine, type MirrorOrder, type MirrorTender } from '../_shared/square_mirror.ts';
 
 declare const Deno: any;
 
@@ -76,6 +76,22 @@ async function syncCatalog(admin: Admin, config: SquareConfig, since: string | n
   return since;
 }
 
+/**
+ * The real status of payments whose tender on the order has none (Cash App
+ * Pay, Afterpay, ACH on an OPEN order): a handful per month, 159 in all of
+ * history. A failed one must not count as a sale (paidAt).
+ */
+async function statusesOf(config: SquareConfig, paymentIds: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  for (const id of [...new Set(paymentIds)]) {
+    const res = await squareFetch(config, `/payments/${encodeURIComponent(id)}`);
+    if (!res.ok) throw new Error('Could not read a payment from Square');
+    const status = res.data?.payment?.status;
+    if (typeof status === 'string') out.set(id, status);
+  }
+  return out;
+}
+
 async function syncOrders(admin: Admin, config: SquareConfig, location_ids: string[], since: string, summary: Summary) {
   const started = Date.now();
   const startAt = new Date(new Date(since).getTime() - OVERLAP_MS).toISOString();
@@ -96,12 +112,13 @@ async function syncOrders(admin: Admin, config: SquareConfig, location_ids: stri
     });
     if (!res.ok) throw new Error('Could not read orders from Square');
     const raw: any[] = res.data?.orders ?? [];
+    const paymentStatus = await statusesOf(config, raw.flatMap(paymentsToLookUp));
     const orders: MirrorOrder[] = [];
     const lines: MirrorLine[] = [];
     const tenders: MirrorTender[] = [];
     for (const o of raw) {
       if (!o?.id || !o?.created_at) continue;
-      const m = mapOrder(o);
+      const m = mapOrder(o, paymentStatus);
       orders.push(m.order);
       lines.push(...m.lines);
       tenders.push(...m.tenders);

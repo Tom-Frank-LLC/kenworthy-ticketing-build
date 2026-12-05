@@ -2,7 +2,8 @@
 
 **4 Dec 2026.** Read-only measurements against the production Square account,
 made while planning BRIEF-square-sales-mirror. Scripts were throwaway; the
-reusable check is `scripts/square-mirror-reconcile.mjs`.
+reusable check is `scripts/square-mirror-reconcile.mjs` (expect Dec 2023 and
+Jan 2024 to differ by $21, §2).
 
 ## 1. The audit: every Square order since 1 Aug 2026
 
@@ -25,31 +26,50 @@ The copy has to agree with Square's own reports, and an earlier attempt to sum
 orders ourselves under-reported by 35% (FINDINGS-square-reporting-api.md), so
 the rule was measured, not assumed.
 
-**Rule:** an order is a sale if it is OPEN or COMPLETED and has a tender that is
-not FAILED or VOIDED (and not NO_SALE). It is dated by the first such tender's
-`created_at`, in venue-local time.
+**Rule (final, 5 Dec 2026):**
 
-Summing sale lines' `gross_sales_money` under that rule, by month, against the
-Reporting API's `ItemTransactions.sales_gross_amount` (RECOGNIZED):
+- **COMPLETED**: always a sale, dated by its last payment of any status; no
+  payments → `closed_at`.
+- **OPEN**: a sale once payments that went through (not FAILED, VOIDED or
+  CANCELED; not NO_SALE) cover `total_money`, dated by the payment that
+  covered it. A $0 order with no payment counts at `created_at`.
+- Anything else: never.
+- Cash App Pay (`WALLET`), Afterpay (`BUY_NOW_PAY_LATER`) and ACH tenders carry
+  no status on the order. Their status is the payment's (`GET /payments/{id}`),
+  looked up for OPEN orders only: 159 in all of history, 5 of them FAILED.
 
-| month | ours | Square | |
-|---|---|---|---|
-| Mar 2023 | $29,410.45 | $29,410.45 | exact |
-| Dec 2024 | $57,332.00 | $57,332.00 | exact (after the wallet fix below) |
-| Oct 2026 | $57,568.75 | $57,568.75 | exact, and per sales channel |
+**Result**, after the full backfill to production: summing sale lines'
+`gross_sales_money` by `paid_at`'s venue-local month equals the Reporting API's
+`ItemTransactions.sales_gross_amount` (RECOGNIZED) **to the cent in 55 of 57
+months** (Mar 2022 – Nov 2026). Returns matched in all 57. The other two months
+are one $21 sale: rung at 11:59 PM on 31 Dec 2023, card captured at 12:01 AM.
+Square dates a sale by card **capture**, which is in the Payments API and not on
+the order; capture lags the tender only for offline or held (tab) payments, and
+this is the only one in 57 months to cross a month boundary. Looking up every
+payment's capture time (~150k calls) was not worth $21 once in five years.
 
-Returns (`gross_return_money` on COMPLETED return orders, by the return
-order's `created_at`) matched in all three months ($24.00, $119.00, $66.20).
+**How the rule was found.** The first version (first good payment, OPEN or
+COMPLETED) matched the three months it was tried on, then the full backfill
+showed 10 of 57 months off. Each was traced to individual orders by comparing
+per day, then per item variation, against the Reporting API:
+
+| gap | cause | rule change |
+|---|---|---|
+| Apr 2026 +$4,485.50 / Aug 2026 −$4,497.50 | rental invoice: $3,057.50 deposit 28 Apr, balance 17 Aug; Square counts it in August | COMPLETED dated by last payment; OPEN by the payment that covers the total |
+| Sep 2024 −$45, May 2025 −$16 | offline card payments declined after the order completed (tender FAILED, order COMPLETED); Square counts them | COMPLETED counts whatever the tender status |
+| Dec 2025 −$90, Apr 2026 −$12 | Square Online orders 100% discounted: OPEN, $0 total, no tender | OPEN with nothing to pay counts |
+| Sep 2024 +$160, Apr 2024 +$16, Dec 2023 +$8, Jan 2024 +$8 | Afterpay / Cash App Pay payments that FAILED, shown on the order with no status | read the payment's status |
+| Dec 2023 +$21 / Jan 2024 −$21 | card capture after midnight | not fixed; documented above |
 
 Rules that look right and are wrong:
 
-- **COMPLETED only, by `created_at`:** Oct 2026 $50,842.75, $6.7k short. An
-  invoice is created weeks before it is paid ($8,700 of October's sales were
-  orders created earlier), and some paid orders stay OPEN.
-- **Card status CAPTURED required:** Dec 2024 $160 short. Cash App Pay
-  (`WALLET`) and Afterpay (`BUY_NOW_PAY_LATER`) tenders carry no status at all.
-- **By `closed_at`:** Oct 2026 $57,187.75; a paid order left OPEN has no
-  `closed_at`.
+- **COMPLETED only, by `created_at`:** Oct 2026 $50,842.75 vs Square
+  $57,568.75. An invoice is created weeks before it is paid, and a paid order
+  can sit OPEN.
+- **By `closed_at`:** Oct 2026 $57,187.75. Square Online orders close when
+  picked up, weeks after payment, and a paid OPEN order has no `closed_at`.
+- **Card status CAPTURED required:** Dec 2024 $160 short; wallet tenders have
+  no status.
 
 Other facts found on the way:
 
