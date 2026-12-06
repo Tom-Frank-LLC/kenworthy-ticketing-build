@@ -12,6 +12,10 @@
 //   square_pos     the Square register         ("Square register")
 //   square_online  Square Online               ("Square Online")
 //   square_link    a dashboard payment link    ("Payment link")
+//   square_invoice a Square invoice            ("Square invoice")
+//   square_other   any source not named above  ("Square (other)")
+// The register is only orders with no source or "Point of Sale"
+// (methodForSource), so an invoice is never passed off as a walk-up.
 //
 // Two callers:
 //   - the schedule (pg_cron → pg_net, service role key): reads every order
