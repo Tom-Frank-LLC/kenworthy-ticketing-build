@@ -141,6 +141,11 @@ const PURCHASE_TYPES: Record<string, string> = {
   // usually leaves no name.
   square_online: 'Square Online',
   square_pos: 'Square register',
+  // Billed on a Square invoice (a rental or event's invoice), and any Square
+  // source the sync does not know by name. Never "register": that would say a
+  // stranger walked up to the counter.
+  square_invoice: 'Square invoice',
+  square_other: 'Square (other)',
 };
 
 const purchaseType = (method: string | null) =>

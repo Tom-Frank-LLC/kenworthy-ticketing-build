@@ -195,10 +195,12 @@ describe('TodaysPresales', () => {
       { showing_id: 's1', scanned_at: null, payment_method: 'square_online' },
       { showing_id: 's1', scanned_at: null, payment_method: 'square_pos' },
       { showing_id: 's1', scanned_at: null, payment_method: 'square_pos' },
+      // Billed on an invoice before the day: still to arrive, so a presale.
+      { showing_id: 's1', scanned_at: null, payment_method: 'square_invoice' },
     ];
 
     render(<TodaysPresales />);
-    expect(await screen.findByText('2 / 265 sold')).toBeInTheDocument();
+    expect(await screen.findByText('3 / 265 sold')).toBeInTheDocument();
   });
 
   it('says so when the day is empty', async () => {

@@ -150,6 +150,33 @@ Deno.test('each Square source is labelled for what it is, and our own orders are
   assertEquals(methodForSource('Point of Sale'), 'square_pos');
   assertEquals(methodForSource('Kenworthy Website'), null);
   assertEquals(desiredTickets([order({ source: { name: 'Kenworthy Website' } })], MAP), []);
+  // An invoice is an invoice, not a walk-up at the register.
+  assertEquals(methodForSource('Invoices'), 'square_invoice');
+  // The older names for the same places (Square renamed them; the copy goes back to 2022).
+  assertEquals(methodForSource('Checkout Link'), 'square_link');
+  assertEquals(methodForSource('Square Online Store'), 'square_online');
+  // A source nobody has seen yet is never passed off as the register.
+  assertEquals(methodForSource('Square Appointments'), 'square_other');
+});
+
+// A paid invoice as Square returns one (order 01uPeR…, 16 Aug 2026): COMPLETED,
+// a keyed card, a customer, no fulfillment. Its line here is one of our
+// variations, which no invoice has carried yet; this is what one would become.
+Deno.test('a ticket billed on a Square invoice is labelled as an invoice sale', () => {
+  const invoice = order({
+    id: 'INV_1',
+    state: 'COMPLETED',
+    source: { name: 'Invoices' },
+    customer_id: 'CUST_1',
+    fulfillments: [],
+    net_amount_due_money: { amount: 0 },
+    tenders: [{ id: 'PAY_I', payment_id: 'PAY_I', type: 'CARD', card_details: { status: 'CAPTURED', entry_method: 'KEYED' } }],
+  });
+  const got = desiredTickets([invoice], MAP);
+  assertEquals(got.length > 0, true);
+  assertEquals(got.every((t) => t.method === 'square_invoice' && t.customerId === 'CUST_1'), true);
+  // Unpaid (OPEN, nothing tendered): nobody is admitted until it is paid.
+  assertEquals(desiredTickets([{ ...invoice, state: 'OPEN', tenders: [], net_amount_due_money: { amount: 61800 } }], MAP), []);
 });
 
 // The Nutcracker 20 Dec register sale of 29 Oct 2026, as Square returned it:
