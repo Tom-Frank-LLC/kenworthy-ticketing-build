@@ -152,3 +152,26 @@ closed a tier, consider writing state back to Square:
 - Run over the real Nutcracker orders, the logic adds exactly 10 + 3 Preferred
   at 1 PM (65 total, matching Square's report), 4 Preferred at 7 PM, and 3 GA at
   1 PM.
+
+## Follow-up: invoices are not the register (5 Dec 2026)
+
+As first shipped, every order that was not a payment link or Square Online was
+labelled `square_pos`, "Square register". So a ticket billed on a Square
+invoice (a rental's or event's invoice) would have read as a walk-up at the
+counter, and been left off Today's presales. Tom flagged it.
+
+- **Effect so far: none.** On 5 Dec 2026 production had 0 imported tickets from
+  invoice orders. The 112 invoices since August carry rental, staff, licensing,
+  concession and fundraiser lines, none on a mapped variation.
+- **Fix:** `methodForSource` names every source. No source or "Point of Sale" is
+  the register; "Invoices" is `square_invoice` ("Square invoice"); the pre-2025
+  names "Checkout Link" and "Square Online Store" map with their successors; and
+  any source not named is `square_other` ("Square (other)"), never the register.
+  Migration `20261206050351` lets the two new methods through the same three
+  triggers and names them in `host_ticket_types`.
+- An invoice imports once it is paid (COMPLETED with a tender, as a real paid
+  invoice is: keyed card, a customer, no fulfillment). An open, unpaid invoice
+  admits nobody yet.
+- **Not settled:** 63 "Fall Fundraiser Ticket(s)" were sold on 20 invoices
+  ($9,450) as typed-in items, not linked to a showing, so no listing counts them.
+  Tom doesn't know whether the fundraiser was a listing here; ask staff.

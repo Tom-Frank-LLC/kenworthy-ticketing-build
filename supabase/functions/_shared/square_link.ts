@@ -14,6 +14,7 @@ import { hasTender, tenderCollected } from './transactions.ts';
 
 export const SQUARE_LINK_SOURCE = 'Payment Links';
 export const SQUARE_ONLINE_SOURCE = 'Square Online';
+export const SQUARE_INVOICE_SOURCE = 'Invoices';
 /**
  * Square's source.name on every order this platform creates (the website, the
  * box-office screens, the Stand). Those already have tickets; never import.
@@ -21,21 +22,35 @@ export const SQUARE_ONLINE_SOURCE = 'Square Online';
 export const OUR_SOURCE = 'Kenworthy Website';
 
 /** Where a Square-side sale happened, as tickets.payment_method records it. */
-export type ImportMethod = 'square_link' | 'square_online' | 'square_pos';
-export const IMPORT_METHODS: readonly ImportMethod[] = ['square_link', 'square_online', 'square_pos'];
+export type ImportMethod = 'square_link' | 'square_online' | 'square_pos' | 'square_invoice' | 'square_other';
+export const IMPORT_METHODS: readonly ImportMethod[] = [
+  'square_link', 'square_online', 'square_pos', 'square_invoice', 'square_other',
+];
 
 /**
  * The payment method for an order from this Square source, or null for our own
- * orders. Anything not a payment link or Square Online was rung up on a Square
- * register: most such orders carry no source at all (4,054 of ~5,000 in Oct),
- * the rest "Point of Sale".
+ * orders.
+ *
+ * The register is only what Square marks as the register: no source at all
+ * (most register orders, 4,054 of ~5,000 in Oct 2026) or "Point of Sale".
+ * Every other source is named, so an invoice is an invoice and a source this
+ * code has never seen is "other", never passed off as a walk-up at the counter.
+ * The older names, "Square Online Store" and "Checkout Link" (payment links
+ * until Nov 2025), are the same places as their successors.
  */
 export function methodForSource(sourceName: string | null | undefined): ImportMethod | null {
   const name = (sourceName ?? '').trim();
-  if (name === OUR_SOURCE) return null;
-  if (name === SQUARE_LINK_SOURCE) return 'square_link';
-  if (name === SQUARE_ONLINE_SOURCE) return 'square_online';
-  return 'square_pos';
+  switch (name) {
+    case OUR_SOURCE: return null;
+    case SQUARE_LINK_SOURCE:
+    case 'Checkout Link': return 'square_link';
+    case SQUARE_ONLINE_SOURCE:
+    case 'Square Online Store': return 'square_online';
+    case SQUARE_INVOICE_SOURCE: return 'square_invoice';
+    case '':
+    case 'Point of Sale': return 'square_pos';
+    default: return 'square_other';
+  }
 }
 
 /** What a mapped variation sells: a showing, and the price tier by name ('' = untiered). */

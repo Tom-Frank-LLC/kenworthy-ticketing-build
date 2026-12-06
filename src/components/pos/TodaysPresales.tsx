@@ -154,7 +154,8 @@ export function TodaysPresales() {
       // Sold at the Square register: a walk-up who bought at the counter, not
       // a presale still to arrive. They count towards the house everywhere
       // else (capacity, limits, the ticket-holder list), just not here
-      // (Tom, 4 Dec 2026; BRIEF-square-sales-import).
+      // (Tom, 4 Dec 2026; BRIEF-square-sales-import). A ticket billed on a
+      // Square invoice is square_invoice, not this, so it stays a presale.
       if (t.payment_method === 'square_pos') continue;
       sold.set(t.showing_id, (sold.get(t.showing_id) ?? 0) + 1);
       if (t.scanned_at) scanned.set(t.showing_id, (scanned.get(t.showing_id) ?? 0) + 1);
