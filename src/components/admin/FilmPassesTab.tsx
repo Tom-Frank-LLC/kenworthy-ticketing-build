@@ -12,7 +12,7 @@ import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { PASS_IMAGE_BUCKET, passImageUrl } from '@/lib/passImage';
 import {
   Plus, Trash2, CreditCard, DollarSign, Loader2, Ban,
-  Package, Mail, Store, ScanLine, Pencil, Search, X,
+  Package, Mail, Store, ScanLine, Pencil, Search, X, BarChart3,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { invokeFunction } from '@/lib/functions';
@@ -27,6 +27,7 @@ import {
 } from '@/lib/passOrders';
 import { MailQueueCard } from './MailQueueCard';
 import { CollapsibleSection } from './CollapsibleSection';
+import { PassSalesSection } from './PassSalesSection';
 import { PassEligibilityPanel } from './PassEligibilityPanel';
 import type { PassTypeOption } from '@/lib/passEligibility';
 
@@ -724,6 +725,18 @@ export default function FilmPassesTab() {
           onRetry={loadQueue}
           onMarkPosted={markPosted}
         />
+      </CollapsibleSection>
+
+      {/* Pass sales — every pass Square sold, from the platform's copy of
+          Square (BRIEF-square-sales-mirror). Closed by default: it is a report,
+          and the section mounts its query only once opened. */}
+      <CollapsibleSection
+        id="passes.sales"
+        title="Pass sales"
+        icon={BarChart3}
+        description="Every pass sold in Square, on the register, Square Online and this website"
+      >
+        <PassSalesSection />
       </CollapsibleSection>
 
       {/* Pass Types */}
