@@ -2927,6 +2927,41 @@ export type Database = {
         }
         Relationships: []
       }
+      square_admission_assignments: {
+        Row: {
+          assigned_at: string
+          assigned_by: string | null
+          line_uid: string
+          note: string | null
+          order_id: string
+          showing_id: string | null
+        }
+        Insert: {
+          assigned_at?: string
+          assigned_by?: string | null
+          line_uid: string
+          note?: string | null
+          order_id: string
+          showing_id?: string | null
+        }
+        Update: {
+          assigned_at?: string
+          assigned_by?: string | null
+          line_uid?: string
+          note?: string | null
+          order_id?: string
+          showing_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "square_admission_assignments_showing_id_fkey"
+            columns: ["showing_id"]
+            isOneToOne: false
+            referencedRelation: "showings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       square_catalog_baseline: {
         Row: {
           captured_at: string
@@ -4185,6 +4220,31 @@ export type Database = {
           display_order: number | null
           max_tickets: number | null
           sold: number
+        }[]
+      }
+      square_door_admission_review: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          order_id: string
+          line_uid: string
+          rung_at: string
+          item_name: string
+          variation_name: string | null
+          admitted: number
+          showing_id: string | null
+          showing_start: string | null
+          showing_title: string | null
+          how: string | null
+          candidates: number
+          note: string | null
+        }[]
+      }
+      square_door_admissions: {
+        Args: { p_showing_ids: string[] }
+        Returns: {
+          showing_id: string
+          item_name: string
+          admitted: number
         }[]
       }
       square_pass_sales: {

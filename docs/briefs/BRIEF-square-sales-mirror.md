@@ -49,7 +49,7 @@ everything Square holds, and each gap becomes a reading of that copy.
    `square_pass_sales(from, to)` read them, and Admin → Film Passes → Pass
    sales shows sold by channel (register, Square Online, website, payment
    link), refunded and net sales for any year back to 2022.
-3. **Door admissions.** Each `… Redeemed` line becomes an admission on the
+3. **Door admissions** (built 7 Dec 2026, BRIEF-square-door-admissions). Each `… Redeemed` line becomes an admission on the
    showing playing when it was rung: within 2 h before to 1 h after a start,
    which places 93% (single screen, never two candidates). The rest go on a
    "needs a show" list for staff to assign. Measured in FINDINGS §3.

@@ -45,6 +45,7 @@ import { refusalMessage, syncChangedList, syncSquareLinkSales } from '@/lib/squa
 import { groupParties, WillCallSheet, type WillCallParty } from '@/components/admin/WillCallSheet';
 import { checkInFromList, undoCheckInFromList } from '@/lib/listCheckIn';
 import { hasTypes, isTierSoldOut, typeLabel, type TypeCount } from '@/lib/ticketTypeCounts';
+import { admissionsByItem, normaliseAdmissionCount } from '@/lib/doorAdmissions';
 
 interface AttendeeSheetProps {
   open: boolean;
@@ -343,6 +344,33 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, key, version]);
 
+  // Pass holders let in at the door on the Square register ("… Redeemed",
+  // BRIEF-square-sales-mirror piece 3). People, not tickets: they hold no seat
+  // row, so they are shown beside the seat count, never added to it. Read on
+  // its own so a failure leaves the ticket list untouched; it then says
+  // nothing rather than "0 admitted", which would be a claim.
+  const [door, setDoor] = useState<ReturnType<typeof admissionsByItem> | null>(null);
+  useEffect(() => {
+    if (!open || showingIds.length === 0) {
+      setDoor(null);
+      return;
+    }
+    let cancelled = false;
+    supabase.rpc('square_door_admissions', { p_showing_ids: showingIds }).then(({ data, error }) => {
+      if (cancelled) return;
+      if (error) {
+        console.error('AttendeeSheet door admissions:', error);
+        setDoor(null);
+        return;
+      }
+      setDoor(admissionsByItem(((data ?? []) as Record<string, unknown>[]).map(normaliseAdmissionCount)));
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, key]);
+
   const multiShowing = showingIds.length > 1;
   // The Ticket type column and counts appear once any ticket here has a type;
   // a single-price show would only repeat "No type" down the list.
@@ -417,6 +445,9 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
             {rows.length > 0 && (
               <Badge variant="outline">{rows.filter(r => r.scanned_at).length} checked in</Badge>
             )}
+            {door && door.total > 0 && (
+              <Badge variant="outline">+ {door.total} on a pass at the door</Badge>
+            )}
             {typed && byType.map(c => (
               <Badge
                 key={c.name ?? '(none)'}
@@ -438,6 +469,12 @@ export function AttendeeSheet({ open, onOpenChange, title, showingIds, capacity 
               </Button>
             )}
           </div>
+          {door && door.total > 0 && (
+            <p className="text-sm text-muted-foreground">
+              Let in on a pass at the door (Square register, not seats sold):{' '}
+              {door.items.map(i => `${i.name} ${i.admitted}`).join(' · ')}
+            </p>
+          )}
         </SheetHeader>
 
         <div className="mt-6">

@@ -5,7 +5,7 @@
 > change a brief's frontmatter and re-run the script. Schema:
 > [`briefs/.frontmatter-schema.md`](briefs/.frontmatter-schema.md).
 
-**168 briefs** — 149 shipped, 6 built, 11 open, 0 needs triage, 2 closed.
+**169 briefs** — 149 shipped, 7 built, 11 open, 0 needs triage, 2 closed.
 
 ## Built, not deployed
 
@@ -13,6 +13,7 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 
 - `P0` **End-to-end security audit, second pass — every finding located, ranked and routed to a follow-up**<br>`security` — `#356` — [brief](briefs/BRIEF-security-audit-2026-10-06.md) · [notes](briefs/../AUDIT-security-2026-10-06.md)
 - `P1` **LGL constituent lookup fails — it sends a query parameter LGL does not accept**<br>`bug` — [brief](briefs/BRIEF-lgl-constituent-search-bad-parameter.md)
+- `P1` **Pass holders let in at the door on the Square register count as attendance on the showing they came to**<br>`data` — [brief](briefs/BRIEF-square-door-admissions.md) · [notes](briefs/FINDINGS-square-sales-mirror.md)
 - `P1` **The concession stand and every other Square category are reported from the Square copy, for any period back to 2022**<br>`data` — [brief](briefs/BRIEF-square-sales-report.md)
 - `P2` **The current site ships as an iOS app (Capacitor), with online checkout working inside it**<br>`feature` — [brief](briefs/BRIEF-capacitor-ios-app.md) · [notes](briefs/../FINDINGS-ios-webview-origin.md)
 - `P2` **The box office can see today's presales, and the checkout panel stops being painted over**<br>`feature` — [brief](briefs/BRIEF-pos-todays-presales.md) · [notes](briefs/FINDINGS-pos-revenue-sources.md)
