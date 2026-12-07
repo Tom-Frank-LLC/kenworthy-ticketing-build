@@ -56,6 +56,8 @@ AS $$
                         '4 Cocktails & Wine', '5 Popcorn', 'Cafe', 'Cocktails', 'Concessions') THEN 'concessions'
     WHEN p_category IN ('9 Film Passes') THEN 'passes'
     WHEN p_category IN ('Theater Rental', 'Marquee Rental', 'Film Licensing Fees', 'Poster Print') THEN 'rentals'
+    -- "6 Redeem": $0 door admissions on a pass, not sales (bucketFor).
+    WHEN p_category ~* '\yredeem' THEN 'other'
     WHEN p_category ~ '^6\s' THEN 'tickets'
     WHEN p_category ~ '^[1-5]\s' THEN 'concessions'
     WHEN p_category ~ '^9\s' OR p_category ~* '\ypass(es)?\y' THEN 'passes'

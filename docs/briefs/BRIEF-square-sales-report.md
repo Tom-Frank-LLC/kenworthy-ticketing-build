@@ -94,3 +94,14 @@ what a year-on-year stand report needs. The report says so on screen.
 1. `supabase db push` (migration `20261207180130`).
 2. Deploy `square-labor`.
 3. Web deploy (Box Office Today card, Sales by Category section).
+
+## "6 Redeem" is not tickets (7 Dec 2026)
+
+The "6 is tickets" fallback counted Square's "6 Redeem" category ($0 pass and
+free-film admissions at the door) as tickets sold: 158 of October 2026's 1,816
+Tickets Sold on the Overview and 360 of November's 2,562, which also pulled
+Avg / Ticket down. Tom: fix it. `bucketFor` and `square_report_bucket` now put
+any category matching "redeem" in Other ($0, so no money moves) ahead of the
+fallback; the shared vectors pin both. Those people are counted as door
+admissions instead (BRIEF-square-door-admissions). Release adds a
+`square-analytics` deploy, which carries the Overview's copy of the rule.

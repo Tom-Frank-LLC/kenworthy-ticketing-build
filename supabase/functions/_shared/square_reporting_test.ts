@@ -430,3 +430,12 @@ Deno.test('a catalogued fundraiser keeps Square\'s category; a cut-off item read
   const p = run([catRow('Uncategorized', 2000, 2000, '2026-07-21')], { uncategorizedRows: rows });
   assertEquals(p.revenueByCategory.map((c) => c.name), ['Uncategorized']);
 });
+
+// 7 Dec 2026: "6 Redeem" ($0 pass admissions at the door) was counted in
+// Tickets Sold by the "6 is tickets" fallback: 360 of November's 2,562.
+Deno.test('door redemptions are not tickets sold, and do not dilute Avg / Ticket', () => {
+  assertEquals(bucketFor('6 Redeem'), 'other');
+  const p = run([catRow('6 Film Tickets', 100, 10, '2026-11-01'), catRow('6 Redeem', 0, 4, '2026-11-01')]);
+  assertEquals(p.totals.ticketsSold, 10);
+  assertEquals(p.totals.avgPerTicketCents, 1000);
+});

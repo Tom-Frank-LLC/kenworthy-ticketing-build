@@ -109,6 +109,13 @@ export type Bucket = "tickets" | "concessions" | "passes" | "rentals" | "other";
  * Anything else is Other, including Square's "Uncategorized": items keyed in at
  * the till without a category cannot be told apart by category, whatever they
  * really are.
+ *
+ * A redemption category ("6 Redeem": $0 lines rung at the door for a film pass
+ * or a free film) is not a sale, so it is Other, ahead of the "6 is tickets"
+ * fallback. Counted as tickets it put 158 of October 2026's 1,816 Tickets Sold
+ * and 360 of November's 2,562 at $0, and pulled Avg / Ticket down with them
+ * (measured 7 Dec 2026; Tom: fix it). Those admissions are reported as door
+ * admissions instead (BRIEF-square-door-admissions).
  */
 export function bucketFor(category: string | null | undefined): Bucket {
   if (!category) return "other";
@@ -116,6 +123,7 @@ export function bucketFor(category: string | null | undefined): Bucket {
   if (CONCESSION_CATEGORIES.has(category)) return "concessions";
   if (PASS_CATEGORIES.has(category)) return "passes";
   if (RENTAL_CATEGORIES.has(category)) return "rentals";
+  if (/\bredeem/i.test(category)) return "other";
   if (/^6\s/.test(category)) return "tickets";
   if (/^[1-5]\s/.test(category)) return "concessions";
   if (/^9\s/.test(category) || /\bpass(es)?\b/i.test(category)) return "passes";
