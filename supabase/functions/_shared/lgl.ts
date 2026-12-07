@@ -120,6 +120,56 @@ export async function findConstituentByEmail(
   return { ok: true, id: null };
 }
 
+/** A donor's mailing address as LGL takes it (POST street_addresses: street, city, state, postal_code). */
+export interface LglStreetAddress {
+  street: string;
+  city: string;
+  state: string;
+  postal_code: string;
+}
+
+/** The address on a donation row, or null when the donor gave none. */
+export function lglAddressOf(d: Record<string, any>): LglStreetAddress | null {
+  if (!d.donor_street || !d.donor_city || !d.donor_state || !d.donor_postal_code) return null;
+  return { street: d.donor_street, city: d.donor_city, state: d.donor_state, postal_code: d.donor_postal_code };
+}
+
+const norm = (v: unknown) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/**
+ * Whether a constituent already holds this address: same street and same
+ * five-digit ZIP, ignoring case and punctuation ("123 Main St." = "123 main st").
+ * Errs towards "already there": a second copy of an address is clutter staff
+ * must clean up, which is the problem this feature exists to reduce.
+ */
+export function hasAddress(existing: any[], a: LglStreetAddress): boolean {
+  const street = norm(a.street);
+  const zip = norm(a.postal_code).slice(0, 5);
+  return existing.some((e) => norm(e?.street) === street && norm(e?.postal_code ?? e?.zip5).slice(0, 5) === zip);
+}
+
+/**
+ * Add the donor's address to a constituent LGL already had (found by email).
+ * Read first and add only if it is new, and never as their preferred address:
+ * the one LGL holds may be the one staff mail to. A failed read adds nothing,
+ * for the same reason a failed search creates nobody (findConstituentByEmail).
+ */
+export async function addAddressToConstituent(
+  headers: Record<string, string>,
+  constituentId: string,
+  a: LglStreetAddress,
+): Promise<{ ok: true; added: boolean } | { ok: false; detail: string }> {
+  const base = `${LGL_BASE}/constituents/${encodeURIComponent(constituentId)}/street_addresses`;
+  const res = await fetch(`${base}?limit=50`, { headers });
+  if (!res.ok) return { ok: false, detail: `read ${res.status}: ${(await res.text()).slice(0, 200)}` };
+  const json = await res.json();
+  const existing = Array.isArray(json) ? json : (json?.items ?? []);
+  if (hasAddress(existing, a)) return { ok: true, added: false };
+  const add = await fetch(base, { method: 'POST', headers, body: JSON.stringify({ ...a, is_preferred: false }) });
+  if (!add.ok) return { ok: false, detail: `add ${add.status}: ${(await add.text()).slice(0, 200)}` };
+  return { ok: true, added: true };
+}
+
 export async function syncDonationToLgl(
   admin: any,
   donationId: string,
@@ -131,7 +181,7 @@ export async function syncDonationToLgl(
   const { data: d, error: dErr } = await admin
     .from('donations')
     .select(
-      'id, amount_cents, donor_name, donor_email, donor_phone, dedication_type, dedicate_to, message, status, source, lgl_gift_id, lgl_constituent_id, created_at',
+      'id, amount_cents, donor_name, donor_email, donor_phone, donor_street, donor_city, donor_state, donor_postal_code, dedication_type, dedicate_to, message, status, source, lgl_gift_id, lgl_constituent_id, created_at',
     )
     .eq('id', donationId)
     .maybeSingle();
@@ -183,6 +233,10 @@ export async function syncDonationToLgl(
   try {
     // 1. Resolve constituent — reuse cached id, else search by email, else create.
     let constituentId: string | null = d.lgl_constituent_id ?? null;
+    const address = lglAddressOf(d);
+    // Whether the address went in with a new constituent; otherwise it is
+    // added to the existing one after the gift (step 3).
+    let addressSent = false;
 
     if (!constituentId) {
       const found = await findConstituentByEmail(headers, d.donor_email);
@@ -222,6 +276,10 @@ export async function syncDonationToLgl(
         payload.phone_numbers = [
           { number: d.donor_phone, phone_number_type_id: 1, is_preferred: true },
         ];
+      }
+      if (address) {
+        payload.street_addresses = [{ ...address, is_preferred: true }];
+        addressSent = true;
       }
       const cRes = await fetch(`${LGL_BASE}/constituents`, {
         method: 'POST',
@@ -265,13 +323,25 @@ export async function syncDonationToLgl(
     }
     const gJson = await gRes.json();
 
+    // 3. The donor's address, on a constituent LGL already had. The gift is in
+    // either way: an address that did not go in is noted on the row for staff,
+    // never a reason to fail or repeat the gift.
+    let addressNote: string | null = null;
+    if (address && !addressSent) {
+      const added = await addAddressToConstituent(headers, constituentId, address);
+      if (!added.ok) {
+        console.error('[lgl] address not added', added.detail);
+        addressNote = `Gift synced, but the donor's mailing address was not added to LGL (${added.detail}). Add it there by hand.`;
+      }
+    }
+
     await admin
       .from('donations')
       .update({
         lgl_constituent_id: constituentId,
         lgl_gift_id: String(gJson.id),
         lgl_synced_at: new Date().toISOString(),
-        lgl_sync_error: null,
+        lgl_sync_error: addressNote,
       })
       .eq('id', d.id);
 

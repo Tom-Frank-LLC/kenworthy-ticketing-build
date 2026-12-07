@@ -940,6 +940,7 @@ export default function Showing() {
       phone: string;
       newsletter: boolean;
       smsConsent: boolean;
+      donorAddress?: { street: string; city: string; state: string; postalCode: string } | null;
     };
   }) => {
     // A tab left open across the end of the show still holds a rendered buy
@@ -984,6 +985,9 @@ export default function Showing() {
         tickets: buildTicketDescriptors(),
         payment_method: 'card',
         donation_cents: donationCents,
+        // Only with a gift, and only if the buyer ticked "Add my mailing
+        // address to my donor record" (BRIEF-donor-address).
+        donor_address: donationCents > 0 ? opts.guest?.donorAddress ?? null : null,
         source_id: opts.sourceId,
         idempotency_key: idempotencyKeyRef.current,
         turnstile_token: turnstile.token,
@@ -1129,6 +1133,7 @@ export default function Showing() {
       phone: string;
       newsletter: boolean;
       smsConsent: boolean;
+      donorAddress: { street: string; city: string; state: string; postalCode: string } | null;
     },
     sourceId: string,
   ) => {

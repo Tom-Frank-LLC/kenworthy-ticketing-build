@@ -9,7 +9,7 @@ import {
   squareErrorMessage,
 } from "../_shared/square.ts";
 import { buildTicketOrder, orderRequestBody } from "../_shared/square-order.ts";
-import { donorTextError, settleDonation } from "../_shared/donations.ts";
+import { addressColumns, donorTextError, readDonorAddress, settleDonation } from "../_shared/donations.ts";
 import { LIMITS, RATE_LIMIT_REFUSAL, callerIp, checkRateLimit } from "../_shared/rate_limit.ts";
 import { BOT_CHECK_REFUSAL, verifyTurnstile } from "../_shared/turnstile.ts";
 import { PAYMENTS_UNAVAILABLE, BOX_OFFICE_PHONE, publicDeclineMessage } from "../_shared/public_errors.ts";
@@ -123,6 +123,9 @@ Deno.serve(async (req) => {
     donorName, donorEmail, donorPhone, dedicateTo, notifyName, notifyEmail, message,
   });
   if (textError) return json({ error: textError }, 400);
+  // Optional: the donor ticked "Add my mailing address to my donor record".
+  const address = readDonorAddress(body.donorAddress);
+  if (!address.ok) return json({ error: address.error }, 400);
 
   // Fails closed — see _shared/turnstile.ts. After the free checks, so a typo
   // the donor can fix does not spend their token; before any row or charge.
@@ -165,6 +168,7 @@ Deno.serve(async (req) => {
       notify_name: notifyName,
       notify_email: notifyEmail,
       message,
+      ...addressColumns(address.address),
       status: "pending",
       user_id: userId,
       source: "donate_page",

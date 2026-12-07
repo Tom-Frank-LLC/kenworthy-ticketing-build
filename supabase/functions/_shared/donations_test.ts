@@ -292,3 +292,31 @@ Deno.test('a stored row cannot carry a link into either email, whatever wrote it
   assertEquals(summary.receiptUrl, 'https://squareup.com/receipt/preview/abc');
   assertEquals(withoutLinks(null), null);
 });
+
+// --- The donor's mailing address (BRIEF-donor-address) ----------------------
+
+import { addressColumns, readDonorAddress } from './donations.ts';
+
+Deno.test('no address, or a blank one, is no address', () => {
+  for (const raw of [undefined, null, {}, { street: ' ', city: '', state: '', postalCode: '' }]) {
+    assertEquals(readDonorAddress(raw), { ok: true, address: null });
+  }
+  assertEquals(addressColumns(null), { donor_street: null, donor_city: null, donor_state: null, donor_postal_code: null });
+});
+
+Deno.test('a whole address is kept, tidied', () => {
+  const r = readDonorAddress({ street: ' 508  S Main St ', city: 'Moscow', state: 'ID', postalCode: '83843' });
+  assertEquals(r, { ok: true, address: { street: '508 S Main St', city: 'Moscow', state: 'ID', postalCode: '83843' } });
+});
+
+Deno.test('half an address is refused, naming what is missing', () => {
+  const r = readDonorAddress({ street: '508 S Main St', city: '', state: 'ID', postalCode: '' });
+  assertEquals(r.ok, false);
+  if (!r.ok) assertStringIncludes(r.error, 'city, ZIP code');
+});
+
+Deno.test('an over-long or malformed address is refused', () => {
+  assertEquals(readDonorAddress({ street: 'x'.repeat(201), city: 'a', state: 'b', postalCode: 'c' }).ok, false);
+  assertEquals(readDonorAddress('508 S Main St').ok, false);
+  assertEquals(readDonorAddress(['a']).ok, false);
+});

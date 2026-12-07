@@ -39,7 +39,7 @@ export default function LglTab() {
     setLoading(true);
     const [donRes, cfgRes] = await Promise.all([
       supabase.from('donations')
-        .select('id, donor_name, donor_email, amount_cents, status, created_at, source, lgl_gift_id, lgl_constituent_id, lgl_synced_at, lgl_sync_error, confirmation_sent_at, confirmation_error, notify_email, notify_sent_at, notify_error')
+        .select('id, donor_name, donor_email, donor_street, donor_city, donor_state, donor_postal_code, amount_cents, status, created_at, source, lgl_gift_id, lgl_constituent_id, lgl_synced_at, lgl_sync_error, confirmation_sent_at, confirmation_error, notify_email, notify_sent_at, notify_error')
         .eq('status', 'completed')
         .order('created_at', { ascending: false })
         .limit(200),
@@ -219,6 +219,21 @@ export default function LglTab() {
                   <p className="text-xs text-muted-foreground font-serif truncate">
                     {r.donor_email || 'No email on file'} • {format(new Date(r.created_at), 'MMM d, yyyy')}
                   </p>
+                  {/* The donor ticked "Add my mailing address to my donor
+                      record". It is what lets staff match this gift to a donor
+                      LGL already knows (BRIEF-donor-address). */}
+                  {r.donor_street && (
+                    <p className="text-xs text-muted-foreground font-serif truncate">
+                      Mailing address: {r.donor_street}, {r.donor_city}, {r.donor_state} {r.donor_postal_code}
+                    </p>
+                  )}
+                  {/* Synced, but something beside the gift did not go in
+                      (the address, today). Not a failure, so not counted as one. */}
+                  {r.lgl_sync_error && r.lgl_gift_id && (
+                    <p className="text-xs text-foreground font-serif mt-0.5">
+                      <AlertCircle className="h-3 w-3 inline mr-1" />{r.lgl_sync_error}
+                    </p>
+                  )}
                   {r.lgl_sync_error && !r.lgl_gift_id && (
                     <p className="text-xs text-destructive font-serif truncate mt-0.5">
                       <AlertCircle className="h-3 w-3 inline mr-1" />{r.lgl_sync_error}

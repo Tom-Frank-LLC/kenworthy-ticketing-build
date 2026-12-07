@@ -17,6 +17,8 @@ import { saveDonatePageCopy, useDonatePageCopy, type DonatePageCopy } from '@/li
 import { useCanEditPages, usePageEditing } from '@/lib/pageEdit';
 import { EditPageBar } from '@/components/pageEdit/EditPageBar';
 import { EditableRichText, EditableText } from '@/components/pageEdit/Editable';
+import { DonorAddressFields } from '@/components/DonorAddressFields';
+import { EMPTY_DONOR_ADDRESS, donorAddressError, donorAddressPayload, type DonorAddressDraft } from '@/lib/donorAddress';
 
 /**
  * The server's caps (DONATION_TEXT_CAPS in supabase/functions/_shared/
@@ -59,6 +61,9 @@ export default function Donate() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  // Optional, for the donor record in Little Green Light (BRIEF-donor-address).
+  const [address, setAddress] = useState<DonorAddressDraft>(EMPTY_DONOR_ADDRESS);
+  const [addressTried, setAddressTried] = useState(false);
   // The donor's own answer, as on the ticket form. Ticked by default; it only
   // ever means "yes" because they left it ticked, and Mailchimp still asks them
   // to confirm by email before they join the list.
@@ -103,6 +108,12 @@ export default function Donate() {
       fail('Your name and email are required for the receipt.');
       return;
     }
+    const addressError = donorAddressError(address);
+    if (addressError) {
+      setAddressTried(true);
+      fail(addressError);
+      return;
+    }
     if (!cardRef.current) {
       fail('Card form is not ready yet — give it a moment.');
       return;
@@ -137,6 +148,7 @@ export default function Donate() {
           donorName: name.trim(),
           donorEmail: email.trim(),
           donorPhone: phone.trim() || null,
+          donorAddress: donorAddressPayload(address),
           dedicationType: dedicationType || null,
           dedicateTo: dedicationType ? dedicateTo.trim() : null,
           notifyName: dedicationType ? notifyName.trim() : null,
@@ -366,6 +378,9 @@ export default function Donate() {
               >
                 Email me about upcoming films, performances, and Kenworthy news.
               </Label>
+            </div>
+            <div className="sm:col-span-2">
+              <DonorAddressFields value={address} onChange={setAddress} showErrors={addressTried} disabled={submitting} />
             </div>
           </div>
 

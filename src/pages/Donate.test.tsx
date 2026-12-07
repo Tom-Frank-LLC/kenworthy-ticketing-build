@@ -124,6 +124,49 @@ describe('Donate newsletter', () => {
 });
 
 /**
+ * "Add my mailing address to my donor record" (BRIEF-donor-address): optional,
+ * unticked, and sent only when ticked and whole.
+ */
+describe('Donate mailing address', () => {
+  beforeEach(() => {
+    invokeFunction.mockReset();
+    invokeFunction.mockResolvedValue({ success: true, receiptUrl: null });
+  });
+
+  it('sends no address when the box is left unticked', async () => {
+    render(<Donate />);
+    expect(screen.getByRole('checkbox', { name: /Add my mailing address/ })).not.toBeChecked();
+    expect(screen.queryByLabelText(/Street address/)).not.toBeInTheDocument();
+    fillDonor();
+    await donate();
+    expect(invokeFunction.mock.calls[0][1]).toMatchObject({ donorAddress: null });
+  });
+
+  it('sends the address once ticked and whole, and refuses half of one first', async () => {
+    render(<Donate />);
+    fillDonor();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Add my mailing address/ }));
+    fireEvent.change(screen.getByLabelText(/Street address/), { target: { value: '508 S Main St' } });
+    const button = screen.getByRole('button', { name: /^Donate/ });
+    await waitFor(() => expect(button).not.toBeDisabled());
+    // The form's own required fields stop it here, in the browser; the page's
+    // check (donorAddressError) and the server's are behind that.
+    expect(screen.getByLabelText(/^City/)).toBeRequired();
+    fireEvent.click(button);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(invokeFunction).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/^City/), { target: { value: 'Moscow' } });
+    fireEvent.change(screen.getByLabelText(/^State/), { target: { value: 'ID' } });
+    fireEvent.change(screen.getByLabelText(/^ZIP code/), { target: { value: '83843' } });
+    await donate();
+    expect(invokeFunction.mock.calls[0][1]).toMatchObject({
+      donorAddress: { street: '508 S Main St', city: 'Moscow', state: 'ID', postalCode: '83843' },
+    });
+  });
+});
+
+/**
  * A refused gift used to be reported only by a toast that was gone in seconds
  * (BRIEF-checkout-error-visibility). The banner is what stays.
  */
