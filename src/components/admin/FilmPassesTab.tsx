@@ -12,7 +12,7 @@ import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { PASS_IMAGE_BUCKET, passImageUrl } from '@/lib/passImage';
 import {
   Plus, Trash2, CreditCard, DollarSign, Loader2, Ban,
-  Package, Mail, Store, ScanLine, Pencil, Search, X, BarChart3,
+  Package, Mail, Store, ScanLine, Pencil, Search, X, BarChart3, DoorOpen,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { invokeFunction } from '@/lib/functions';
@@ -28,6 +28,7 @@ import {
 import { MailQueueCard } from './MailQueueCard';
 import { CollapsibleSection } from './CollapsibleSection';
 import { PassSalesSection } from './PassSalesSection';
+import { DoorAdmissionsSection } from './DoorAdmissionsSection';
 import { PassEligibilityPanel } from './PassEligibilityPanel';
 import type { PassTypeOption } from '@/lib/passEligibility';
 
@@ -737,6 +738,19 @@ export default function FilmPassesTab() {
         description="Every pass sold in Square, on the register, Square Online and this website"
       >
         <PassSalesSection />
+      </CollapsibleSection>
+
+      {/* Door admissions — passes redeemed at the door on the Square register,
+          placed on showings, and the ones that need a showing chosen
+          (BRIEF-square-sales-mirror piece 3). Closed by default, like the
+          report above it. */}
+      <CollapsibleSection
+        id="passes.door-admissions"
+        title="Door admissions"
+        icon={DoorOpen}
+        description="Passes redeemed at the door on the Square register, by showing"
+      >
+        <DoorAdmissionsSection />
       </CollapsibleSection>
 
       {/* Pass Types */}

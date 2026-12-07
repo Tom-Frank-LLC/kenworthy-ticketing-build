@@ -22,6 +22,8 @@ const ROWS = [
 
 // Rows for one test to use in place of ROWS.
 let rowsOverride: Record<string, unknown>[] | null = null;
+// What square_door_admissions answers (pass holders let in on the Square register).
+let doorRows: Record<string, unknown>[] = [];
 
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
@@ -30,7 +32,7 @@ vi.mock('@/integrations/supabase/client', () => ({
         in: () => ({ eq: () => ({ order: () => Promise.resolve({ data: (rowsOverride ?? ROWS).map(r => ({ ...r })), error: null }) }) }),
       }),
     }),
-    rpc: () => Promise.resolve({ data: [], error: null }),
+    rpc: (name: string) => Promise.resolve({ data: name === 'square_door_admissions' ? doorRows : [], error: null }),
   },
 }));
 vi.mock('@/lib/fetchAllRows', () => ({ fetchAllRows: () => Promise.resolve({ data: [], error: null }) }));
@@ -67,6 +69,7 @@ const rowOf = (name: string) => screen.getByText(name).closest('tr')!;
 
 beforeEach(() => {
   rowsOverride = null;
+  doorRows = [];
   checkIn.mockReset().mockResolvedValue({ checkedIn: true, scannedAt: '2026-12-12T21:55:00Z', problem: null });
   undo.mockReset().mockResolvedValue({ checkedIn: false, scannedAt: null, problem: null });
   toastSuccess.mockReset();
@@ -147,5 +150,26 @@ describe('ticket types on the ticket holders list', () => {
     await screen.findByText('Ann');
     expect(screen.queryByRole('columnheader', { name: 'Ticket type' })).toBeNull();
     expect(screen.queryByText(/No type/)).toBeNull();
+  });
+});
+
+// BRIEF-square-sales-mirror piece 3: pass holders let in at the door on the
+// Square register are people, not seats, so they sit beside the seat count.
+describe('pass holders admitted at the door', () => {
+  it('shows them beside the seats sold, by pass, and never adds them to the seats', async () => {
+    doorRows = [
+      { showing_id: 's1', item_name: 'Kenworthy Film Pass Redeemed', admitted: 7 },
+      { showing_id: 's1', item_name: 'Free Film Redeemed', admitted: '2' },
+    ];
+    open();
+    expect(await screen.findByText('+ 9 on a pass at the door')).toBeTruthy();
+    expect(screen.getByText(/Kenworthy Film Pass 7 · Free Film 2/)).toBeTruthy();
+    expect(screen.getByText('2 of 300 seats sold')).toBeTruthy();
+  });
+
+  it('says nothing when none were admitted that way', async () => {
+    open();
+    await screen.findByText('Rita Moreno');
+    expect(screen.queryByText(/on a pass at the door/)).toBeNull();
   });
 });
