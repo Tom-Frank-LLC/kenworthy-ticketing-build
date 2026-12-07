@@ -70,8 +70,8 @@ From the Square copy (`square_sale_lines`):
 
 - No account is chosen. The accountant picks one for "Fall Fundraiser" on the
   export screen (it shows as UNMAPPED until then).
-- Reports built later on the Square copy (piece 4 of the Square plan) must use
-  the same rule; `square_sale_lines` still shows these lines with no category.
+- Reports on the Square copy use the same rule through `square_report_category`
+  (BRIEF-square-sales-report); `square_sale_lines` itself still has no category for them.
 - Square itself is unchanged. A "Fall Fundraiser" item or category in Square's
   catalog would make future invoices arrive categorised; that is a Square write
   and a staff decision.

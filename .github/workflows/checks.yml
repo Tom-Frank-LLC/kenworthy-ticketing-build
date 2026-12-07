@@ -43,4 +43,4 @@ jobs:
       - run: |
           shopt -s globstar
           deno check --node-modules-dir=none supabase/functions/**/*.ts
-      - run: deno test --node-modules-dir=none --allow-env supabase/functions
+      - run: deno test --node-modules-dir=none --allow-env --allow-read supabase/functions

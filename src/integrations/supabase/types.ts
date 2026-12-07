@@ -4204,6 +4204,46 @@ export type Database = {
           net_sales_cents: number
         }[]
       }
+      square_report_bucket: { Args: { p_category: string }; Returns: string }
+      square_report_category: {
+        Args: { p_category: string; p_item: string }
+        Returns: string
+      }
+      square_sales_by_category: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          bucket: string
+          category: string
+          quantity: number
+          gross_cents: number
+          discount_cents: number
+          returned_cents: number
+          net_cents: number
+        }[]
+      }
+      square_sales_by_day: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          sale_date: string
+          tickets_cents: number
+          concessions_cents: number
+          passes_cents: number
+          rentals_cents: number
+          other_cents: number
+          net_cents: number
+        }[]
+      }
+      square_sales_by_item: {
+        Args: { p_from: string; p_to: string; p_category: string }
+        Returns: {
+          item_name: string
+          quantity: number
+          gross_cents: number
+          discount_cents: number
+          returned_cents: number
+          net_cents: number
+        }[]
+      }
       ticket_hold_window: { Args: never; Returns: string }
     }
     Enums: {

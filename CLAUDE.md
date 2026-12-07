@@ -66,10 +66,11 @@ npx tsc -p tsconfig.app.json --noEmit   # NOT bare `tsc --noEmit`
 npm run check:worker                    # the Cloudflare Worker in worker/ (no DOM)
 npx vitest run                          # src/ and worker/ tests
 deno check supabase/functions/**/*.ts    # build/vitest never touch these
-deno test --allow-env supabase/functions
+deno test --allow-env --allow-read supabase/functions
 sh supabase/tests/pricing_rpc/run.sh   # needs Docker. The pricing function, against Square's own totals
 sh supabase/tests/boot/run.sh          # needs Docker. Bundles and boots every function as deploy would
 supabase db query --linked -f supabase/tests/anon_surface/surface.sql   # read-only; what anon can reach. 0 rows
+supabase db query --linked -f supabase/tests/report_bucket/check.sql   # read-only; SQL report rules vs the shared cases. 0 rows
 ```
 
 Bare `tsc --noEmit` **checks nothing**: `tsconfig.json` is solution-style with
@@ -79,7 +80,7 @@ exits 0. It looks like a passing check and is not one.
 `npm run build` and `vitest` cover `src/` only. Edge functions are never
 compiled by either, so a broken function ships green.
 
-`.github/workflows/checks.yml` runs every check above except the three that
+`.github/workflows/checks.yml` runs every check above except the four that
 need Docker or a linked project, on each PR and push to main. Before it existed
 (Oct 2026) the only PR check was Cloudflare's build, and tsc, check:worker,
 vitest and deno check had all gone red on main unnoticed. `wrangler` is pinned
