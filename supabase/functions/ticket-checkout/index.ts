@@ -53,7 +53,7 @@ import {
 } from '../_shared/pricing.ts';
 import { deliverConfirmation } from '../_shared/deliver.ts';
 import { MAX_TICKETS_PER_REQUEST, ticketLimitError } from '../_shared/ticket_limit.ts';
-import { settleDonation } from '../_shared/donations.ts';
+import { addressColumns, readDonorAddress, settleDonation } from '../_shared/donations.ts';
 import {
   EMAIL_RE,
   authenticatedUser,
@@ -166,6 +166,12 @@ Deno.serve(async (req: Request) => {
   const donation = readDonationCents(body.donation_cents);
   if (!donation.ok) return json({ error: donation.error }, 400);
   const donationCents = donation.cents;
+  // The donor's mailing address, if they ticked "Add my mailing address to my
+  // donor record" beside the gift. Checked here, before any charge, because the
+  // gift row is written after the charge and must not then be refused. Kept
+  // only with a gift: an address is not asked for on a ticket alone.
+  const donorAddress = readDonorAddress(body.donor_address);
+  if (!donorAddress.ok) return json({ error: donorAddress.error }, 400);
 
   // A promo code, if the buyer applied one (BRIEF-promo-codes). Never trusted
   // for anything but its text: the database decides whether it exists, applies
@@ -721,6 +727,7 @@ Deno.serve(async (req: Request) => {
         donor_name: contact.name || 'Kenworthy patron',
         donor_email: contact.email || null,
         donor_phone: contact.phone || null,
+        ...addressColumns(donorAddress.address),
         status: 'completed',
         source: 'ticket_checkout',
         payment_channel: 'online',

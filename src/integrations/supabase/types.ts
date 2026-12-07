@@ -612,9 +612,13 @@ export type Database = {
           created_at: string
           dedicate_to: string | null
           dedication_type: string | null
+          donor_city: string | null
           donor_email: string | null
           donor_name: string
+          donor_postal_code: string | null
           donor_phone: string | null
+          donor_state: string | null
+          donor_street: string | null
           id: string
           lgl_constituent_id: string | null
           lgl_gift_id: string | null
@@ -641,9 +645,13 @@ export type Database = {
           created_at?: string
           dedicate_to?: string | null
           dedication_type?: string | null
+          donor_city?: string | null
           donor_email?: string | null
           donor_name: string
+          donor_postal_code?: string | null
           donor_phone?: string | null
+          donor_state?: string | null
+          donor_street?: string | null
           id?: string
           lgl_constituent_id?: string | null
           lgl_gift_id?: string | null
@@ -670,9 +678,13 @@ export type Database = {
           created_at?: string
           dedicate_to?: string | null
           dedication_type?: string | null
+          donor_city?: string | null
           donor_email?: string | null
           donor_name?: string
+          donor_postal_code?: string | null
           donor_phone?: string | null
+          donor_state?: string | null
+          donor_street?: string | null
           id?: string
           lgl_constituent_id?: string | null
           lgl_gift_id?: string | null

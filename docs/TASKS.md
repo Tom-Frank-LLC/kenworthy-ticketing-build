@@ -5,7 +5,7 @@
 > change a brief's frontmatter and re-run the script. Schema:
 > [`briefs/.frontmatter-schema.md`](briefs/.frontmatter-schema.md).
 
-**165 briefs** — 147 shipped, 5 built, 11 open, 0 needs triage, 2 closed.
+**166 briefs** — 147 shipped, 5 built, 12 open, 0 needs triage, 2 closed.
 
 ## Built, not deployed
 
@@ -23,6 +23,7 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 - `P1` **The box-office iPad takes cards through its Square Stand, from the Staff POS in the iOS app**<br>`feature` — [brief](briefs/BRIEF-ios-stand-reader.md)
 - `P1` **The platform keeps its own copy of every Square sale since 2022, and pass sales, door admissions, concessions and history read from it**<br>`data` — [brief](briefs/BRIEF-square-sales-mirror.md) · [notes](briefs/FINDINGS-square-sales-mirror.md)
 - `P2` **Comp tickets are issued but never delivered to the person receiving them**<br>`bug` — [brief](briefs/BRIEF-comp-ticket-delivery.md)
+- `P2` **Donors can add their mailing address to their donor record at checkout, and it reaches Little Green Light**<br>`feature` — [brief](briefs/BRIEF-donor-address.md)
 - `P2` **The Mailchimp campaign has never been able to send, because it queries a column that does not exist**<br>`bug` — [brief](briefs/BRIEF-mailchimp-campaign-dead-column.md)
 - `P2` **Settle the privacy model for media buckets, and fix the one place it already broke**<br>`security` — [brief](briefs/BRIEF-media-bucket-privacy-model.md)
 - `P2` **A released or failed card sale stops holding its assigned seat**<br>`bug` — [brief](briefs/BRIEF-seat-release-unique-index.md)

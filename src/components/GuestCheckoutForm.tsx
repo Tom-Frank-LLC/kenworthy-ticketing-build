@@ -11,6 +11,8 @@ import { SalesFinalNote } from '@/components/SalesFinalNote';
 import { CheckoutError } from '@/components/CheckoutError';
 import { CheckoutTurnstile } from '@/components/CheckoutTurnstile';
 import type { TurnstileGate } from '@/hooks/useTurnstileGate';
+import { DonorAddressFields } from '@/components/DonorAddressFields';
+import { EMPTY_DONOR_ADDRESS, donorAddressError, donorAddressPayload, type DonorAddressDraft } from '@/lib/donorAddress';
 
 interface GuestCheckoutFormProps {
   ticketCount: number;
@@ -55,6 +57,11 @@ interface GuestCheckoutFormProps {
        * and the server cannot infer that from the number alone.
        */
       smsConsent: boolean;
+      /**
+       * The mailing address for the donor record, when a gift is on the order
+       * and the buyer ticked the box; otherwise null (BRIEF-donor-address).
+       */
+      donorAddress: { street: string; city: string; state: string; postalCode: string } | null;
     },
     sourceId: string,
   ) => void;
@@ -88,6 +95,8 @@ export function GuestCheckoutForm({
   // also why nothing on this form is blocked when it is off: a purchase must be
   // completable without agreeing to texts.
   const [smsConsent, setSmsConsent] = useState(false);
+  // Offered beside a gift only: an address is never asked for on tickets alone.
+  const [donorAddress, setDonorAddress] = useState<DonorAddressDraft>(EMPTY_DONOR_ADDRESS);
   const [errors, setErrors] = useState<Record<string, string>>({});
   // "Email or phone is required" is about both contact fields, so both point at
   // it (and at the rule under them). It used to render as text after the
@@ -155,6 +164,8 @@ export function GuestCheckoutForm({
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       newErrors.email = 'Invalid email format';
     }
+    const addressError = donationAttached ? donorAddressError(donorAddress) : null;
+    if (addressError) newErrors.address = addressError;
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -167,6 +178,8 @@ export function GuestCheckoutForm({
   const contactPhone = COLLECT_PHONE ? phone.trim() : '';
   // Consent is only meaningful about a number we actually have.
   const smsOptIn = COLLECT_PHONE && smsConsent && contactPhone.length > 0;
+
+  const addressToSend = donationAttached ? donorAddressPayload(donorAddress) : null;
 
   const handleSubmit = async () => {
     // The button is disabled while this holds; Enter in a field is the other way in.
@@ -182,7 +195,7 @@ export function GuestCheckoutForm({
     // so there is no token to collect; hand back an empty source.
     if (isFree) {
       onPurchase(
-        { name: name.trim(), email: email.trim(), phone: contactPhone, newsletter, smsConsent: smsOptIn },
+        { name: name.trim(), email: email.trim(), phone: contactPhone, newsletter, smsConsent: smsOptIn, donorAddress: addressToSend },
         '',
       );
       return;
@@ -199,7 +212,7 @@ export function GuestCheckoutForm({
     try {
       const sourceId = await cardRef.current.tokenize();
       onPurchase(
-      { name: name.trim(), email: email.trim(), phone: contactPhone, newsletter, smsConsent: smsOptIn },
+      { name: name.trim(), email: email.trim(), phone: contactPhone, newsletter, smsConsent: smsOptIn, donorAddress: addressToSend },
       sourceId,
     );
     } catch (err) {
@@ -354,6 +367,16 @@ export function GuestCheckoutForm({
               Email me about upcoming films, performances, and Kenworthy news.
             </Label>
           </div>
+          {donationAttached && (
+            <div className="pt-1">
+              <DonorAddressFields
+                value={donorAddress}
+                onChange={setDonorAddress}
+                showErrors={Boolean(errors.address)}
+                disabled={busy}
+              />
+            </div>
+          )}
         </div>
       </div>
 

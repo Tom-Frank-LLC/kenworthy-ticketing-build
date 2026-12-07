@@ -229,6 +229,72 @@ export function donorTextError(t: DonorText): string | null {
   return null;
 }
 
+// ---------------------------------------------------------------------------
+// Mailing address — optional, and whole or not at all
+// ---------------------------------------------------------------------------
+
+/**
+ * A mailing address the donor chose to add to their donor record. Its one use
+ * is Little Green Light: staff merge an online gift into the donor they
+ * already know, and a name and an email were not enough to do that (staff,
+ * Dec 2026). Never emailed, so no link rule; US-shaped, so no country.
+ */
+export interface DonorAddress {
+  street: string;
+  city: string;
+  state: string;
+  postalCode: string;
+}
+
+/** Caps, matching the CHECK on donations (20261207035459). */
+export const ADDRESS_CAPS = { street: 200, city: 100, state: 50, postalCode: 20 } as const;
+
+/** The donations columns for an address, or all null for none. */
+export function addressColumns(a: DonorAddress | null) {
+  return {
+    donor_street: a?.street ?? null,
+    donor_city: a?.city ?? null,
+    donor_state: a?.state ?? null,
+    donor_postal_code: a?.postalCode ?? null,
+  };
+}
+
+/**
+ * The address in a request body, null when none was given, or a sentence for
+ * the donor. Absent, null, or every field blank all mean "no address": the box
+ * was not ticked. A partly filled address is refused, not half stored: the
+ * donor ticked the box meaning to give one, and a street with no town merges
+ * nobody.
+ */
+export function readDonorAddress(
+  raw: unknown,
+): { ok: true; address: DonorAddress | null } | { ok: false; error: string } {
+  if (raw === undefined || raw === null) return { ok: true, address: null };
+  if (typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, error: 'That mailing address could not be read.' };
+  const r = raw as Record<string, unknown>;
+  const field = (k: string) => (typeof r[k] === 'string' ? (r[k] as string).trim().replace(/\s+/g, ' ') : '');
+  const a: DonorAddress = {
+    street: field('street'),
+    city: field('city'),
+    state: field('state'),
+    postalCode: field('postalCode'),
+  };
+  if (!a.street && !a.city && !a.state && !a.postalCode) return { ok: true, address: null };
+  const labels: Record<keyof DonorAddress, string> = {
+    street: 'street address', city: 'city', state: 'state', postalCode: 'ZIP code',
+  };
+  const missing = (Object.keys(labels) as Array<keyof DonorAddress>).filter((k) => !a[k]).map((k) => labels[k]);
+  if (missing.length) {
+    return { ok: false, error: `Please add your ${missing.join(', ')}, or untick "Add my mailing address".` };
+  }
+  for (const k of Object.keys(labels) as Array<keyof DonorAddress>) {
+    if (a[k].length > ADDRESS_CAPS[k]) {
+      return { ok: false, error: `Your ${labels[k]} is too long — please keep it under ${ADDRESS_CAPS[k]} characters.` };
+    }
+  }
+  return { ok: true, address: a };
+}
+
 /**
  * The emails' view of a stored donation row. Every donor-typed field passes
  * through `withoutLinks` here, once, so neither email can carry a link whatever

@@ -98,6 +98,8 @@ describe('GuestCheckoutForm', () => {
           phone: '',
           newsletter: true,
           smsConsent: false,
+          // No gift on the order, so no address is asked for or sent.
+          donorAddress: null,
         },
         'cnon:card-nonce-ok',
       ),
@@ -368,6 +370,7 @@ describe('GuestCheckoutForm', () => {
             phone: '(208) 892-9752',
             newsletter: true,
             smsConsent: true,
+            donorAddress: null,
           },
           'cnon:card-nonce-ok',
         ),
@@ -458,6 +461,49 @@ describe('GuestCheckoutForm', () => {
       await waitFor(() =>
         expect(onPurchase).toHaveBeenCalledWith(
           expect.objectContaining({ email: 'sheri@example.com' }),
+          'cnon:card-nonce-ok',
+        ),
+      );
+    });
+
+    // BRIEF-donor-address: staff need more than a name to merge a gift into
+    // the donor Little Green Light already knows.
+    it('offers the mailing address beside a gift, and sends it only when ticked and whole', async () => {
+      const onPurchase = vi.fn();
+      render(
+        <GuestCheckoutForm
+          turnstile={gate()}
+          ticketCount={1}
+          total={9.48}
+          purchasing={false}
+          donationCents={100}
+          onPurchase={onPurchase}
+        />,
+      );
+      const payButton = await screen.findByRole('button', { name: /Pay/ });
+      await waitFor(() => expect(payButton).toBeEnabled());
+      fireEvent.change(emailField(), { target: { value: 'sheri@example.com' } });
+
+      // Unticked: no fields, nothing required.
+      expect(screen.queryByLabelText(/Street address/)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('checkbox', { name: /Add my mailing address to my donor record/ }));
+
+      // Ticked and half filled: refused before the card, naming what is missing.
+      fireEvent.change(screen.getByLabelText(/Street address/), { target: { value: '508 S Main St' } });
+      fireEvent.click(payButton);
+      const summary = await screen.findByRole('alert');
+      expect(within(summary).getByText(/Please add your city, state, ZIP code/)).toBeInTheDocument();
+      expect(onPurchase).not.toHaveBeenCalled();
+
+      fireEvent.change(screen.getByLabelText(/^City/), { target: { value: 'Moscow' } });
+      fireEvent.change(screen.getByLabelText(/^State/), { target: { value: 'ID' } });
+      fireEvent.change(screen.getByLabelText(/^ZIP code/), { target: { value: '83843' } });
+      fireEvent.click(payButton);
+      await waitFor(() =>
+        expect(onPurchase).toHaveBeenCalledWith(
+          expect.objectContaining({
+            donorAddress: { street: '508 S Main St', city: 'Moscow', state: 'ID', postalCode: '83843' },
+          }),
           'cnon:card-nonce-ok',
         ),
       );
