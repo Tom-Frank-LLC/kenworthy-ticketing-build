@@ -17,8 +17,15 @@ export interface DonorAddressDraft {
   postalCode: string;
 }
 
+/**
+ * The starting state on both forms. Ticked (Tom, 7 Dec 2026): the Donate page
+ * opens with the address fields showing, and so does a gift added to a ticket
+ * order. A donor who would rather not give it unticks the box. Ticket checkout
+ * reads and checks the address only while a gift is on the order, so a ticked
+ * box never holds up tickets alone.
+ */
 export const EMPTY_DONOR_ADDRESS: DonorAddressDraft = {
-  wanted: false,
+  wanted: true,
   street: '',
   city: '',
   state: '',

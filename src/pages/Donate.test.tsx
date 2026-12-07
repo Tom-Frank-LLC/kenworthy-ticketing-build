@@ -64,9 +64,15 @@ vi.mock('@/components/SquareCardForm', () => ({
 const render = (ui: ReactElement) =>
   rtlRender(<HelmetProvider><MemoryRouter>{ui}</MemoryRouter></HelmetProvider>);
 
-function fillDonor() {
+/** Name and email, and (the box opens ticked) a whole mailing address unless told not to. */
+function fillDonor({ address = true }: { address?: boolean } = {}) {
   fireEvent.change(screen.getByLabelText('Full Name'), { target: { value: 'Ada Lovelace King' } });
   fireEvent.change(screen.getByLabelText('Email (for receipt)'), { target: { value: 'ada@example.com' } });
+  if (!address) return;
+  fireEvent.change(screen.getByLabelText(/Street address/), { target: { value: '508 S Main St' } });
+  fireEvent.change(screen.getByLabelText(/^City/), { target: { value: 'Moscow' } });
+  fireEvent.change(screen.getByLabelText(/^State/), { target: { value: 'ID' } });
+  fireEvent.change(screen.getByLabelText(/^ZIP code/), { target: { value: '83843' } });
 }
 
 async function donate() {
@@ -125,7 +131,8 @@ describe('Donate newsletter', () => {
 
 /**
  * "Add my mailing address to my donor record" (BRIEF-donor-address): optional,
- * unticked, and sent only when ticked and whole.
+ * ticked when the page opens (Tom, 7 Dec 2026), and sent only when ticked and
+ * whole.
  */
 describe('Donate mailing address', () => {
   beforeEach(() => {
@@ -133,19 +140,21 @@ describe('Donate mailing address', () => {
     invokeFunction.mockResolvedValue({ success: true, receiptUrl: null });
   });
 
-  it('sends no address when the box is left unticked', async () => {
+  it('opens ticked, and sends no address once the donor unticks it', async () => {
     render(<Donate />);
-    expect(screen.getByRole('checkbox', { name: /Add my mailing address/ })).not.toBeChecked();
+    const box = screen.getByRole('checkbox', { name: /Add my mailing address/ });
+    expect(box).toBeChecked();
+    expect(screen.getByLabelText(/Street address/)).toBeInTheDocument();
+    fireEvent.click(box);
     expect(screen.queryByLabelText(/Street address/)).not.toBeInTheDocument();
-    fillDonor();
+    fillDonor({ address: false });
     await donate();
     expect(invokeFunction.mock.calls[0][1]).toMatchObject({ donorAddress: null });
   });
 
-  it('sends the address once ticked and whole, and refuses half of one first', async () => {
+  it('sends the address once whole, and refuses half of one first', async () => {
     render(<Donate />);
-    fillDonor();
-    fireEvent.click(screen.getByRole('checkbox', { name: /Add my mailing address/ }));
+    fillDonor({ address: false });
     fireEvent.change(screen.getByLabelText(/Street address/), { target: { value: '508 S Main St' } });
     const button = screen.getByRole('button', { name: /^Donate/ });
     await waitFor(() => expect(button).not.toBeDisabled());

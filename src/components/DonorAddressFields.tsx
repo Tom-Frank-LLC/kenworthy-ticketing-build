@@ -15,8 +15,9 @@ import { DONOR_ADDRESS_CAPS, type DonorAddressDraft } from '@/lib/donorAddress';
  * What the address does is let staff match the gift to the donor they already
  * know in Little Green Light (Tom, 6 Dec 2026).
  *
- * Unticked by default, and nothing is required while unticked: it is a favour
- * the donor may do us, never a step in paying.
+ * Ticked by default (Tom, 7 Dec 2026; see EMPTY_DONOR_ADDRESS), but always
+ * optional: unticking it removes the fields and nothing is required. It is a
+ * favour the donor may do us, never a step in paying.
  */
 export function DonorAddressFields({
   value,
