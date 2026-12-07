@@ -60,8 +60,10 @@ everything Square holds, and each gap becomes a reading of that copy.
    Migration `20261207180407` maps the 20 variations whose names carry an exact
    date and time (988 tickets, $10,493.00, 18 showings) and sets the import's
    read back to 1 July so it reads those orders again; imports are idempotent.
-   Five variations (90 tickets) need a person: Hadestown 22 Aug 12:30 has no
-   showing here, and two items carry no date. FINDINGS §5 and
+   Five more variations needed a person; Tom decided them on 7 Dec 2026, and
+   migration `20261207180943` creates the missing Hadestown 22 Aug 12:30 PM
+   showing and links all five (+87 net). Together: 25 variations, 1,075
+   tickets, $11,192.00, 20 showings. FINDINGS §5 and
    `docs/data/square-aug-sep-linking.csv`. No Square write.
 
 ## Out of scope

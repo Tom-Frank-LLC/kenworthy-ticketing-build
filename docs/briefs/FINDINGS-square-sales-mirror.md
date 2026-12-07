@@ -166,8 +166,9 @@ tier-limit triggers.
 | | variations | tickets | gross |
 |---|---|---|---|
 | **Linked** (name carries date and time, title matches, exactly one showing then) | 20 | 988 | $10,493.00 |
-| **Needs a person** | 5 | 90 | $699.00 |
+| **Linked on Tom's decision** (7 Dec 2026, below) | 5 | 87 net (90 sold, 3 returned) | $699.00 |
 | **Not a ticket** (beer, merch, popcorn, rentals, a sponsorship, a pass) | 19 | 498 | $5,664.43 |
+| **All linked** | 25 | **1,075** | **$11,192.00** |
 
 The Dec 4 audit's "≈1,450 lines, $14.9k" counted lines and included the
 not-a-ticket items; this is the measured split.
@@ -179,23 +180,26 @@ SF Scottish Fiddlers 2 Aug 164 · Hadestown 23 Aug 12:30 181 · Dust Bunny 7 Aug
 Cat Video Fest 23 Aug 4 PM 10 and 22 Aug 7 PM 3 · Camp Miasma 23 Aug 8 ·
 The Last Picture Shows 5.
 
-**Needs a person:**
-- Hadestown, three variations for **Saturday 22 Aug 12:30 PM** (62 tickets,
-  $475): the platform has no Hadestown showing that day. If it played, create
-  the showing, then map them.
+**Left for a person, then decided by Tom (7 Dec 2026)**, in migration
+`20261207180943_square_aug_sep_decided.sql`:
+- Hadestown, three variations for **Saturday 22 Aug 12:30 PM** (62 sold, 3
+  returned, $475): the platform had no Hadestown showing that day. **Tom: it
+  played; create it and link.** The showing `c8bdfa4b-bec1-42fe-b46c-f4080ad13c65`
+  is modelled on the 23 Aug 12:30 PM one: same film, venue, $8, 265 seats, no
+  tiers, active like its siblings, in the past so nothing can sell it. +59.
 - **"Hadestown ticket / Regular"** (27, $216, register): no date in the name.
   25 sold 27 Aug 6:24–7:28 PM (door sales for the 27 Aug 7 PM show), 2 on
-  30 Aug (probably 31 Aug). A variation maps to one showing; 27 Aug is the
-  better fit.
+  30 Aug. **Tom: the 27 Aug 7 PM showing.** +27, which brings that showing to
+  +113 in all.
 - **"Pcfr It Follows"** (1, $8, register, 21 Oct 8:17 PM): during the only
-  It Follows showing (21 Oct 7 PM).
+  It Follows showing. **Tom: that showing (21 Oct 7 PM).** +1.
 
 **Tiers.** A showing maps one variation per tier name, and these showings
 either have no tiers or already map each tier to another variation, so the new
 rows use the tier name `legacy-square:<variation id>` and their tickets import
 with no tier. That is how every untiered showing's imports look; on the two
-tiered showings (Hadestown 27 Aug, 86 Adult; The Last Picture Shows, 5 Adult)
-those tickets show without a type.
+tiered showings (Hadestown 27 Aug, 113; The Last Picture Shows, 5) those
+tickets show without a type.
 
 **July presales.** 121 of the 988 were sold in July for the 1–2 and 7 Aug
 shows. The re-read starts at 1 July so they count. The same re-read brings in
