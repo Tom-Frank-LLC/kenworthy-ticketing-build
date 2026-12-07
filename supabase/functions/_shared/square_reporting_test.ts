@@ -13,6 +13,8 @@ import {
   shape,
   topPerformersQuery,
   totalsQuery,
+  typedInCategory,
+  UNCATEGORIZED_ROW_LIMIT,
   uncategorizedQuery,
   venueDate,
 } from './square-reporting.ts';
@@ -367,4 +369,64 @@ Deno.test('the channel query counts only paid lines', () => {
   const q = categoryChannelQuery({ start: '2026-10-01', end: '2026-10-31' });
   assertEquals(q.dimensions, ['ItemTransactions.category_name', 'ItemTransactions.sales_channel_id']);
   assertEquals(q.filters?.[0].values, ['RECOGNIZED']);
+});
+
+// Tom, 7 Dec 2026: typed-in Fall Fundraiser lines are their own category, not tickets.
+Deno.test('typed-in Fall Fundraiser lines leave Uncategorized for their own category', () => {
+  const item = (name: string, id: string, gross: number, qty: number) => ({
+    'ItemTransactions.item_name': name,
+    'ItemTransactions.sales_channel_id': id,
+    'ItemTransactions.sales_gross_amount': gross,
+    'ItemTransactions.items_sold_count': qty,
+  });
+  const ch = (category: string, id: string, gross: number) => ({
+    'ItemTransactions.category_name': category,
+    'ItemTransactions.sales_channel_id': id,
+    'ItemTransactions.sales_gross_amount': gross,
+  });
+  const p = shape({
+    range: { start: '2026-08-01', end: '2026-08-31' }, granularity: 'day',
+    totalsRows: TOTALS, topRows: [], refundRows: [], categoryRowLimit: 10000,
+    categoryRows: [catRow('6 Live Event Tickets', 200, 10, '2026-08-01'), catRow('Uncategorized', 1700, 40, '2026-08-01')],
+    channelRows: [
+      ch('6 Live Event Tickets', CHANNELS.in_person.id, 200),
+      ch('Uncategorized', CHANNELS.invoices.id, 1500),
+      ch('Uncategorized', CHANNELS.in_person.id, 200),
+    ],
+    uncategorizedRows: [
+      item('Fall Fundraiser Ticket', CHANNELS.invoices.id, 1200, 8),
+      item('Fall Fundraiser Tickets - 1 Table', CHANNELS.invoices.id, 300, 1),
+      item('Rehearsal Hours', CHANNELS.in_person.id, 120, 3),
+      item('Rehearsal Hours', CHANNELS.invoices.id, 0, 0),
+      item('Popcorn bag', CHANNELS.in_person.id, 80, 28),
+    ],
+  });
+  const cat = (n: string) => p.revenueByCategory.find((c) => c.name === n);
+  assertEquals(cat('Fall Fundraiser')?.amountCents, 150000);
+  assertEquals(cat('Fall Fundraiser')?.quantity, 9);
+  assertEquals(cat('Fall Fundraiser')?.channels, { invoices: 150000 });
+  assertEquals(cat('Uncategorized')?.amountCents, 20000);
+  assertEquals(cat('Uncategorized')?.channels, { in_person: 20000 });
+  // Not a ticket: Tickets Sold and the ticket revenue are unchanged.
+  assertEquals(p.totals.ticketsSold, 10);
+  assertEquals(bucketFor('Fall Fundraiser'), 'other');
+  // The Uncategorized list no longer shows them, and an item over two channels is one row.
+  assertEquals(p.uncategorized.map((u) => u.name), ['Rehearsal Hours', 'Popcorn bag']);
+  assertEquals(p.uncategorized[0].quantity, 3);
+  // The chart still sums to gross.
+  assertEquals(p.revenueByDay[0].totalCents, p.totals.grossSalesCents);
+});
+
+Deno.test('a catalogued fundraiser keeps Square\'s category; a cut-off item read moves nothing', () => {
+  assertEquals(typedInCategory('Fall Fundraiser Ticket'), 'Fall Fundraiser');
+  assertEquals(typedInCategory('fall fundraising raffle'), 'Fall Fundraiser');
+  assertEquals(typedInCategory('Spring Gala'), null);
+  assertEquals(typedInCategory(null), null);
+  const rows = Array.from({ length: UNCATEGORIZED_ROW_LIMIT }, (_, i) => ({
+    'ItemTransactions.item_name': i === 0 ? 'Fall Fundraiser Ticket' : `Item ${i}`,
+    'ItemTransactions.sales_gross_amount': 1,
+    'ItemTransactions.items_sold_count': 1,
+  }));
+  const p = run([catRow('Uncategorized', 2000, 2000, '2026-07-21')], { uncategorizedRows: rows });
+  assertEquals(p.revenueByCategory.map((c) => c.name), ['Uncategorized']);
 });

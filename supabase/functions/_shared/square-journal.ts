@@ -29,13 +29,12 @@
 // Pure: queries and shaping only. The caller runs the queries and supplies the
 // mappings, so all of it is testable without Square or a database.
 
-import { type CubeQuery, cents, RECOGNIZED_ONLY } from "./square-reporting.ts";
+import { type CubeQuery, cents, RECOGNIZED_ONLY, typedInCategory, UNCATEGORIZED } from "./square-reporting.ts";
+
+export { UNCATEGORIZED };
 
 const ITEM_TIME = "ItemTransactions.local_reporting_timestamp";
 const SALES_TIME = "Sales.local_reporting_timestamp";
-
-/** Square's own label for items with no reporting category. */
-export const UNCATEGORIZED = "Uncategorized";
 
 /** The debit side. QuickBooks' built-in name; not a chart_of_accounts row. */
 export const DEPOSIT_ACCOUNT = "Undeposited Funds";
@@ -182,6 +181,16 @@ function readSource(row: any, kind: JournalSource["kind"], key: string): Journal
   };
 }
 
+/** Add one source's amounts into another (mapping and key stay the target's). */
+function addInto(into: JournalSource, s: JournalSource): void {
+  into.grossCents += s.grossCents;
+  into.discountCents += s.discountCents;
+  into.compsCents += s.compsCents;
+  into.returnsCents += s.returnsCents;
+  into.netCents += s.netCents;
+  into.quantity += s.quantity;
+}
+
 const isEmpty = (s: JournalSource) =>
   s.grossCents === 0 && s.discountCents === 0 && s.compsCents === 0 && s.returnsCents === 0;
 
@@ -200,23 +209,37 @@ export function buildJournal(input: {
   const accountById = new Map(accounts.map((a) => [a.id, a]));
 
   const sources: JournalSource[] = [];
+  const categories = new Map<string, JournalSource>();
+  const category = (name: string): JournalSource => {
+    let s = categories.get(name);
+    if (!s) {
+      s = readSource(null, "category", name);
+      s.accountId = find("square_category", name);
+      s.mappedBy = s.accountId ? "square_category" : null;
+      categories.set(name, s);
+      sources.push(s);
+    }
+    return s;
+  };
   let uncategorizedRow: any = null;
   for (const row of categoryRows ?? []) {
     const name = row?.["ItemTransactions.category_name"] ?? UNCATEGORIZED;
     if (name === UNCATEGORIZED) { uncategorizedRow = row; continue; }
-    const s = readSource(row, "category", name);
-    s.accountId = find("square_category", name);
-    s.mappedBy = s.accountId ? "square_category" : null;
-    sources.push(s);
+    addInto(category(name), readSource(row, "category", name));
   }
 
-  // Uncategorized, item by item. An item mapping wins; otherwise the item falls
-  // back to whatever Uncategorized itself is mapped to.
+  // Uncategorized, item by item. A typed-in item we report under a category of
+  // our own (the Fall Fundraiser; see typedInCategory) joins that category and
+  // takes its mapping, so every spelling of it books to one account. Otherwise
+  // an item mapping wins, and failing that the item falls back to whatever
+  // Uncategorized itself is mapped to.
   const uncategorizedAccount = find("square_category", UNCATEGORIZED);
   const items = (uncategorizedRows ?? []).map((row) =>
     readSource(row, "item", row?.["ItemTransactions.item_name"] ?? "(unnamed)")
   );
   for (const s of items) {
+    const ours = typedInCategory(s.key);
+    if (ours) { addInto(category(ours), s); continue; }
     const byItem = find("square_item", s.key);
     s.accountId = byItem ?? uncategorizedAccount;
     s.mappedBy = byItem ? "square_item" : uncategorizedAccount ? "square_category" : null;
