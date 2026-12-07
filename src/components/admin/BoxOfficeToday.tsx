@@ -43,8 +43,16 @@
  * thing: money taken at the counter. See docs/FINDINGS-pos-revenue-sources.md.
  *
  * Concessions reads $0.00 while CONCESSION_POS_ENABLED is off — the real
- * concession stand rings up on the theatre's own Square register, and that
- * money shows in the Square-sourced card below, not here.
+ * concession stand rings up on the theatre's own Square register.
+ *
+ * ## The stand, from Square (its own card)
+ *
+ * So the stand is read from the platform's copy of Square instead
+ * (`square_sales_by_day`, BRIEF-square-sales-mirror piece 4) and shown on a card
+ * of its own, labelled as Square's: folded into "this counter" it would make
+ * that card mean two things again. Net is before tax, after discounts, less
+ * refunds; the copy is refreshed every 5 minutes, so the last few sales can be
+ * missing. Before this, the stand showed as $0.00 here every day.
  */
 
 import { useCallback, useEffect, useState } from 'react';
@@ -53,7 +61,7 @@ import { venueDayBounds } from '@/lib/datetime';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { DollarSign, ShoppingCart, RotateCcw, RefreshCw, Loader2 } from 'lucide-react';
+import { DollarSign, ShoppingCart, RotateCcw, RefreshCw, Loader2, Popcorn } from 'lucide-react';
 
 interface Totals {
   /** The day's takings at this counter: the three lines below, summed. */
@@ -64,6 +72,8 @@ interface Totals {
   /** Seats sold for *today's showings*, whenever they were bought. */
   todaysTicketCount: number;
   refundCount: number;
+  /** The concession stand today from the Square copy, in dollars; null if it could not be read. */
+  standNet: number | null;
 }
 
 const money = (n: number) => `$${n.toFixed(2)}`;
@@ -75,6 +85,7 @@ const EMPTY: Totals = {
   concessionRevenue: 0,
   todaysTicketCount: 0,
   refundCount: 0,
+  standNet: 0,
 };
 
 export function BoxOfficeToday() {
@@ -86,11 +97,11 @@ export function BoxOfficeToday() {
   // midnight on a late event night.
   const load = useCallback(async () => {
     setLoading(true);
-    const { start, end } = venueDayBounds(new Date());
+    const { dayKey, start, end } = venueDayBounds(new Date());
     const from = start.toISOString();
     const to = end.toISOString();
 
-    const [ticketsRes, passRes, concessionRes, showingsRes] = await Promise.all([
+    const [ticketsRes, passRes, concessionRes, showingsRes, standRes] = await Promise.all([
       supabase.from('tickets').select('total_price, status')
         .gte('purchased_at', from).lt('purchased_at', to),
       supabase.from('film_pass_orders').select('amount_paid, status')
@@ -99,7 +110,11 @@ export function BoxOfficeToday() {
         .gte('created_at', from).lt('created_at', to),
       supabase.from('showings').select('id').eq('is_active', true)
         .gte('start_time', from).lt('start_time', to),
+      // sale_date is the venue-local date, so today's key is the whole day.
+      supabase.rpc('square_sales_by_day', { p_from: dayKey, p_to: dayKey }),
     ]);
+    const standRow = ((standRes.data ?? []) as unknown as Record<string, unknown>[])[0];
+    const standNet = standRes.error ? null : Number(standRow?.concessions_cents ?? 0) / 100;
 
     const tickets = ticketsRes.data ?? [];
     const confirmed = tickets.filter(r => r.status === 'confirmed');
@@ -125,6 +140,7 @@ export function BoxOfficeToday() {
       concessionRevenue,
       todaysTicketCount,
       refundCount: tickets.filter(r => r.status === 'refunded').length,
+      standNet,
     });
     setLoading(false);
   }, []);
@@ -133,7 +149,7 @@ export function BoxOfficeToday() {
 
   const {
     revenue, ticketRevenue, filmPassRevenue,
-    concessionRevenue, todaysTicketCount, refundCount,
+    concessionRevenue, todaysTicketCount, refundCount, standNet,
   } = t;
   // Stacked on a phone: three icon+text cards cannot share 375px, and the
   // third one spilled past the viewport. The dashboard does get opened on a
@@ -147,7 +163,8 @@ export function BoxOfficeToday() {
               directly beneath, reports the whole theatre, and will not match
               this. Unlabelled, that reads as one of them being broken. */}
           <p className="text-xs text-muted-foreground">
-            Rung through this build. The Square figures below cover the whole theatre.
+            Rung through this build, except the concession stand, which is Square's register. The Square
+            figures below cover the whole theatre.
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={load} disabled={loading}>
@@ -155,7 +172,7 @@ export function BoxOfficeToday() {
           <span className="ml-2">Refresh</span>
         </Button>
       </div>
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <Card className="glass">
         <CardContent className="pt-5 pb-4 flex items-start gap-3">
           <div className="rounded-full bg-primary/10 p-2.5">
@@ -183,6 +200,22 @@ export function BoxOfficeToday() {
                 <dd className="tabular-nums">{money(concessionRevenue)}</dd>
               </div>
             </dl>
+          </div>
+        </CardContent>
+      </Card>
+      <Card className="glass">
+        <CardContent className="pt-5 pb-4 flex items-start gap-3">
+          <div className="rounded-full bg-primary/10 p-2.5">
+            <Popcorn className="h-5 w-5 text-primary" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">Concession stand today — Square</p>
+            <p className="text-xl font-bold">{standNet === null ? '—' : money(standNet)}</p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {standNet === null
+                ? 'Could not read Square sales'
+                : 'Rung on the Square register. After discounts and refunds, before tax; updated every 5 minutes'}
+            </p>
           </div>
         </CardContent>
       </Card>

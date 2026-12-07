@@ -53,7 +53,7 @@ everything Square holds, and each gap becomes a reading of that copy.
    showing playing when it was rung: within 2 h before to 1 h after a start,
    which places 93% (single screen, never two candidates). The rest go on a
    "needs a show" list for staff to assign. Measured in FINDINGS §3.
-4. **Concessions and reports** read the copy, for any date range back to 2022:
+4. **Concessions and reports** (built 7 Dec 2026, BRIEF-square-sales-report) read the copy, for any date range back to 2022:
    Box Office → Today, and the reporting section.
 5. **Aug–Sep history** (built 7 Dec 2026). Link the unlinked Square items to
    their showings so those sales count (the ticket import then picks them up).

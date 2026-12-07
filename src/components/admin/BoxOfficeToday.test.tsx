@@ -34,8 +34,14 @@ vi.mock('@/integrations/supabase/client', () => {
         .then(res, rej);
     return b;
   };
-  return { supabase: { from: (t: string) => builder(t) } };
+  const rpc = (name: string, args: unknown) => {
+    calls.push(['rpc', name, args]);
+    return Promise.resolve(rpcResult[name] ?? { data: [], error: null });
+  };
+  return { supabase: { from: (t: string) => builder(t), rpc } };
 });
+
+const rpcResult: Record<string, { data: unknown; error: { message: string } | null }> = {};
 
 const { BoxOfficeToday } = await import('./BoxOfficeToday');
 
@@ -46,6 +52,7 @@ describe('BoxOfficeToday', () => {
   beforeEach(() => {
     calls.length = 0;
     for (const k of Object.keys(tables)) delete tables[k];
+    for (const k of Object.keys(rpcResult)) delete rpcResult[k];
     vi.useFakeTimers({ toFake: ['Date'] });
     // 7 PM Pacific on 1 Sep 2026 — already 2 Sep in UTC.
     vi.setSystemTime(new Date('2026-09-02T02:00:00Z'));
@@ -93,6 +100,26 @@ describe('BoxOfficeToday', () => {
     expect(await screen.findByText('Tickets for Today')).toBeInTheDocument();
     expect(await screen.findByText('3')).toBeInTheDocument();
     expect(argOf('tickets', 'in')).toEqual(['showing_id', ['s1']]);
+  });
+
+  it('shows the stand from the Square copy, for the venue day, on its own card', async () => {
+    rpcResult.square_sales_by_day = {
+      data: [{ sale_date: '2026-09-01', concessions_cents: 183325, tickets_cents: 50000, net_cents: 233325 }],
+      error: null,
+    };
+    render(<BoxOfficeToday />);
+    expect(await screen.findByText(/Concession stand today/)).toBeInTheDocument();
+    expect(await screen.findByText('$1833.25')).toBeInTheDocument();
+    // 7 PM Pacific on 1 Sep is 2 Sep in UTC; the stand's day is the venue's.
+    const call = calls.find(c => c[0] === 'rpc' && c[1] === 'square_sales_by_day');
+    expect(call?.[2]).toEqual({ p_from: '2026-09-01', p_to: '2026-09-01' });
+  });
+
+  it('says so when the stand cannot be read, rather than showing $0', async () => {
+    rpcResult.square_sales_by_day = { data: null, error: { message: 'Sales reports are for admins' } };
+    render(<BoxOfficeToday />);
+    expect(await screen.findByText('Could not read Square sales')).toBeInTheDocument();
+    expect(screen.getByText('—')).toBeInTheDocument();
   });
 
   it('names its source, because the Square card below will disagree', async () => {

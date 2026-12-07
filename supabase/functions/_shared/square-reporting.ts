@@ -149,6 +149,17 @@ export function typedInCategory(itemName: string | null | undefined): string | n
   return itemName && /^\s*fall\s+fundrais/i.test(itemName) ? FALL_FUNDRAISER : null;
 }
 
+/**
+ * The category a sale is reported under: Square's own, or for an item with
+ * none, typedInCategory's, or Uncategorized. The Square copy's SQL twin is
+ * `square_report_category` (with `square_report_bucket` for bucketFor); both
+ * are held to the cases in supabase/tests/report_bucket/check.sql.
+ */
+export function reportCategory(category: string | null | undefined, itemName: string | null | undefined): string {
+  if (category) return category;
+  return typedInCategory(itemName) ?? UNCATEGORIZED;
+}
+
 /** Square's dollars -> our cents. Floats arrive as 28747.479999999996. */
 export const cents = (dollars: unknown): number =>
   Math.round((Number(dollars) || 0) * 100);

@@ -25,6 +25,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { requireRole, roleGate } from "../_shared/callers.ts";
+import { venueDate } from "../_shared/square-reporting.ts";
 import {
   loadSquareConfig,
   squareErrorMessage,
@@ -733,40 +734,35 @@ async function laborSummary(
     const rateCents = s.wage?.hourly_rate?.amount ??
       wages.get(s.team_member_id)?.hourly_rate_cents ?? 0;
     const cost = hours * (rateCents / 100);
-    const day = s.start_at.slice(0, 10);
+    // The venue's date, as the sales below are dated. A UTC slice put every
+    // shift starting after 4 PM Pacific on the next day's sales.
+    const day = venueDate(new Date(s.start_at));
     const cur = dayLabor.get(day) || { hours: 0, cost: 0 };
     cur.hours += hours;
     cur.cost += cost;
     dayLabor.set(day, cur);
   }
 
-  // Pull sales per day: tickets + concession_sales
-  const dayBegin = begin.slice(0, 10);
-  const dayEnd = end.slice(0, 10);
-  const [{ data: tickets }, { data: cSales }] = await Promise.all([
-    supabase.from("tickets")
-      .select("total_price, processing_fee, created_at, payment_method")
-      .gte("created_at", dayBegin)
-      .lte("created_at", dayEnd + "T23:59:59")
-      .neq("payment_method", "comp"),
-    supabase.from("concession_sales")
-      .select("total, created_at")
-      .gte("created_at", dayBegin)
-      .lte("created_at", dayEnd + "T23:59:59"),
-  ]);
+  // Sales per venue day, from the platform's copy of Square
+  // (square_sales_by_day; BRIEF-square-sales-mirror piece 4): every ticket and
+  // stand sale, register included, net of discounts and refunds, before tax.
+  // This used to read `tickets.created_at` (a column tickets does not have, so
+  // the read failed and returned nothing) and `concession_sales` (empty: the
+  // stand rings up on Square's register), and so showed $0 revenue.
+  const dayBegin = venueDate(new Date(begin));
+  const dayEnd = venueDate(new Date(end));
+  const { data: dayRows, error: salesError } = await supabase.rpc("square_sales_by_day", {
+    p_from: dayBegin,
+    p_to: dayEnd,
+  });
+  if (salesError) throw new Error(`Square sales: ${salesError.message}`);
 
   const daySales = new Map<string, { tickets: number; concessions: number }>();
-  for (const t of (tickets || [])) {
-    const d = (t.created_at as string).slice(0, 10);
-    const cur = daySales.get(d) || { tickets: 0, concessions: 0 };
-    cur.tickets += Number(t.total_price || 0);
-    daySales.set(d, cur);
-  }
-  for (const s of (cSales || [])) {
-    const d = (s.created_at as string).slice(0, 10);
-    const cur = daySales.get(d) || { tickets: 0, concessions: 0 };
-    cur.concessions += Number(s.total || 0);
-    daySales.set(d, cur);
+  for (const r of (dayRows || []) as Array<Record<string, unknown>>) {
+    daySales.set(String(r.sale_date), {
+      tickets: Number(r.tickets_cents || 0) / 100,
+      concessions: Number(r.concessions_cents || 0) / 100,
+    });
   }
 
   // Merge keys

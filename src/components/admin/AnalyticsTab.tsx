@@ -26,6 +26,7 @@ import {
 } from 'recharts';
 import { tallyGenres } from '@/lib/genres';
 import { LaborVsSales } from './labor/LaborVsSales';
+import { SalesReportSection } from './SalesReportSection';
 
 /**
  * How many bars a ranked chart shows before the rest fold into "Other".
@@ -504,6 +505,18 @@ export default function AnalyticsTab() {
           </p>
         </>
       )}
+
+      {/* The concession stand and every other category, from the platform's
+          copy of Square rather than the Reporting API above: any range back
+          to 2022, and a category opens to its items. Its own range, like
+          Labor vs Sales below. */}
+      <CollapsibleSection
+        id="analytics.sales-by-category"
+        title="Sales by Category"
+        description="The concession stand, tickets, passes, rentals and the rest, for any period back to 2022. Has its own period."
+      >
+        <SalesReportSection />
+      </CollapsibleSection>
 
       {/* Labor against sales, from Square Labor. It lived under the Team tab
           until Sep 2026, but it is a number you read next to revenue, not
