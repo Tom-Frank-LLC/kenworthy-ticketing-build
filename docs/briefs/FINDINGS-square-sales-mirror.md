@@ -147,3 +147,63 @@ report follows Square, which is also what the QBO export reads.
 
 **Totals by year** (sold, all channels): 2022 87, 2023 438, 2024 504,
 2025 687, 2026 to 4 Dec 531.
+
+## 5. Aug–Sep ticket items never linked to a showing (piece 5, 7 Dec 2026)
+
+Read-only, production copy. Every EVENT-type Square variation sold since
+1 Aug 2026 (paid, not our own website orders) that is not in
+`showing_square_variations`, matched by hand against our showings. Row by row
+in `docs/data/square-aug-sep-linking.csv`.
+
+**How the import links a sale.** `square-link-sync` imports a Square line only
+when its `catalog_object_id` is in `showing_square_variations`; nothing guesses
+by name. Its read is incremental from `square_sales_sync_state.since`, which
+only moves forward, so a mapping added today does not by itself reach orders
+already read. Imports are idempotent (`UNIQUE tickets.square_import_ref`,
+`sq:<order>:<line uid>:<n>`) and exempt from the past-showing, capacity and
+tier-limit triggers.
+
+| | variations | tickets | gross |
+|---|---|---|---|
+| **Linked** (name carries date and time, title matches, exactly one showing then) | 20 | 988 | $10,493.00 |
+| **Needs a person** | 5 | 90 | $699.00 |
+| **Not a ticket** (beer, merch, popcorn, rentals, a sponsorship, a pass) | 19 | 498 | $5,664.43 |
+
+The Dec 4 audit's "≈1,450 lines, $14.9k" counted lines and included the
+not-a-ticket items; this is the measured split.
+
+Linked, tickets added per showing (Square's own count, no returns on any):
+SF Scottish Fiddlers 2 Aug 164 · Hadestown 23 Aug 12:30 181 · Dust Bunny 7 Aug
+145 · The Invite 1 Aug 67 and 2 Aug 76 · Hadestown 27 Aug 86 · Roger Rabbit
+20 Aug 82 · Event Horizon 48 · Divergent 48 · Dark City 39 · eXistenZ 26 ·
+Cat Video Fest 23 Aug 4 PM 10 and 22 Aug 7 PM 3 · Camp Miasma 23 Aug 8 ·
+The Last Picture Shows 5.
+
+**Needs a person:**
+- Hadestown, three variations for **Saturday 22 Aug 12:30 PM** (62 tickets,
+  $475): the platform has no Hadestown showing that day. If it played, create
+  the showing, then map them.
+- **"Hadestown ticket / Regular"** (27, $216, register): no date in the name.
+  25 sold 27 Aug 6:24–7:28 PM (door sales for the 27 Aug 7 PM show), 2 on
+  30 Aug (probably 31 Aug). A variation maps to one showing; 27 Aug is the
+  better fit.
+- **"Pcfr It Follows"** (1, $8, register, 21 Oct 8:17 PM): during the only
+  It Follows showing (21 Oct 7 PM).
+
+**Tiers.** A showing maps one variation per tier name, and these showings
+either have no tiers or already map each tier to another variation, so the new
+rows use the tier name `legacy-square:<variation id>` and their tickets import
+with no tier. That is how every untiered showing's imports look; on the two
+tiered showings (Hadestown 27 Aug, 86 Adult; The Last Picture Shows, 5 Adult)
+those tickets show without a type.
+
+**July presales.** 121 of the 988 were sold in July for the 1–2 and 7 Aug
+shows. The re-read starts at 1 July so they count. The same re-read brings in
+15 July presales on variations mapped before this, all for this season's
+shows: Nutcracker 20 Dec 1 PM 7, Charlie Chaplin Shorts 2, Faust 3, Train
+Dreams 29 Aug 3. Nothing changed before 1 July is read again; that is
+deliberate, because some mapped variations were reused from earlier years
+(The Muppet Christmas Carol's sold in Nov 2025).
+
+**Noticed, not changed:** the Charlie Chaplin Shorts variation named
+"Wednesday, September 2 at 7 PM" is mapped to the 9 Sep showing.
