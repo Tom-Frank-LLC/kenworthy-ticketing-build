@@ -456,19 +456,22 @@ describe('GuestCheckoutForm', () => {
       await waitFor(() => expect(payButton).toBeEnabled());
 
       fireEvent.change(emailField(), { target: { value: 'sheri@example.com' } });
+      // The address box opens ticked beside a gift; this donor declines it.
+      fireEvent.click(screen.getByRole('checkbox', { name: /Add my mailing address to my donor record/ }));
       fireEvent.click(payButton);
 
       await waitFor(() =>
         expect(onPurchase).toHaveBeenCalledWith(
-          expect.objectContaining({ email: 'sheri@example.com' }),
+          expect.objectContaining({ email: 'sheri@example.com', donorAddress: null }),
           'cnon:card-nonce-ok',
         ),
       );
     });
 
     // BRIEF-donor-address: staff need more than a name to merge a gift into
-    // the donor Little Green Light already knows.
-    it('offers the mailing address beside a gift, and sends it only when ticked and whole', async () => {
+    // the donor Little Green Light already knows. Ticked by default beside a
+    // gift (Tom, 7 Dec 2026).
+    it('offers the mailing address ticked beside a gift, and sends it only when whole', async () => {
       const onPurchase = vi.fn();
       render(
         <GuestCheckoutForm
@@ -484,9 +487,8 @@ describe('GuestCheckoutForm', () => {
       await waitFor(() => expect(payButton).toBeEnabled());
       fireEvent.change(emailField(), { target: { value: 'sheri@example.com' } });
 
-      // Unticked: no fields, nothing required.
-      expect(screen.queryByLabelText(/Street address/)).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole('checkbox', { name: /Add my mailing address to my donor record/ }));
+      // Ticked from the start, fields showing.
+      expect(screen.getByRole('checkbox', { name: /Add my mailing address to my donor record/ })).toBeChecked();
 
       // Ticked and half filled: refused before the card, naming what is missing.
       fireEvent.change(screen.getByLabelText(/Street address/), { target: { value: '508 S Main St' } });

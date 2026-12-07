@@ -24,12 +24,14 @@ a name and an email. An address is what lets staff see it is the same person.
 
 On the Donate page, and on ticket checkout whenever a gift is on the order:
 
-> ☐ Add my mailing address to my donor record
+> ☑ Add my mailing address to my donor record
 > Optional. It helps us keep accurate donor records and thank the people who
 > support the Kenworthy.
 
 Ticking it shows Street address, City, State and ZIP code, all four required.
-Unticked by default; nothing is asked for on tickets alone.
+Ticked by default, on both the Donate page and a gift added to tickets (Tom,
+7 Dec 2026; it opened unticked when first shipped). A donor who would rather
+not give it unticks the box. Nothing is asked for on tickets alone.
 
 **Wording.** The team suggested "Want this gift to be tax deductible?". Tom
 chose the donor-record wording instead (6 Dec 2026): a gift is deductible with
