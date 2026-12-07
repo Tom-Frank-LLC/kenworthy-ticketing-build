@@ -1,0 +1,45 @@
+status,item,variation,square_variation_id,showing_id,showing,tickets,gross_usd,note
+linked,THE INVITE,"Saturday, August 1 at 7 PM",Y3DPCZ56NBK6WRC5LEZB5FRI,67f64548-d6f5-4ec8-8388-ad9926c41525,The Invite 1 Aug 7 PM,67,536.00,6 sold in July
+linked,SAN FRANCISCO SCOTTISH FIDDLERS,"General Admission ~ Sunday, August 2 at 3 PM",VTJHI2KRVGUYZOB5QZ2332KD,f3a4b622-c3f6-4a07-a218-f6028b6b034d,San Francisco Scottish Fiddlers 2 Aug 3 PM,152,3800.00,76 sold in July
+linked,SAN FRANCISCO SCOTTISH FIDDLERS,"Youth ~ Sunday, August 2 at 3 PM",6T4ZPH6DA56KEHVK54ANKSEH,f3a4b622-c3f6-4a07-a218-f6028b6b034d,San Francisco Scottish Fiddlers 2 Aug 3 PM,12,120.00,3 sold in July
+linked,THE INVITE,"Sunday, August 2 at 7 PM",4UXQLYERQ5BOVRAN2LWAI3EI,ae418415-db43-48fb-9810-c46276cd4f90,The Invite 2 Aug 7 PM,76,608.00,2 sold in July
+linked,DARK CITY,"Tuesday, August 4 at 7 PM",BRRR4OBXSS4P2JBU2C4ZGDAM,7ceb280a-a8f5-44e9-859c-3a24afa9473e,Moscow Film Society: Dark City 4 Aug 7 PM,39,312.00,
+linked,DUST BUNNY with BRYAN FULLER,"Friday, August 7 at 7 PM",Y3RP44I4HVITTWDBRLTEY7Z2,8c64bfb4-7a00-4ad2-b9b9-f84578725400,Dust Bunny with Bryan Fuller 7 Aug 7 PM,145,1160.00,32 sold in July (8 while the variation was named Regular)
+linked,EXISTENZ,"Saturday, August 8 at 7 PM",YGZP6OYEQEXCAF4AFG7IKF7V,3c828bac-7fb1-4c52-a493-ae99787d7cca,Moscow Film Society: eXistenZ 8 Aug 7 PM,26,208.00,
+linked,EVENT HORIZON,"Wednesday, August 19 at 7 PM",SW4LMJXP4BCUZRKOA2VDM6MA,6e9dca2d-eb62-47e3-a43f-5e03e5742ee5,Moscow Film Society: Event Horizon 19 Aug 7 PM,48,384.00,
+linked,WHO FRAMED ROGER RABBIT,"Adult - Thursday, August 20 at 7 PM",RMXV36U3O2TMVMLZ3V5JBVWJ,8cadff66-3607-44ea-8e13-4fbf6cf488c6,Centennial Series: Who Framed Roger Rabbit 20 Aug 7 PM,75,600.00,
+linked,WHO FRAMED ROGER RABBIT,"Child - Thursday, August 20 at 7 PM",TQ3YA2PH3FTCRKGOM25UI4CI,8cadff66-3607-44ea-8e13-4fbf6cf488c6,Centennial Series: Who Framed Roger Rabbit 20 Aug 7 PM,7,35.00,
+linked,CAT VIDEO FEST 2026,"Saturday, August 22 at 7 PM",BQCDW4FCMG242KYGY4KNVUQU,0b851179-1443-4a8a-ac65-db4038afeaee,Cat Video Fest 2026 22 Aug 7 PM,3,30.00,showing already maps another variation
+linked,HADESTOWN: THE MUSICAL,"Adult ~ Sunday, August 23 at 12:30 PM",CDNMN4BEA6WWSPNLD4HRVSI7,1b90f019-462c-44f2-aff3-4f24084f629a,Hadestown: The Musical 23 Aug 12:30 PM,60,480.00,showing already maps another variation
+linked,HADESTOWN: THE MUSICAL,"Adult - Sunday, August 23 at 12:30 PM",WIEOSYMQQWOPWSXY6JYFKFJM,1b90f019-462c-44f2-aff3-4f24084f629a,Hadestown: The Musical 23 Aug 12:30 PM,113,904.00,
+linked,HADESTOWN: THE MUSICAL,"Child ~ Sunday, August 23 at 12:30 PM",XBRKHL7ZXM4AQCT4XWTXVA4J,1b90f019-462c-44f2-aff3-4f24084f629a,Hadestown: The Musical 23 Aug 12:30 PM,4,20.00,
+linked,HADESTOWN: THE MUSICAL,"Child - Sunday, August 23 at 12:30 PM",MRQJFOV3YSIYODF6GWDVCZDZ,1b90f019-462c-44f2-aff3-4f24084f629a,Hadestown: The Musical 23 Aug 12:30 PM,4,20.00,
+linked,CAT VIDEO FEST 2026,"Sunday, August 23 at 4 PM",G7VAXZ4KISNUV7BOSLBPNQTS,215b28be-73e4-4206-9f64-a4cc078f8dbc,Cat Video Fest 2026 23 Aug 4 PM,10,100.00,showing already maps another variation
+linked,TEENAGE SEX AND DEATH AT CAMP MIASMA,"Sunday, August 23 at 7 PM",XAXJYQ5QY5USMWARAA6MWROI,c55ec253-b206-4959-a4e7-64b59cd8beda,Teenage Sex and Death at Camp Miasma 23 Aug 7 PM,8,64.00,showing already maps another variation
+linked,Page to Screen: DIVERGENT,"Adult - Wednesday, August 26 at 7 PM",VHFDTIKXNON2SQ7F6AZMNK2F,f0188e17-0d14-41ce-8dce-4f2bd641a186,Page to Screen: Divergent 26 Aug 7 PM,48,384.00,showing already maps another variation
+linked,HADESTOWN: THE MUSICAL,"Adult ~ Thursday, August 27 at 7 PM",LU7V4FHXNANSUBMIXSZXX52J,ffbd1946-22ba-4d91-a567-7ae5fd29ce17,Hadestown: The Musical 27 Aug 7 PM,86,688.00,showing has Adult/Child tiers already mapped to other variations: these import with no tier; 2 sold in July
+linked,THE LAST PICTURE SHOWS with Filmmaker Q&A,"Thursday, September 3 at 7 PM",YOT2UNJG7HRUHIFDS7FD7I63,448383f3-db37-477a-b5da-17cf5354e304,The Last Picture Shows 3 Sep 7 PM,5,40.00,showing's Adult tier already mapped to another variation: these import with no tier
+linked_tom,HADESTOWN: THE MUSICAL,"Adult - Saturday, August 22 at 12:30 PM",4TDS6NTTVUTQTJYN6YX67XMQ,c8bdfa4b-bec1-42fe-b46c-f4080ad13c65,Hadestown: The Musical 22 Aug 12:30 PM (showing created),52,440.00,Tom 7 Dec: create the showing and link; 55 sold - 3 returned
+linked_tom,HADESTOWN: THE MUSICAL,"Child - Saturday, August 22 at 12:30 PM",3DYDOS7YIE6X7KQ7AY4MAM4O,c8bdfa4b-bec1-42fe-b46c-f4080ad13c65,Hadestown: The Musical 22 Aug 12:30 PM (showing created),5,25.00,Tom 7 Dec
+linked_tom,HADESTOWN: THE MUSICAL,"Child ~ Saturday, August 22 at 12:30 PM",KZ7LWZ4GQ3JBQHBP2IXA6VHX,c8bdfa4b-bec1-42fe-b46c-f4080ad13c65,Hadestown: The Musical 22 Aug 12:30 PM (showing created),2,10.00,Tom 7 Dec
+linked_tom,Hadestown ticket,Regular (no date),IFE6OY2SGRDDNQVYIRSB4Y5N,ffbd1946-22ba-4d91-a567-7ae5fd29ce17,Hadestown: The Musical 27 Aug 7 PM,27,216.00,Tom 7 Dec: 27 Aug. register: 25 sold 27 Aug 6:24-7:28 PM (door sales for that show); 2 sold 30 Aug 5:23 PM (probably 31 Aug). One variation maps to one showing.
+linked_tom,Pcfr It Follows,Regular (no date),IA3A55OG2XCEO3B2UC2R2WJY,cece61cf-9901-4f7c-992b-f3b409e40709,PCFR & Vandal Film Club: It Follows 21 Oct 7 PM,1,8.00,Tom 7 Dec. register sale 21 Oct 8:17 PM during the only It Follows showing; outside Aug-Sep
+excluded,FESTIVAL PASS ~ Roots of a Nation,Festival Pass,6KJ2XQST6FZWPNBCYHXRWEU3,,,12,120.00,a pass: reported by Pass sales (piece 2)
+excluded,HD Cult Classic IPA,Regular,ILMRGCG5D4SXV66C26726WXE,,,169,1014.00,beer set up as an EVENT item
+excluded,HD Blackberry Mojito,Regular,BHODD4KLADSI25YTLCFTOWC3,,,41,246.00,drink
+excluded,Pokerface Blonde,Regular,TVGVCINCGVOFMNP66Y3GSXVE,,,18,108.00,beer
+excluded,Mockly Mocktail,Regular,DVAJK7N56RDFAG5OU5FQV2AR,,,8,48.00,drink
+excluded,Prop Bag (Rocky Horror),Regular,WZL5WLHNUHWCTTJD2F2EZZCD,,,102,510.00,merch
+excluded,Kenworthy Pin,Regular,UCJ3ZII7MGO7IO6DRDJ2NV3S,,,22,110.00,merch
+excluded,Magnet,Regular,4FW2AVAB4FKVOQMUML7O32ID,,,8,40.00,merch
+excluded,Roots Of A Nation Tshirt,Regular,C6NFZ6KZ7XGMZHSA2UTLASE7,,,6,141.00,merch
+excluded,Bulk Popcorn,Regular,4HQH3EXZJUMK2JRI5WKFAYA3,,,72,108.00,concessions on an invoice
+excluded,Bulk Popcorn,Regular,5PUHP7P2ZCJOPT7AB3S732RF,,,1,90.00,concessions on an invoice
+excluded,Fight Club Small Popcorn Or Soda,Regular,4ULT7LFZEHGDUIFEPFYGLLHQ,,,21,42.00,concessions
+excluded,Soda Can,Regular,574PJ3IFSLRO7IQ4NZ53ECJY,,,11,22.00,concessions
+excluded,Theater Rental,Regular,7PDH6OBAEHQ23RRQPYVJMTR2,,,2,2571.29,rental invoice
+excluded,Poster Distribution,Regular,OX3TQBYFMK63CHDXJRZVLM2S,,,1,50.00,rental invoice
+excluded,Additional Hours,Regular,QSUJE3EYUUYFTSFFVQK4C4P4,,,1,37.50,rental invoice
+excluded,Rehearsal Hours,Regular,FFLOZDZLMQDJK4B2QFXEY5MT,,,1,2.40,rental invoice
+excluded,Sponsorship - Family Summer Matinees,Regular,XFDIE5JBCADAJHKWCIE5KRW4,,,1,400.00,sponsorship invoice
+excluded,Oops,Regular,ZRO3OO6TFO356BL2OAQORYXY,,,1,4.24,register correction

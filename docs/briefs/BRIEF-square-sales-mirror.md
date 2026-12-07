@@ -55,8 +55,16 @@ everything Square holds, and each gap becomes a reading of that copy.
    "needs a show" list for staff to assign. Measured in FINDINGS §3.
 4. **Concessions and reports** read the copy, for any date range back to 2022:
    Box Office → Today, and the reporting section.
-5. **Aug–Sep history.** Link the unlinked Square items to their showings so
-   those sales count (the ticket import then picks them up).
+5. **Aug–Sep history** (built 7 Dec 2026). Link the unlinked Square items to
+   their showings so those sales count (the ticket import then picks them up).
+   Migration `20261207180407` maps the 20 variations whose names carry an exact
+   date and time (988 tickets, $10,493.00, 18 showings) and sets the import's
+   read back to 1 July so it reads those orders again; imports are idempotent.
+   Five more variations needed a person; Tom decided them on 7 Dec 2026, and
+   migration `20261207180943` creates the missing Hadestown 22 Aug 12:30 PM
+   showing and links all five (+87 net). Together: 25 variations, 1,075
+   tickets, $11,192.00, 20 showings. FINDINGS §5 and
+   `docs/data/square-aug-sep-linking.csv`. No Square write.
 
 ## Out of scope
 
