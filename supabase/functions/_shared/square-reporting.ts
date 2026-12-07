@@ -123,6 +123,32 @@ export function bucketFor(category: string | null | undefined): Bucket {
   return "other";
 }
 
+/**
+ * Square's label for items with no reporting category: anything typed in at the
+ * till or on an invoice rather than picked from the catalog.
+ */
+export const UNCATEGORIZED = "Uncategorized";
+
+/** The category the Fall Fundraiser's typed-in sales are reported under. */
+export const FALL_FUNDRAISER = "Fall Fundraiser";
+
+/**
+ * The category we report a typed-in (Uncategorized) item under, or null to
+ * leave it in Uncategorized.
+ *
+ * The Fall Fundraiser is sold on Square invoices as typed-in lines ("Fall
+ * Fundraiser Ticket", "Fall Fundraiser Tickets - 1/2 Table", …), never as a
+ * listing. Tom, 7 Dec 2026: report them together as "Fall Fundraiser", part of
+ * the books but not as show or movie tickets, and don't guess what each one was
+ * (a seat, a table, an auction item or a gift). So the category is not a
+ * ticket category, and the rule applies only to Uncategorized items: a
+ * fundraiser that was a real catalog listing (2024's "Fall Fundraiser: ULTIMATE
+ * MOVIE TRIVIA", in "6 Live Event Tickets") keeps Square's own category.
+ */
+export function typedInCategory(itemName: string | null | undefined): string | null {
+  return itemName && /^\s*fall\s+fundrais/i.test(itemName) ? FALL_FUNDRAISER : null;
+}
+
 /** Square's dollars -> our cents. Floats arrive as 28747.479999999996. */
 export const cents = (dollars: unknown): number =>
   Math.round((Number(dollars) || 0) * 100);
@@ -361,17 +387,20 @@ export function topPerformersQuery(range: { start: string; end: string }, limit 
  * unexplained wedge would make the whole pie untrustworthy. Unlike the previous
  * implementation, this is not a diagnostic for a bug in our code — Square
  * genuinely has no category on these items.
+ *
+ * By channel too, so an item moved into a category of our own
+ * (typedInCategory) takes its own channel split with it.
  */
+export const UNCATEGORIZED_ROW_LIMIT = 2000;
 export function uncategorizedQuery(
   range: { start: string; end: string },
-  categoryName = "Uncategorized",
-  limit = 500,
+  limit = UNCATEGORIZED_ROW_LIMIT,
 ): CubeQuery {
   return {
     measures: ["ItemTransactions.sales_gross_amount", "ItemTransactions.items_sold_count"],
-    dimensions: ["ItemTransactions.item_name"],
+    dimensions: ["ItemTransactions.item_name", "ItemTransactions.sales_channel_id"],
     timeDimensions: [{ dimension: ITEM_TIME, dateRange: [range.start, range.end] }],
-    filters: [{ member: "ItemTransactions.category_name", operator: "equals", values: [categoryName] }, RECOGNIZED_ONLY],
+    filters: [{ member: "ItemTransactions.category_name", operator: "equals", values: [UNCATEGORIZED] }, RECOGNIZED_ONLY],
     limit,
   };
 }
@@ -509,6 +538,42 @@ export function shape(input: {
     byDay.set(day, d);
   }
 
+  // Uncategorized, item by item (rows are per item and channel). Items we report
+  // under a category of our own (typedInCategory) move out of Uncategorized into
+  // it, amounts and channel split both. If the read was cut off, the move would
+  // be partial, so nothing moves and Uncategorized stays as Square reports it.
+  // Both are Other on the chart, so revenueByDay needs no change.
+  const itemRows = uncategorizedRows ?? [];
+  const canMove = itemRows.length < UNCATEGORIZED_ROW_LIMIT;
+  const items = new Map<string, { amountCents: number; quantity: number }>();
+  for (const r of itemRows) {
+    const name = r?.["ItemTransactions.item_name"] ?? "(unnamed)";
+    const amount = cents(r?.["ItemTransactions.sales_gross_amount"]);
+    const qty = num(r, "ItemTransactions.items_sold_count");
+    const ours = canMove ? typedInCategory(name) : null;
+    if (!ours) {
+      const it = items.get(name) ?? { amountCents: 0, quantity: 0 };
+      it.amountCents += amount;
+      it.quantity += qty;
+      items.set(name, it);
+      continue;
+    }
+    const key = channelFor(r?.["ItemTransactions.sales_channel_id"]);
+    const move = (label: string, sign: 1 | -1) => {
+      const c = byCategory.get(label) ?? { amountCents: 0, quantity: 0 };
+      c.amountCents += sign * amount;
+      c.quantity += sign * qty;
+      byCategory.set(label, c);
+      if (!input.channelRows) return;
+      const m = byCategoryChannel.get(label) ?? {};
+      m[key] = (m[key] ?? 0) + sign * amount;
+      if (m[key] === 0) delete m[key];
+      byCategoryChannel.set(label, m);
+    };
+    move(UNCATEGORIZED, -1);
+    move(ours, 1);
+  }
+
   const refundRow = (refundRows ?? []).find(
     (r) => r?.["PaymentAndRefunds.type"] === "REFUND",
   );
@@ -550,17 +615,13 @@ export function shape(input: {
       }))
       .sort((a, b) => b.revenueCents - a.revenueCents)
       .slice(0, 8),
-    uncategorized: (uncategorizedRows ?? [])
-      .map((r) => ({
-        name: r?.["ItemTransactions.item_name"] ?? "(unnamed)",
-        amountCents: cents(r?.["ItemTransactions.sales_gross_amount"]),
-        quantity: num(r, "ItemTransactions.items_sold_count"),
-      }))
+    uncategorized: [...items.entries()]
+      .map(([name, v]) => ({ name, ...v }))
       .sort((a, b) => b.amountCents - a.amountCents)
       .slice(0, 15),
     meta: {
       orders: num(t, "Sales.order_count"),
-      categories: byCategory.size,
+      categories: [...byCategory.values()].filter((c) => c.amountCents !== 0).length,
       // Cube truncates at the limit silently, exactly like PostgREST does.
       truncated: (categoryRows?.length ?? 0) >= input.categoryRowLimit,
       source: "reporting-api",

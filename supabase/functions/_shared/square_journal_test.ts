@@ -1,4 +1,4 @@
-import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
+import { assert, assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
 import {
   buildJournal,
   journalCategoryQuery,
@@ -44,7 +44,7 @@ const categoryRows = [
   row('category_name', '2 Candy', 200),
   row('category_name', UNCATEGORIZED, 500),
 ];
-const uncategorizedRows = [row('item_name', 'Theater Rental', 400), row('item_name', 'Fall Fundraiser Ticket', 60)];
+const uncategorizedRows = [row('item_name', 'Theater Rental', 400), row('item_name', 'Rehearsal Hours', 60)];
 const totals = (collected: number) => [{
   'Sales.total_collected_amount': collected,
   'Sales.net_sales': 1930,
@@ -87,8 +87,8 @@ Deno.test('Uncategorized is split by item, and the un-itemised rest is kept', ()
   const mappings = [...base, { source_type: 'square_item', source_key: 'Theater Rental', account_id: 'rent' }];
   const j = buildJournal({ range, totalsRows: totals(2087), categoryRows, uncategorizedRows, mappings, accounts });
   assertEquals(j.lines.find(l => l.code === '4310')?.creditCents, 40000);
-  const fundraiser = j.sources.find(s => s.key === 'Fall Fundraiser Ticket')!;
-  assertEquals(fundraiser.accountId, null);
+  const rehearsal = j.sources.find(s => s.key === 'Rehearsal Hours')!;
+  assertEquals(rehearsal.accountId, null);
   const rest = j.sources.find(s => s.key === 'Uncategorized (not itemised)')!;
   assertEquals(rest.grossCents, 4000);
   // Every cent of the category is somewhere in the entry.
@@ -98,7 +98,7 @@ Deno.test('Uncategorized is split by item, and the un-itemised rest is kept', ()
 Deno.test('an item with no mapping of its own falls back to Uncategorized', () => {
   const mappings = [...base, { source_type: 'square_category', source_key: UNCATEGORIZED, account_id: 'rent' }];
   const j = buildJournal({ range, totalsRows: totals(2087), categoryRows, uncategorizedRows, mappings, accounts });
-  const s = j.sources.find(s => s.key === 'Fall Fundraiser Ticket')!;
+  const s = j.sources.find(s => s.key === 'Rehearsal Hours')!;
   assertEquals([s.accountId, s.mappedBy], ['rent', 'square_category']);
   assertEquals(j.unmapped, 0);
 });
@@ -108,7 +108,7 @@ Deno.test('each unmapped source gets its own named line, not one anonymous total
   const names = j.lines.filter(l => l.code === 'UNMAPPED').map(l => l.name).sort();
   assertEquals(names, [
     'UNMAPPED — Uncategorized (not itemised)',
-    'UNMAPPED — Uncategorized · Fall Fundraiser Ticket',
+    'UNMAPPED — Uncategorized · Rehearsal Hours',
     'UNMAPPED — Uncategorized · Theater Rental',
   ]);
   assertEquals(j.unmapped, 3);
@@ -162,4 +162,38 @@ Deno.test('comps come off income like discounts, and a same-named category and i
   assertEquals(j.totals.unreconciledCents, 0);
   const sponsorship = j.lines.filter(l => l.name.includes('Film Sponsorship')).map(l => l.creditCents).sort();
   assertEquals(sponsorship, [20000, 30000]);
+});
+
+// Tom, 7 Dec 2026: the Fall Fundraiser's typed-in invoice lines are one category,
+// "Fall Fundraiser", whatever each line was called.
+Deno.test('typed-in Fall Fundraiser lines are one category, mapped once', () => {
+  // gross 1000 + 300 + 200 + uncat 1500 (rental 400 + fundraiser 600 + 400 + 100 not itemised)
+  const rows = [...categoryRows.slice(0, 3), row('category_name', UNCATEGORIZED, 1500)];
+  const items = [
+    row('item_name', 'Theater Rental', 400),
+    row('item_name', 'Fall Fundraiser Ticket', 600, 0, 0, 4),
+    row('item_name', 'Fall Fundraiser Tickets - 1/2 Table', 400, 0, 0, 1),
+  ];
+  const totalsRows = totals(3087);
+  const unmapped = buildJournal({ range, totalsRows, categoryRows: rows, uncategorizedRows: items, mappings: base, accounts });
+  const ff = unmapped.sources.find(s => s.key === 'Fall Fundraiser')!;
+  assertEquals([ff.kind, ff.grossCents, ff.quantity, ff.accountId], ['category', 100000, 5, null]);
+  assertEquals(unmapped.sources.some(s => s.key.startsWith('Fall Fundraiser Ticket')), false);
+  assert(unmapped.lines.some(l => l.name === 'UNMAPPED — Fall Fundraiser'));
+  assertEquals(unmapped.sources.find(s => s.key === 'Uncategorized (not itemised)')?.grossCents, 10000);
+  assertEquals(unmapped.totals.unreconciledCents, 0);
+
+  // One square_category mapping, as the export screen saves it, books every spelling.
+  const mappings = [...base, { source_type: 'square_category', source_key: 'Fall Fundraiser', account_id: 'rent' }];
+  const j = buildJournal({ range, totalsRows, categoryRows: rows, uncategorizedRows: items, mappings, accounts });
+  assertEquals(j.sources.find(s => s.key === 'Fall Fundraiser')?.mappedBy, 'square_category');
+  assertEquals(j.lines.find(l => l.code === '4310')?.creditCents, 100000);
+  assertEquals(sum(j, 'debitCents'), sum(j, 'creditCents'));
+});
+
+Deno.test('a Fall Fundraiser item does not follow the Uncategorized mapping', () => {
+  const mappings = [...base, { source_type: 'square_category', source_key: UNCATEGORIZED, account_id: 'rent' }];
+  const items = [row('item_name', 'Fall Fundraiser Ticket', 500)];
+  const j = buildJournal({ range, totalsRows: totals(2087), categoryRows, uncategorizedRows: items, mappings, accounts });
+  assertEquals(j.sources.find(s => s.key === 'Fall Fundraiser')?.accountId, null);
 });
