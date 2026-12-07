@@ -41,7 +41,7 @@ everything Square holds, and each gap becomes a reading of that copy.
    Square's first order (28 Mar 2022). Admin-only to read.
    Acceptance: `scripts/square-mirror-reconcile.mjs` matches Square's
    Reporting API to the cent for every month.
-2. **Pass sales** (built 5 Dec 2026). Read from the copy, not copied into
+2. **Pass sales** (shipped 7 Dec 2026, #457). Read from the copy, not copied into
    `film_pass_orders`: the platform's pass tables had no activated pass and no
    admission, and a register sale is a card over the counter, not a platform
    pass with a balance (FINDINGS §4). `square_pass_catalog` names the pass

@@ -1,11 +1,13 @@
 ---
 brief: fall-fundraiser-category
 title: Typed-in Fall Fundraiser sales are reported as one "Fall Fundraiser" category, not as tickets
-status: built
+status: shipped
 track: data
 severity: P2
 date: 2026-12-07
-verified: false
+shipped_in: ["#461"]
+shipped_at: 2026-12-07
+verified: true
 ---
 
 # Fall Fundraiser category
@@ -73,3 +75,9 @@ From the Square copy (`square_sale_lines`):
 - Square itself is unchanged. A "Fall Fundraiser" item or category in Square's
   catalog would make future invoices arrive categorised; that is a Square write
   and a staff decision.
+
+## Shipped (7 Dec 2026)
+
+`square-analytics` deployed to production (rollback v22). No migration, no web
+change. The accountant still has to choose an account for "Fall Fundraiser" on
+the QBO Export screen.

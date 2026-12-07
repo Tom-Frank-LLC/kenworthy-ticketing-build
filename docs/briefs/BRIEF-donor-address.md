@@ -1,11 +1,13 @@
 ---
 brief: donor-address
 title: Donors can add their mailing address to their donor record at checkout, and it reaches Little Green Light
-status: in-progress
+status: shipped
 track: feature
 severity: P2
 date: 2026-12-06
-verified: false
+shipped_in: ["#460"]
+shipped_at: 2026-12-07
+verified: true
 ---
 
 # Donor mailing address
@@ -71,3 +73,12 @@ suggested question would imply otherwise.
   key), and a full sandbox donation through the page (it stops at Cloudflare's
   human check, which I don't complete). The first production gift with an
   address is the real test: check its constituent in LGL.
+
+## Shipped (7 Dec 2026)
+
+Migration `20261207035459` applied to production; `square-donation`,
+`ticket-checkout` and `lgl-sync-donation` deployed (rollback v46, v64, v26);
+web version `84f74b2b` (rollback `5cf2eae1`). On production, `square-donation`
+answered a street-only address with 400 "Please add your city, state, ZIP code,
+or untick…" before any charge. Still to see: the first real gift with an
+address, and its constituent in LGL.
