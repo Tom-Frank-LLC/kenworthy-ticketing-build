@@ -58,4 +58,4 @@ milestones as staff edit them. A decade with no milestone shows no ticket.
 
 ## Status
 
-Built, on staging (6f288e44, rollback 1930001c). Not in production.
+Built, PR #474, on staging (820e559a, rollback 1930001c). Not in production.
