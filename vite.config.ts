@@ -51,7 +51,7 @@ export default defineConfig(({ mode }) => {
           // public/ files are copied verbatim, so token-replace them on disk
           // after the build writes them out.
           for (const file of ['robots.txt']) {
-            const p = path.resolve(__dirname, outDir, file);
+            const p = path.resolve(import.meta.dirname, outDir, file);
             try {
               const txt = fs.readFileSync(p, 'utf8');
               if (txt.includes('%SITE_URL%')) {
@@ -181,7 +181,7 @@ export default defineConfig(({ mode }) => {
       }),
     ],
     resolve: {
-      alias: { "@": path.resolve(__dirname, "./src") },
+      alias: { "@": path.resolve(import.meta.dirname, "./src") },
     },
     build: {
       outDir,
