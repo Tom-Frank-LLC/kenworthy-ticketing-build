@@ -8,6 +8,7 @@ import { FilmArchiveTable } from '@/components/history/FilmArchiveTable';
 import { Film, Building2, Sparkles, Hammer, Star, Users } from 'lucide-react';
 import { SEO } from '@/components/SEO';
 import { HistorySearch, type HistorySearchResult } from '@/components/history/HistorySearch';
+import { CentennialTicketFrame, ticketsByMilestone, type CentennialTicket } from '@/components/history/CentennialTicket';
 
 import imgToday from '@/assets/optimized/history/kenworthy-today-marquee-night.webp';
 
@@ -76,12 +77,15 @@ function TimelineItem({
   screenings,
   ownShowing,
   onSeeMore,
+  ticket,
 }: {
   milestone: Milestone;
   side: 'left' | 'right';
   screenings: ArchiveRow[];
   ownShowing: Map<string, string>;
   onSeeMore: (year: number) => void;
+  /** The Centennial Series ticket for this milestone's decade, shown on the other side of the spine. */
+  ticket?: CentennialTicket;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -115,10 +119,12 @@ function TimelineItem({
         visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
       }`}
     >
-      {/* Left column */}
-      <div className={`hidden md:block ${isLeft ? '' : 'md:invisible'}`}>
-        {isLeft && (
+      {/* Left column: the milestone, or (when it is on the right) its ticket, against the spine */}
+      <div className={`hidden md:block ${isLeft || ticket ? '' : 'md:invisible'}`}>
+        {isLeft ? (
           <ItemCard milestone={milestone} screenings={screenings} ownShowing={ownShowing} align="right" onSeeMore={onSeeMore} />
+        ) : (
+          ticket && <CentennialTicketFrame ticket={ticket} className="max-w-[26rem] ml-auto" />
         )}
       </div>
 
@@ -134,10 +140,12 @@ function TimelineItem({
         </div>
       </div>
 
-      {/* Right column */}
-      <div className={`hidden md:block ${isLeft ? 'md:invisible' : ''}`}>
-        {!isLeft && (
+      {/* Right column: the milestone, or (when it is on the left) its ticket */}
+      <div className={`hidden md:block ${isLeft && !ticket ? 'md:invisible' : ''}`}>
+        {!isLeft ? (
           <ItemCard milestone={milestone} screenings={screenings} ownShowing={ownShowing} align="left" onSeeMore={onSeeMore} />
+        ) : (
+          ticket && <CentennialTicketFrame ticket={ticket} className="max-w-[26rem]" />
         )}
       </div>
 
@@ -148,6 +156,7 @@ function TimelineItem({
         </div>
         <div className="font-display text-lg text-accent mb-2">{milestone.year}</div>
         <ItemCard milestone={milestone} screenings={screenings} ownShowing={ownShowing} align="left" onSeeMore={onSeeMore} />
+        {ticket && <CentennialTicketFrame ticket={ticket} className="max-w-[20rem] mx-auto mt-6" />}
       </div>
     </div>
   );
@@ -373,6 +382,9 @@ export default function HistoryPage() {
     return map;
   }, [archive]);
 
+  // The Centennial Series ticket beside each milestone, nearest in its decade.
+  const ticketFor = useMemo(() => ticketsByMilestone(milestones), [milestones]);
+
   // Distinct films for the page-wide search: one entry per title, with the years it played.
   const filmIndex = useMemo(() => {
     const map = new Map<string, { title: string; filmYear: number | null; years: number[] }>();
@@ -448,6 +460,7 @@ export default function HistoryPage() {
                 screenings={screeningsByYear.get(m.year) ?? []}
                 ownShowing={ownShowing}
                 onSeeMore={showYearInTable}
+                ticket={ticketFor.get(m.id)}
               />
             ))}
           </div>
