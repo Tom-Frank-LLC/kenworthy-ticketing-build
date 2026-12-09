@@ -5,7 +5,7 @@
 > change a brief's frontmatter and re-run the script. Schema:
 > [`briefs/.frontmatter-schema.md`](briefs/.frontmatter-schema.md).
 
-**170 briefs** — 150 shipped, 7 built, 11 open, 0 needs triage, 2 closed.
+**170 briefs** — 149 shipped, 8 built, 11 open, 0 needs triage, 2 closed.
 
 ## Built, not deployed
 
@@ -18,6 +18,7 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 - `P2` **The current site ships as an iOS app (Capacitor), with online checkout working inside it**<br>`feature` — [brief](briefs/BRIEF-capacitor-ios-app.md) · [notes](briefs/../FINDINGS-ios-webview-origin.md)
 - `P2` **The box office can see today's presales, and the checkout panel stops being painted over**<br>`feature` — [brief](briefs/BRIEF-pos-todays-presales.md) · [notes](briefs/FINDINGS-pos-revenue-sources.md)
 - `P2` **Rebuild /rentals — marquee-led hero, a real marquee booking form, hourly day-view availability, and the official rate grid**<br>`feature` — [brief](briefs/BRIEF-rentals-page-overhaul.md)
+- **History timeline shows each Centennial Series ticket in its own printed year**<br>`ux` — `#474` — [brief](briefs/BRIEF-history-centennial-tickets.md)
 
 ## Open
 
@@ -35,7 +36,6 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 
 ## Shipped
 
-- **History timeline shows each decade's Centennial Series ticket opposite a milestone**<br>`ux` — `#474` — [brief](briefs/BRIEF-history-centennial-tickets.md)
 - **Donors can add their mailing address to their donor record at checkout, and it reaches Little Green Light**<br>`feature` — `#460` — [brief](briefs/BRIEF-donor-address.md)
 - **Typed-in Fall Fundraiser sales are reported as one "Fall Fundraiser" category, not as tickets**<br>`data` — `#461` — [brief](briefs/BRIEF-fall-fundraiser-category.md)
 - **Tickets sold in Square (register, Square Online, payment links) count toward sold, tier limits and capacity**<br>`data` — `#453` — [brief](briefs/BRIEF-square-sales-import.md)

@@ -5,10 +5,10 @@ import { Badge } from '@/components/ui/badge';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import type { FilmDetails } from '@/lib/archiveFilms';
 import { FilmArchiveTable } from '@/components/history/FilmArchiveTable';
-import { Film, Building2, Sparkles, Hammer, Star, Users } from 'lucide-react';
+import { Film, Building2, Sparkles, Hammer, Star, Users, Ticket } from 'lucide-react';
 import { SEO } from '@/components/SEO';
 import { HistorySearch, type HistorySearchResult } from '@/components/history/HistorySearch';
-import { CentennialTicketFrame, ticketsByMilestone, type CentennialTicket } from '@/components/history/CentennialTicket';
+import { CentennialTicketFrame, timelineRows, type CentennialTicket } from '@/components/history/CentennialTicket';
 
 import imgToday from '@/assets/optimized/history/kenworthy-today-marquee-night.webp';
 
@@ -71,22 +71,8 @@ function categoryIcon(category: string) {
   }
 }
 
-function TimelineItem({
-  milestone,
-  side,
-  screenings,
-  ownShowing,
-  onSeeMore,
-  ticket,
-}: {
-  milestone: Milestone;
-  side: 'left' | 'right';
-  screenings: ArchiveRow[];
-  ownShowing: Map<string, string>;
-  onSeeMore: (year: number) => void;
-  /** The Centennial Series ticket for this milestone's decade, shown on the other side of the spine. */
-  ticket?: CentennialTicket;
-}) {
+/** Fades a timeline row up the first time it scrolls into view. */
+function useReveal() {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -108,17 +94,81 @@ function TimelineItem({
     return () => io.disconnect();
   }, []);
 
+  const rowClass = `relative md:grid md:grid-cols-[1fr_auto_1fr] md:gap-8 items-start scroll-mt-24 transition-all duration-700 ease-out ${
+    visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
+  }`;
+  return { ref, rowClass };
+}
+
+/** The year marker on the spine (desktop). */
+function SpineMarker({ year, Icon }: { year: number; Icon: typeof Star }) {
+  return (
+    <div className="hidden md:flex flex-col items-center pt-6 relative">
+      <div className="flex flex-col items-center">
+        <div className="rounded-full bg-background border-2 border-accent shadow-[0_0_24px_hsl(var(--accent)/0.4)] w-14 h-14 flex items-center justify-center">
+          <Icon className="h-5 w-5 text-accent" />
+        </div>
+        <div className="font-display text-2xl text-accent mt-2 tracking-wide">{year}</div>
+      </div>
+    </div>
+  );
+}
+
+/** The year marker beside the mobile spine. */
+function MobileMarker({ year, Icon }: { year: number; Icon: typeof Star }) {
+  return (
+    <>
+      <div className="absolute left-3 top-2 rounded-full bg-background border-2 border-accent w-7 h-7 flex items-center justify-center">
+        <Icon className="h-3.5 w-3.5 text-accent" />
+      </div>
+      <div className="font-display text-lg text-accent mb-2">{year}</div>
+    </>
+  );
+}
+
+/** A Centennial Series ticket in a year with no milestone: the ticket alone, on its side of the spine. */
+function TicketOnlyItem({ year, ticket, side }: { year: number; ticket: CentennialTicket; side: 'left' | 'right' }) {
+  const { ref, rowClass } = useReveal();
+  const isLeft = side === 'left';
+  return (
+    <div ref={ref} id={`ticket-${year}`} className={rowClass}>
+      <div className="hidden md:block">
+        {isLeft && <CentennialTicketFrame ticket={ticket} className="max-w-[26rem] ml-auto" />}
+      </div>
+      <SpineMarker year={year} Icon={Ticket} />
+      <div className="hidden md:block">
+        {!isLeft && <CentennialTicketFrame ticket={ticket} className="max-w-[26rem]" />}
+      </div>
+      <div className="md:hidden pl-10 relative pb-2">
+        <MobileMarker year={year} Icon={Ticket} />
+        <CentennialTicketFrame ticket={ticket} className="max-w-[20rem] mx-auto" />
+      </div>
+    </div>
+  );
+}
+
+function TimelineItem({
+  milestone,
+  side,
+  screenings,
+  ownShowing,
+  onSeeMore,
+  ticket,
+}: {
+  milestone: Milestone;
+  side: 'left' | 'right';
+  screenings: ArchiveRow[];
+  ownShowing: Map<string, string>;
+  onSeeMore: (year: number) => void;
+  /** The Centennial Series ticket printed with this milestone's year, shown on the other side of the spine. */
+  ticket?: CentennialTicket;
+}) {
+  const { ref, rowClass } = useReveal();
   const Icon = categoryIcon(milestone.category);
   const isLeft = side === 'left';
 
   return (
-    <div
-      ref={ref}
-      id={`milestone-${milestone.id}`}
-      className={`relative md:grid md:grid-cols-[1fr_auto_1fr] md:gap-8 items-start scroll-mt-24 transition-all duration-700 ease-out ${
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-      }`}
-    >
+    <div ref={ref} id={`milestone-${milestone.id}`} className={rowClass}>
       {/* Left column: the milestone, or (when it is on the right) its ticket, against the spine */}
       <div className={`hidden md:block ${isLeft || ticket ? '' : 'md:invisible'}`}>
         {isLeft ? (
@@ -129,16 +179,7 @@ function TimelineItem({
       </div>
 
       {/* Center spine + year marker */}
-      <div className="hidden md:flex flex-col items-center pt-6 relative">
-        <div className="flex flex-col items-center">
-          <div className="rounded-full bg-background border-2 border-accent shadow-[0_0_24px_hsl(var(--accent)/0.4)] w-14 h-14 flex items-center justify-center">
-            <Icon className="h-5 w-5 text-accent" />
-          </div>
-          <div className="font-display text-2xl text-accent mt-2 tracking-wide">
-            {milestone.year}
-          </div>
-        </div>
-      </div>
+      <SpineMarker year={milestone.year} Icon={Icon} />
 
       {/* Right column: the milestone, or (when it is on the left) its ticket */}
       <div className={`hidden md:block ${isLeft && !ticket ? 'md:invisible' : ''}`}>
@@ -151,10 +192,7 @@ function TimelineItem({
 
       {/* Mobile single column */}
       <div className="md:hidden pl-10 relative pb-2">
-        <div className="absolute left-3 top-2 rounded-full bg-background border-2 border-accent w-7 h-7 flex items-center justify-center">
-          <Icon className="h-3.5 w-3.5 text-accent" />
-        </div>
-        <div className="font-display text-lg text-accent mb-2">{milestone.year}</div>
+        <MobileMarker year={milestone.year} Icon={Icon} />
         <ItemCard milestone={milestone} screenings={screenings} ownShowing={ownShowing} align="left" onSeeMore={onSeeMore} />
         {ticket && <CentennialTicketFrame ticket={ticket} className="max-w-[20rem] mx-auto mt-6" />}
       </div>
@@ -382,8 +420,8 @@ export default function HistoryPage() {
     return map;
   }, [archive]);
 
-  // The Centennial Series ticket beside each milestone, nearest in its decade.
-  const ticketFor = useMemo(() => ticketsByMilestone(milestones), [milestones]);
+  // Milestones plus the Centennial Series tickets, each ticket in its own printed year.
+  const rows = useMemo(() => timelineRows(milestones), [milestones]);
 
   // Distinct films for the page-wide search: one entry per title, with the years it played.
   const filmIndex = useMemo(() => {
@@ -452,17 +490,22 @@ export default function HistoryPage() {
           />
 
           <div className="relative space-y-16 md:space-y-24">
-            {milestones.map((m, i) => (
-              <TimelineItem
-                key={m.id}
-                milestone={m}
-                side={i % 2 === 0 ? 'left' : 'right'}
-                screenings={screeningsByYear.get(m.year) ?? []}
-                ownShowing={ownShowing}
-                onSeeMore={showYearInTable}
-                ticket={ticketFor.get(m.id)}
-              />
-            ))}
+            {rows.map((r, i) => {
+              const side = i % 2 === 0 ? 'left' : 'right';
+              return r.kind === 'ticket' ? (
+                <TicketOnlyItem key={`ticket-${r.year}`} year={r.year} ticket={r.ticket} side={side} />
+              ) : (
+                <TimelineItem
+                  key={r.milestone.id}
+                  milestone={r.milestone}
+                  side={side}
+                  screenings={screeningsByYear.get(r.milestone.year) ?? []}
+                  ownShowing={ownShowing}
+                  onSeeMore={showYearInTable}
+                  ticket={r.ticket}
+                />
+              );
+            })}
           </div>
 
           {/* Terminus — caps the spine where the timeline ends. */}
