@@ -134,17 +134,28 @@ Follow-up the same day, after seeing it on staging:
 
 Tom asked for two more changes:
 
-- The "On screen that year" box is as tall as the ticket frame beside it. The
-  frame sets the row's height. The box fills it exactly, and a long list
-  scrolls inside it, with the list keyboard-focusable so it can be scrolled.
+- The "On screen that year" box spans the ticket frame's visible gold, top to
+  bottom. The frame art has transparent margin, measured from its alpha
+  channel as rows 30–1480 of 1519, so the box is inset by that much
+  (`FRAME_VISIBLE_INSET`) rather than matching the image's outer edge.
+- The box fills with as many films as fit, and "+N more" is pinned to its
+  bottom. A fixed cap of 24 used to end the list at an arbitrary point in the
+  box. The films are laid out, the ones that sit wholly inside are counted,
+  and the rest are hidden. Hiding later films never moves earlier ones,
+  because they wrap in order. It measures again when the box changes size or
+  the archive loads. Phones keep the 24 cap.
 - The year marker sits vertically centred beside the row's content on desktop,
   for milestones and tickets alike (`md:items-center` on the row, no top
   padding on the marker). On phones the marker stays at the top, beside a
   single column.
 
-On staging (Worker `8376e20c`): the frame and the box are both 679 px tall on
-1969, 1999 and 2023, and the marker centre is 0 px off the row centre on ticket
-rows and on a milestone. Shipping it to production is a separate release.
+On staging (Worker `4d1491c6`):
+- The box's top and bottom are 0 px off the visible gold on 1926, 1969, 1999
+  and 2023.
+- "+N more" sits 21 px from the box bottom on every ticket, with 29–35 films
+  shown above it.
+- The marker centre is 0 px off the row centre on ticket rows and on a
+  milestone. Shipping it to production is a separate release.
 
 ## Not done / follow-ups
 

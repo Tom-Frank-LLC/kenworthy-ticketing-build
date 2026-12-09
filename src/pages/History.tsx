@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +11,7 @@ import { HistorySearch, type HistorySearchResult } from '@/components/history/Hi
 import {
   CENTENNIAL_TICKET_COLUMNS,
   CentennialTicketFrame,
+  FRAME_VISIBLE_INSET,
   ticketFromRow,
   timelineRows,
   type CentennialTicket,
@@ -172,11 +173,13 @@ function TicketItem({
     />
   );
   // Desktop: the films column stretches to the row's height, which the ticket
-  // frame sets, and the box fills it exactly (absolute, so a long list cannot
-  // make the row taller than the ticket).
+  // frame sets, and the box spans the frame's visible gold, top to bottom
+  // (absolute, so a long list cannot make the row taller than the ticket).
   const filmsColumn = (align: 'left' | 'right') => (
     <div className="hidden md:block relative self-stretch">
-      <div className="absolute inset-0">{films(align, true)}</div>
+      <div className="absolute inset-x-0" style={FRAME_VISIBLE_INSET}>
+        {films(align, true)}
+      </div>
     </div>
   );
   return (
@@ -290,58 +293,106 @@ function OnScreenThatYear({
   className?: string;
   /**
    * Fill the parent's height (the ticket row on desktop, so the box is as
-   * tall as the ticket frame). A long list then scrolls inside the box
-   * rather than stretching the row.
+   * tall as the ticket frame) with as many films as fit, and pin "+N more" to
+   * the bottom of the box. Without it (phones), the first BADGE_CAP show.
    */
   fill?: boolean;
 }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  // How many films fit in the box; null while measuring with all of them laid out.
+  const [fit, setFit] = useState<number | null>(null);
+  const lastHeight = useRef(0);
+
+  // Films wrap left to right in order, so hiding the ones after the first that
+  // overflows never moves the ones before it. Lay them all out, count how many
+  // sit wholly inside the list area, and hide the rest.
+  useLayoutEffect(() => {
+    if (!fill || fit !== null) return;
+    const list = listRef.current;
+    if (!list) return;
+    const limit = list.clientHeight;
+    const items = list.querySelectorAll<HTMLElement>('[data-film]');
+    let n = 0;
+    while (n < items.length && items[n].offsetTop + items[n].offsetHeight <= limit) n++;
+    lastHeight.current = limit;
+    setFit(n);
+  }, [fill, fit, screenings]);
+
+  // The box takes the ticket's height, which changes with the window width:
+  // measure again when the list area changes size.
+  useEffect(() => {
+    if (!fill) return;
+    const list = listRef.current;
+    if (!list) return;
+    const ro = new ResizeObserver(() => {
+      if (Math.abs(list.clientHeight - lastHeight.current) > 1) setFit(null);
+    });
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, [fill]);
+
+  // New films (the archive loads after the page) need a fresh measurement too.
+  useEffect(() => {
+    if (fill) setFit(null);
+  }, [fill, screenings]);
+
   if (screenings.length === 0) return null;
+  const shown = fill ? (fit ?? screenings.length) : Math.min(BADGE_CAP, screenings.length);
+  const more = screenings.length - shown;
+  const justify = align === 'right' ? 'md:justify-end' : '';
+
+  const moreButton = (
+    <button
+      type="button"
+      onClick={() => onSeeMore(year)}
+      className="text-xs text-muted-foreground hover:text-accent underline-offset-2 hover:underline self-center"
+    >
+      +{more.toLocaleString()} more
+    </button>
+  );
+
   return (
     <div
       className={`glass border border-border/60 rounded-lg p-4 ${fill ? 'h-full flex flex-col' : ''} ${
         align === 'right' ? 'md:text-right' : ''
       } ${className}`}
     >
-      <div
-        className={`flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground font-display mb-2 ${
-          align === 'right' ? 'md:justify-end' : ''
-        }`}
-      >
+      <div className={`flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground font-display mb-2 ${justify}`}>
         <Film className="h-3.5 w-3.5" />
         On screen that year
       </div>
       <div
-        className={`flex flex-wrap content-start gap-1.5 ${fill ? 'flex-1 min-h-0 overflow-y-auto' : ''} ${
-          align === 'right' ? 'md:justify-end' : ''
-        }`}
-        // A box that can scroll must be reachable by keyboard to scroll it.
-        {...(fill ? { tabIndex: 0, role: 'region', 'aria-label': `Films on screen in ${year}` } : {})}
+        ref={listRef}
+        className={`relative flex flex-wrap content-start gap-1.5 ${fill ? 'flex-1 min-h-0 overflow-hidden' : ''} ${justify}`}
       >
-        {screenings.slice(0, BADGE_CAP).map((r) => {
+        {(fill ? screenings : screenings.slice(0, BADGE_CAP)).map((r, i) => {
           const label = `${r.film_title_display}${r.film_year ? ` (${r.film_year})` : ''}`;
           const href = screeningHref(r, ownShowing);
+          const hidden = i >= shown ? 'hidden' : '';
           return href ? (
-            <Link key={r.id} to={href} className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Link
+              key={r.id}
+              to={href}
+              data-film
+              className={`rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${hidden}`}
+            >
               <Badge variant="secondary" className="text-xs font-normal hover:bg-accent hover:text-accent-foreground transition-colors">
                 {label}
               </Badge>
             </Link>
           ) : (
-            <Badge key={r.id} variant="secondary" className="text-xs font-normal">
+            <Badge key={r.id} data-film variant="secondary" className={`text-xs font-normal ${hidden}`}>
               {label}
             </Badge>
           );
         })}
-        {screenings.length > BADGE_CAP && (
-          <button
-            type="button"
-            onClick={() => onSeeMore(year)}
-            className="text-xs text-muted-foreground hover:text-accent underline-offset-2 hover:underline self-center"
-          >
-            +{(screenings.length - BADGE_CAP).toLocaleString()} more
-          </button>
-        )}
+        {!fill && more > 0 && moreButton}
       </div>
+      {/* Pinned to the bottom of the box. Kept in the layout while measuring,
+          so the list area the films are fitted into already allows for it. */}
+      {fill && (more > 0 || fit === null) && (
+        <div className={`flex pt-2 ${justify} ${fit === null ? 'invisible' : ''}`}>{moreButton}</div>
+      )}
     </div>
   );
 }
