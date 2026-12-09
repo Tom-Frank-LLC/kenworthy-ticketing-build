@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Upload, X, Image } from 'lucide-react';
+import { Upload, X, Image, Crop } from 'lucide-react';
+import { ImageCropDialog, type CropSpec } from '@/components/admin/ImageCropDialog';
 
 interface PosterUploadProps {
   currentUrl: string;
@@ -20,6 +21,12 @@ interface PosterUploadProps {
   previewClassName?: string;
   /** Alt text for the preview image. */
   alt?: string;
+  /**
+   * When set, a chosen photo opens a zoom-and-crop editor first and the
+   * cropped JPEG is what gets uploaded; an image already set can be re-cropped
+   * with "Adjust". Without it, the file uploads as chosen (film and event posters).
+   */
+  crop?: CropSpec;
 }
 
 export function PosterUpload({
@@ -29,28 +36,28 @@ export function PosterUpload({
   label = 'Poster Image',
   previewClassName = 'w-32 aspect-[2/3]',
   alt = 'Movie poster preview',
+  crop,
 }: PosterUploadProps) {
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  // The photo open in the crop editor, and whether its URL is ours to revoke.
+  const [cropSrc, setCropSrc] = useState<{ url: string; objectUrl: boolean } | null>(null);
 
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const closeCrop = () => {
+    if (cropSrc?.objectUrl) URL.revokeObjectURL(cropSrc.url);
+    setCropSrc(null);
+  };
 
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
-      return;
-    }
-
+  const upload = async (body: Blob, ext: string): Promise<boolean> => {
     setUploading(true);
-    const ext = file.name.split('.').pop();
     const path = `${folder}/${Date.now()}.${ext}`;
-
-    const { error } = await supabase.storage.from('posters').upload(path, file);
+    const { error } = await supabase.storage
+      .from('posters')
+      .upload(path, body, body.type ? { contentType: body.type } : undefined);
     if (error) {
       toast.error('Upload failed: ' + error.message);
       setUploading(false);
-      return;
+      return false;
     }
 
     const { data: { publicUrl } } = supabase.storage.from('posters').getPublicUrl(path);
@@ -59,6 +66,29 @@ export function PosterUpload({
     // Deliberately not "Poster uploaded" — this component also carries the
     // Press page's banner photo and article thumbnails now.
     toast.success('Image uploaded');
+    return true;
+  };
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    // Clear the input so choosing the same file again still fires a change.
+    e.target.value = '';
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+
+    if (crop) {
+      setCropSrc({ url: URL.createObjectURL(file), objectUrl: true });
+      return;
+    }
+    await upload(file, file.name.split('.').pop() || 'jpg');
+  };
+
+  const handleCropped = async (blob: Blob) => {
+    if (await upload(blob, 'jpg')) closeCrop();
   };
 
   return (
@@ -67,6 +97,15 @@ export function PosterUpload({
       {currentUrl ? (
         <div className={`relative ${previewClassName} rounded-lg overflow-hidden bg-secondary`}>
           <img src={currentUrl} alt={alt} className="w-full h-full object-cover" />
+          {crop && (
+            <button
+              type="button"
+              onClick={() => setCropSrc({ url: currentUrl, objectUrl: false })}
+              className="absolute bottom-1 right-1 inline-flex items-center gap-1 rounded-full bg-background/90 hover:bg-background px-2 py-1 text-xs text-foreground"
+            >
+              <Crop className="h-3 w-3" aria-hidden /> Adjust
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onUrlChange('')}
@@ -87,13 +126,22 @@ export function PosterUpload({
       )}
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleUpload} />
       <div className="flex gap-2">
-        {!currentUrl && (
+        {(!currentUrl || crop) && (
           <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()} disabled={uploading}>
             <Upload className="h-3 w-3 mr-1" />
-            {uploading ? 'Uploading...' : 'Choose File'}
+            {uploading ? 'Uploading...' : currentUrl ? 'Replace' : 'Choose File'}
           </Button>
         )}
       </div>
+      {crop && (
+        <ImageCropDialog
+          src={cropSrc?.url ?? null}
+          spec={crop}
+          title={`Crop: ${label}`}
+          onDone={handleCropped}
+          onCancel={closeCrop}
+        />
+      )}
       <div className="space-y-1">
         <Label className="text-xs text-muted-foreground">Or paste URL</Label>
         <Input

@@ -195,6 +195,26 @@ SELECT test.check('buyer cannot upload to show-programs', 'ERR 42501*',
 SELECT test.check('show-programs is public and takes only pdf and images', 'true|4',
   test.probe('service_role', NULL, $$SELECT public::text || '|' || cardinality(allowed_mime_types) FROM storage.buckets WHERE id = 'show-programs'$$));
 
+-- Centennial Series tickets (20261209204923): anyone reads, admins write, one per year.
+SELECT test.check('anon reads the eleven centennial tickets', '11',
+  test.probe('anon', NULL, 'SELECT count(*)::text FROM (SELECT id, title, printed_date, front_url, back_url FROM public.centennial_tickets) x'));
+SELECT test.check('a ticket''s year is its printed date''s', '1926',
+  test.probe('anon', NULL, $$SELECT printed_year::text FROM public.centennial_tickets WHERE title = 'The General'$$));
+SELECT test.check('anon cannot add a ticket', 'ERR 42501*',
+  test.probe('anon', NULL, $$INSERT INTO public.centennial_tickets(title, printed_date, front_url, back_url) VALUES ('x', '2015-01-01', '/f', '/b') RETURNING id::text$$));
+SELECT test.check('buyer cannot add a ticket', 'ERR 42501*',
+  test.probe('authenticated', :'A1', $$INSERT INTO public.centennial_tickets(title, printed_date, front_url, back_url) VALUES ('x', '2015-01-01', '/f', '/b') RETURNING id::text$$));
+SELECT test.check('staff cannot change a ticket (timeline is admin-only)', '0',
+  test.probe('authenticated', :'C1', $$WITH u AS (UPDATE public.centennial_tickets SET title = 'x' RETURNING 1) SELECT count(*)::text FROM u$$));
+SELECT test.check('admin can add a ticket', '1',
+  test.probe('authenticated', :'D1', $$WITH i AS (INSERT INTO public.centennial_tickets(title, printed_date, front_url, back_url) VALUES ('Casablanca', '1943-03-01', '/f', '/b') RETURNING 1) SELECT count(*)::text FROM i$$));
+SELECT test.check('superadmin can replace a ticket''s art', '1',
+  test.probe('authenticated', '00000000-0000-0000-0000-0000000000e1', $$WITH u AS (UPDATE public.centennial_tickets SET front_url = 'https://x.test/f.jpg' WHERE title = 'Barbie' RETURNING 1) SELECT count(*)::text FROM u$$));
+SELECT test.check('a second ticket in the same year is refused', 'ERR 23505*',
+  test.probe('authenticated', :'D1', $$INSERT INTO public.centennial_tickets(title, printed_date, front_url, back_url) VALUES ('Jaws', '1999-06-20', '/f', '/b') RETURNING id::text$$));
+SELECT test.check('a ticket needs its front image', 'ERR 23514*',
+  test.probe('authenticated', :'D1', $$INSERT INTO public.centennial_tickets(title, printed_date, front_url, back_url) VALUES ('Jaws', '1975-06-20', ' ', '/b') RETURNING id::text$$));
+
 \o
 \echo '=== Results ==='
 SELECT n, CASE WHEN pass THEN 'PASS' ELSE 'FAIL' END AS verdict, name,

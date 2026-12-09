@@ -11,6 +11,10 @@ import { toast } from 'sonner';
 import { History, Plus, Pencil, Trash2, Save, X, Loader2, ExternalLink } from 'lucide-react';
 import { PosterUpload } from '@/components/admin/PosterUpload';
 import { safeHttpUrl } from '@/lib/press';
+import { CentennialTicketsEditor } from '@/components/admin/CentennialTicketsEditor';
+
+/** The timeline shows milestone photos at 16:9; saved up to 1600 px wide. */
+const MILESTONE_CROP = { aspect: 16 / 9, maxWidth: 1600 };
 
 /**
  * Admin control for the /history timeline.
@@ -192,6 +196,7 @@ export default function HistoryTab() {
           label="Photo"
           previewClassName="w-full max-w-md aspect-[16/9]"
           alt="Milestone photo preview"
+          crop={MILESTONE_CROP}
         />
         <p className="text-sm text-muted-foreground">
           Use real archival photos only — the timeline is a historical record.
@@ -260,6 +265,7 @@ export default function HistoryTab() {
           ))}
         </CardContent>
       </Card>
+      <CentennialTicketsEditor />
     </div>
   );
 }

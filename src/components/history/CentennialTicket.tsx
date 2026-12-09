@@ -1,38 +1,18 @@
 /**
  * The Centennial Series tickets: one film per decade, 1926–2026, each printed
  * with a (fictional) Kenworthy screening date. On the History timeline each
- * ticket sits in its own printed year (beside that year's milestone, if any),
- * front and back side by side inside the gold Centennial frame.
+ * ticket has its own row in its printed year, front and back side by side
+ * inside the gold Centennial frame, with that year's films across the spine.
  *
- * Source art: Dropbox "site build/Website Graphics/100 yr tix/High Quality"
- * (1200x2700 JPEGs) and "Copy of CentennialBorderGold.png" (8100x12300,
- * transparent). Converted with cwebp: tickets resized to 480 wide at -q 85
- * (about 2.8x the widest they show), the frame to 1000 wide at -q 90 -alpha_q 100.
+ * The tickets are rows of `centennial_tickets`, edited in Admin › Pages ›
+ * History (20261209204923). The original eleven came from Dropbox "site
+ * build/Website Graphics/100 yr tix/High Quality" (1200x2700 JPEGs), resized
+ * to 480 wide WebP at -q 85, in public/images/history/centennial/. The frame,
+ * "Copy of CentennialBorderGold.png" (8100x12300, transparent), is not
+ * editable: 1000 wide at -q 90 -alpha_q 100.
  */
 import type { CSSProperties } from 'react';
 import frame from '@/assets/optimized/history/centennial/frame-gold.webp';
-import generalF from '@/assets/optimized/history/centennial/the-general-front.webp';
-import generalB from '@/assets/optimized/history/centennial/the-general-back.webp';
-import nightF from '@/assets/optimized/history/centennial/it-happened-one-night-front.webp';
-import nightB from '@/assets/optimized/history/centennial/it-happened-one-night-back.webp';
-import shoesF from '@/assets/optimized/history/centennial/the-red-shoes-front.webp';
-import shoesB from '@/assets/optimized/history/centennial/the-red-shoes-back.webp';
-import nbnwF from '@/assets/optimized/history/centennial/north-by-northwest-front.webp';
-import nbnwB from '@/assets/optimized/history/centennial/north-by-northwest-back.webp';
-import cowboyF from '@/assets/optimized/history/centennial/midnight-cowboy-front.webp';
-import cowboyB from '@/assets/optimized/history/centennial/midnight-cowboy-back.webp';
-import networkF from '@/assets/optimized/history/centennial/network-front.webp';
-import networkB from '@/assets/optimized/history/centennial/network-back.webp';
-import rogerF from '@/assets/optimized/history/centennial/who-framed-roger-rabbit-front.webp';
-import rogerB from '@/assets/optimized/history/centennial/who-framed-roger-rabbit-back.webp';
-import fightF from '@/assets/optimized/history/centennial/fight-club-front.webp';
-import fightB from '@/assets/optimized/history/centennial/fight-club-back.webp';
-import sunshineF from '@/assets/optimized/history/centennial/little-miss-sunshine-front.webp';
-import sunshineB from '@/assets/optimized/history/centennial/little-miss-sunshine-back.webp';
-import inceptionF from '@/assets/optimized/history/centennial/inception-front.webp';
-import inceptionB from '@/assets/optimized/history/centennial/inception-back.webp';
-import barbieF from '@/assets/optimized/history/centennial/barbie-front.webp';
-import barbieB from '@/assets/optimized/history/centennial/barbie-back.webp';
 
 export type CentennialTicket = {
   title: string;
@@ -42,60 +22,58 @@ export type CentennialTicket = {
   back: string;
 };
 
-export const CENTENNIAL_TICKETS: CentennialTicket[] = [
-  { title: 'The General', date: '1926-02-25', front: generalF, back: generalB },
-  { title: 'It Happened One Night', date: '1934-03-10', front: nightF, back: nightB },
-  { title: 'The Red Shoes', date: '1948-04-14', front: shoesF, back: shoesB },
-  { title: 'North by Northwest', date: '1959-05-20', front: nbnwF, back: nbnwB },
-  { title: 'Midnight Cowboy', date: '1969-06-16', front: cowboyF, back: cowboyB },
-  { title: 'Network', date: '1976-07-14', front: networkF, back: networkB },
-  { title: 'Who Framed Roger Rabbit', date: '1988-08-20', front: rogerF, back: rogerB },
-  { title: 'Fight Club', date: '1999-09-15', front: fightF, back: fightB },
-  { title: 'Little Miss Sunshine', date: '2006-10-15', front: sunshineF, back: sunshineB },
-  { title: 'Inception', date: '2010-11-17', front: inceptionF, back: inceptionB },
-  { title: 'Barbie', date: '2023-12-15', front: barbieF, back: barbieB },
-];
+/** A `centennial_tickets` row as the page and the editor read it. */
+export type CentennialTicketRow = {
+  id: string;
+  title: string;
+  printed_date: string;
+  front_url: string;
+  back_url: string;
+};
 
-const yearOf = (t: CentennialTicket) => Number(t.date.slice(0, 4));
+export const CENTENNIAL_TICKET_COLUMNS = 'id, title, printed_date, front_url, back_url';
+
+export function ticketFromRow(r: CentennialTicketRow): CentennialTicket {
+  return { title: r.title, date: r.printed_date, front: r.front_url, back: r.back_url };
+}
+
+/** Tickets are 480x1080 art: 4 wide to 9 tall. */
+export const TICKET_ASPECT = 4 / 9;
+
+export const yearOf = (t: CentennialTicket) => Number(t.date.slice(0, 4));
 
 export type TimelineRow<M> =
-  | { kind: 'milestone'; milestone: M; ticket?: CentennialTicket }
+  | { kind: 'milestone'; milestone: M }
   | { kind: 'ticket'; year: number; ticket: CentennialTicket };
 
 /**
  * The History timeline's rows, newest first: every milestone, plus every
- * ticket in its own printed year. A ticket whose year has a milestone sits
- * beside it (the first in page order, when a year has several); a ticket whose
- * year has none gets a row of its own, between the milestones either side.
+ * ticket on a row of its own in its printed year. The ticket row carries that
+ * year's films across the spine from the ticket, so a ticket never shares a
+ * row with a milestone (Tom, 9 Dec 2026). In a year that has milestones too
+ * (1926, 1999), the year gets two or more entries and the ticket comes after
+ * its milestones.
  *
  * `milestones` must already be in page order, newest year first. Worked out on
- * the page rather than stored, so it follows milestones as staff add, move or
- * delete them in Admin › Pages › History.
+ * the page rather than stored, so it follows milestones and tickets as admins
+ * add, move or delete them in Admin › Pages › History.
  */
 export function timelineRows<M extends { id: string; year: number }>(
   milestones: M[],
-  tickets: CentennialTicket[] = CENTENNIAL_TICKETS,
+  tickets: CentennialTicket[],
 ): TimelineRow<M>[] {
-  const beside = new Map<string, CentennialTicket>();
-  const alone: CentennialTicket[] = [];
-  for (const t of tickets) {
-    const m = milestones.find((x) => x.year === yearOf(t));
-    if (m) beside.set(m.id, t);
-    else alone.push(t);
-  }
-  alone.sort((a, b) => yearOf(b) - yearOf(a));
-
+  const pending = [...tickets].sort((a, b) => yearOf(b) - yearOf(a));
   const rows: TimelineRow<M>[] = [];
   let next = 0;
   const flushNewerThan = (year: number) => {
-    while (next < alone.length && yearOf(alone[next]) > year) {
-      rows.push({ kind: 'ticket', year: yearOf(alone[next]), ticket: alone[next] });
+    while (next < pending.length && yearOf(pending[next]) > year) {
+      rows.push({ kind: 'ticket', year: yearOf(pending[next]), ticket: pending[next] });
       next++;
     }
   };
   for (const m of milestones) {
     flushNewerThan(m.year);
-    rows.push({ kind: 'milestone', milestone: m, ticket: beside.get(m.id) });
+    rows.push({ kind: 'milestone', milestone: m });
   }
   flushNewerThan(-Infinity);
   return rows;
@@ -157,7 +135,7 @@ export function CentennialTicketFrame({ ticket, className = '' }: { ticket: Cent
         />
         <img
           src={ticket.back}
-          alt="Ticket back: Celebrating 100 years of cinema, one film for each decade from The General to Barbie"
+          alt={`Centennial Series ticket, back: ${ticket.title}`}
           loading="lazy"
           width={480}
           height={1080}
