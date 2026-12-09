@@ -4,7 +4,7 @@ title: Zoom-and-crop for History and Press photos; films-that-year across from e
 status: shipped
 track: feature
 date: 2026-12-09
-shipped_in: ["#481"]
+shipped_in: ["#481", "#482"]
 shipped_at: 2026-12-09
 verified: true
 ---
@@ -155,7 +155,12 @@ On staging (Worker `4d1491c6`):
 - "+N more" sits 21 px from the box bottom on every ticket, with 29–35 films
   shown above it.
 - The marker centre is 0 px off the row centre on ticket rows and on a
-  milestone. Shipping it to production is a separate release.
+  milestone.
+
+Shipped in #482 (9 Dec 2026): production Worker `2198c718`, with rollback
+`9cdb9af8`. No database change. On live /history, all 11 tickets have the box
+0 px off the gold at the top and bottom, and the marker 0 px off centre.
+"+N more" sits 21 px from the box bottom on 10 tickets; 1988's films all fit.
 
 ## Not done / follow-ups
 

@@ -35,7 +35,7 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 
 ## Shipped
 
-- **Zoom-and-crop for History and Press photos; films-that-year across from each ticket; editable Centennial tickets**<br>`feature` — `#481` — [brief](briefs/BRIEF-history-photo-crop-and-tickets.md)
+- **Zoom-and-crop for History and Press photos; films-that-year across from each ticket; editable Centennial tickets**<br>`feature` — `#481`, `#482` — [brief](briefs/BRIEF-history-photo-crop-and-tickets.md)
 - **Today's Program — staff upload a visiting show's program; patrons read it at /program by QR code**<br>`feature` — `#479` — [brief](briefs/BRIEF-todays-program.md)
 - **History timeline shows each Centennial Series ticket in its own printed year**<br>`ux` — `#474`, `#477` — [brief](briefs/BRIEF-history-centennial-tickets.md)
 - **Donors can add their mailing address to their donor record at checkout, and it reaches Little Green Light**<br>`feature` — `#460` — [brief](briefs/BRIEF-donor-address.md)
