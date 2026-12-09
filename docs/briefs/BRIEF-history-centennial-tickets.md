@@ -1,12 +1,12 @@
 ---
 brief: history-centennial-tickets
-title: History timeline shows each decade's Centennial Series ticket opposite a milestone
-status: shipped
+title: History timeline shows each Centennial Series ticket in its own printed year
+status: built
 track: ux
 date: 2026-12-08
 shipped_in: ["#474"]
 shipped_at: 2026-12-08
-verified: true
+verified: false
 ---
 
 # Centennial Series tickets on the History timeline
@@ -24,7 +24,7 @@ Eleven tickets, one film per decade, each printed with a Kenworthy date
 JPEGs, served at 480 wide; the frame is `Copy of CentennialBorderGold.png`, 8100x12300,
 transparent):
 
-| Ticket | Printed date | Production milestone it sits beside |
+| Ticket | Printed date | First rule (#474): milestone it sat beside |
 |---|---|---|
 | The General | 1926-02-25 | 1926 (exact) |
 | It Happened One Night | 1934-03-10 | 1935 |
@@ -38,11 +38,18 @@ transparent):
 | Inception | 2010-11-17 | 2012 |
 | Barbie | 2023-12-15 | 2024 |
 
-Only two printed years match a milestone exactly, so the rule (Tom chose it) is:
-**the milestone of the ticket's decade nearest the printed year**. It is
-computed on the page (`ticketsByMilestone` in
+Only two printed years match a milestone exactly. The first rule (#474, Tom
+chose it) put each ticket beside **the milestone of its decade nearest the
+printed year**.
+
+**Current rule (Tom, 8 Dec 2026, after seeing #474 live): each ticket in its
+exact printed year.** A ticket whose year has a milestone sits beside it (the
+first in page order if the year has several); in production that is The General
+(1926) and Fight Club (1999). Every other ticket gets a timeline row of its own,
+with its year on the spine and a ticket icon, and no milestone card. Rows still
+alternate sides, ticket rows included. Computed on the page (`timelineRows` in
 `src/components/history/CentennialTicket.tsx`), not stored, so it follows
-milestones as staff edit them. A decade with no milestone shows no ticket.
+milestones as staff edit them.
 
 ## Decisions
 
@@ -59,4 +66,6 @@ milestones as staff edit them. A decade with no milestone shows no ticket.
 
 ## Status
 
-Shipped 8 Dec 2026, PR #474 (b12a757). Production web dcabd307 (rollback 2d8e3cdf); live History chunk byte-identical to the build. Staging feb83687.
+Exact-year rule: built, not in production.
+
+First version shipped 8 Dec 2026, PR #474 (b12a757). Production web dcabd307 (rollback 2d8e3cdf); live History chunk byte-identical to the build. Staging feb83687.

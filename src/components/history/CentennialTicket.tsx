@@ -1,8 +1,8 @@
 /**
  * The Centennial Series tickets: one film per decade, 1926–2026, each printed
  * with a (fictional) Kenworthy screening date. On the History timeline each
- * ticket sits opposite a milestone of its decade, front and back side by side
- * inside the gold Centennial frame.
+ * ticket sits in its own printed year (beside that year's milestone, if any),
+ * front and back side by side inside the gold Centennial frame.
  *
  * Source art: Dropbox "site build/Website Graphics/100 yr tix/High Quality"
  * (1200x2700 JPEGs) and "Copy of CentennialBorderGold.png" (8100x12300,
@@ -58,31 +58,47 @@ export const CENTENNIAL_TICKETS: CentennialTicket[] = [
 
 const yearOf = (t: CentennialTicket) => Number(t.date.slice(0, 4));
 
+export type TimelineRow<M> =
+  | { kind: 'milestone'; milestone: M; ticket?: CentennialTicket }
+  | { kind: 'ticket'; year: number; ticket: CentennialTicket };
+
 /**
- * Which milestone each ticket sits beside: the milestone of the ticket's decade
- * whose year is nearest the ticket's printed year. On a tie, or several
- * milestones in the same year, the first in the order given wins (the page
- * passes them in display order). A decade with no milestone shows no ticket.
+ * The History timeline's rows, newest first: every milestone, plus every
+ * ticket in its own printed year. A ticket whose year has a milestone sits
+ * beside it (the first in page order, when a year has several); a ticket whose
+ * year has none gets a row of its own, between the milestones either side.
  *
- * Worked out on the page rather than stored, so it follows milestones as staff
- * add, move or delete them in Admin › Pages › History.
+ * `milestones` must already be in page order, newest year first. Worked out on
+ * the page rather than stored, so it follows milestones as staff add, move or
+ * delete them in Admin › Pages › History.
  */
-export function ticketsByMilestone(
-  milestones: { id: string; year: number }[],
+export function timelineRows<M extends { id: string; year: number }>(
+  milestones: M[],
   tickets: CentennialTicket[] = CENTENNIAL_TICKETS,
-): Map<string, CentennialTicket> {
-  const out = new Map<string, CentennialTicket>();
+): TimelineRow<M>[] {
+  const beside = new Map<string, CentennialTicket>();
+  const alone: CentennialTicket[] = [];
   for (const t of tickets) {
-    const ty = yearOf(t);
-    const decade = Math.floor(ty / 10);
-    let best: { id: string; year: number } | null = null;
-    for (const m of milestones) {
-      if (Math.floor(m.year / 10) !== decade) continue;
-      if (!best || Math.abs(m.year - ty) < Math.abs(best.year - ty)) best = m;
-    }
-    if (best) out.set(best.id, t);
+    const m = milestones.find((x) => x.year === yearOf(t));
+    if (m) beside.set(m.id, t);
+    else alone.push(t);
   }
-  return out;
+  alone.sort((a, b) => yearOf(b) - yearOf(a));
+
+  const rows: TimelineRow<M>[] = [];
+  let next = 0;
+  const flushNewerThan = (year: number) => {
+    while (next < alone.length && yearOf(alone[next]) > year) {
+      rows.push({ kind: 'ticket', year: yearOf(alone[next]), ticket: alone[next] });
+      next++;
+    }
+  };
+  for (const m of milestones) {
+    flushNewerThan(m.year);
+    rows.push({ kind: 'milestone', milestone: m, ticket: beside.get(m.id) });
+  }
+  flushNewerThan(-Infinity);
+  return rows;
 }
 
 function printedDate(t: CentennialTicket): string {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CENTENNIAL_TICKETS, ticketsByMilestone } from './CentennialTicket';
+import { CENTENNIAL_TICKETS, timelineRows } from './CentennialTicket';
 
 // Production's milestone years on 8 Dec 2026, newest first as the page orders them.
 const PROD_YEARS = [
@@ -8,50 +8,58 @@ const PROD_YEARS = [
 ];
 const prod = PROD_YEARS.map((year, i) => ({ id: `m${i}-${year}`, year }));
 
-function pairs(milestones: { id: string; year: number }[]) {
-  const map = ticketsByMilestone(milestones);
-  return Object.fromEntries(
-    [...map].map(([id, t]) => [t.title, milestones.find((m) => m.id === id)!.year]),
+/** The rows as short labels: "1999 m12-1999 + Fight Club", "2023 ticket Barbie". */
+function labels(milestones: { id: string; year: number }[]) {
+  return timelineRows(milestones).map((r) =>
+    r.kind === 'ticket'
+      ? `${r.year} ticket ${r.ticket.title}`
+      : `${r.milestone.year} ${r.milestone.id}${r.ticket ? ` + ${r.ticket.title}` : ''}`,
   );
 }
 
-describe('ticketsByMilestone', () => {
-  it('puts every ticket beside the nearest milestone of its decade', () => {
-    expect(pairs(prod)).toEqual({
-      'The General': 1926,
-      'It Happened One Night': 1935,
-      'The Red Shoes': 1949,
-      'North by Northwest': 1958,
-      'Midnight Cowboy': 1965,
-      Network: 1979,
-      'Who Framed Roger Rabbit': 1987,
-      'Fight Club': 1999,
-      'Little Miss Sunshine': 2008,
-      Inception: 2012,
-      Barbie: 2024,
-    });
-  });
-
-  it('gives each milestone at most one ticket', () => {
-    const ids = [...ticketsByMilestone(prod).keys()];
-    expect(new Set(ids).size).toBe(CENTENNIAL_TICKETS.length);
-  });
-
-  it('never crosses a decade: a decade with no milestone shows no ticket', () => {
-    // 1969's nearest milestone overall would be 1971, but that is the 1970s.
-    const out = pairs([{ id: 'a', year: 1971 }, { id: 'b', year: 1958 }]);
-    expect(out['Midnight Cowboy']).toBeUndefined();
-    expect(out['Network']).toBe(1971);
-    expect(out['North by Northwest']).toBe(1958);
-  });
-
-  it('on a tie, or two milestones in one year, the first in page order wins', () => {
-    const map = ticketsByMilestone([
-      { id: 'later', year: 2026 },
-      { id: 'first2024', year: 2024 },
-      { id: 'second2024', year: 2024 },
+describe('timelineRows', () => {
+  it('puts a ticket beside a milestone only of its exact year', () => {
+    const beside = timelineRows(prod).flatMap((r) =>
+      r.kind === 'milestone' && r.ticket ? [[r.ticket.title, r.milestone.year]] : [],
+    );
+    expect(beside).toEqual([
+      ['Fight Club', 1999],
+      ['The General', 1926],
     ]);
-    expect(map.get('first2024')?.title).toBe('Barbie');
-    expect(map.has('second2024')).toBe(false);
+  });
+
+  it('gives every other ticket a row of its own, in year order among the milestones', () => {
+    const l = labels(prod);
+    // Barbie (2023) falls between the 2024 and 2019 milestones.
+    expect(l.slice(l.indexOf('2024 m4-2024'), l.indexOf('2019 m5-2019') + 1)).toEqual([
+      '2024 m4-2024',
+      '2023 ticket Barbie',
+      '2019 m5-2019',
+    ]);
+    // Midnight Cowboy (1969) between 1971 and 1965.
+    expect(l[l.indexOf('1971 m16-1971') + 1]).toBe('1969 ticket Midnight Cowboy');
+    expect(l.filter((x) => x.includes(' ticket ')).map((x) => x.slice(0, 4))).toEqual([
+      '2023', '2010', '2006', '1988', '1976', '1969', '1959', '1948', '1934',
+    ]);
+  });
+
+  it('keeps every milestone, in its order, and shows every ticket exactly once', () => {
+    const rows = timelineRows(prod);
+    expect(rows.flatMap((r) => (r.kind === 'milestone' ? [r.milestone.id] : []))).toEqual(prod.map((m) => m.id));
+    const shown = rows.flatMap((r) => (r.ticket ? [r.ticket.title] : []));
+    expect(shown.sort()).toEqual(CENTENNIAL_TICKETS.map((t) => t.title).sort());
+  });
+
+  it('when a year has two milestones, the ticket goes beside the first', () => {
+    const l = labels([
+      { id: 'first', year: 1999 },
+      { id: 'second', year: 1999 },
+    ]);
+    expect(l).toContain('1999 first + Fight Club');
+    expect(l).toContain('1999 second');
+  });
+
+  it('with no milestones at all, every ticket still shows, newest first', () => {
+    expect(labels([]).map((x) => x.slice(0, 4))).toEqual(CENTENNIAL_TICKETS.map((t) => t.date.slice(0, 4)).reverse());
   });
 });
