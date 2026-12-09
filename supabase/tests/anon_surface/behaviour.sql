@@ -11,6 +11,7 @@
 \o /dev/null
 \set A1 '00000000-0000-0000-0000-0000000000a1'
 \set B1 '00000000-0000-0000-0000-0000000000b1'
+\set C1 '00000000-0000-0000-0000-0000000000c1'
 \set D1 '00000000-0000-0000-0000-0000000000d1'
 \set SOLD '20000000-0000-0000-0000-000000000001'
 \set UNSOLD '20000000-0000-0000-0000-000000000002'
@@ -157,6 +158,42 @@ SELECT test.check('admin remove still deletes', '1',
 SELECT test.check('the six media buckets are still public', '6',
   test.probe('service_role', NULL, $$SELECT count(*)::text FROM storage.buckets WHERE public AND id IN
      ('posters','pass-images','festival-programs','backstage-photos','concession-menus','featured-slides')$$));
+
+\echo '=== Today''s Program: anon reads the live one; staff choose it ==='
+SELECT test.check('anon sees only the live program', 'Opera',
+  test.probe('anon', NULL, 'SELECT string_agg(title, '','') FROM public.show_programs'));
+SELECT test.check('anon reads the columns /program selects', '1',
+  test.probe('anon', NULL, 'SELECT count(*)::text FROM (SELECT id, title, pdf_path, pages, is_live FROM public.show_programs WHERE is_live) x'));
+SELECT test.check('anon uploaded_by refused', 'ERR 42501*',
+  test.probe('anon', NULL, 'SELECT uploaded_by::text FROM public.show_programs LIMIT 1'));
+SELECT test.check('buyer session sees only the live program', '1',
+  test.probe('authenticated', :'A1', 'SELECT count(*)::text FROM public.show_programs'));
+SELECT test.check('buyer cannot add a program', 'ERR 42501*',
+  test.probe('authenticated', :'A1', $$INSERT INTO public.show_programs(title, pages) VALUES ('x', '[{"path":"x","width":1,"height":1}]') RETURNING id::text$$));
+SELECT test.check('buyer cannot change the live program', 'ERR 42501*',
+  test.probe('authenticated', :'A1', $$SELECT test.set_live_then('50000000-0000-0000-0000-000000000002')$$));
+SELECT test.check('anon cannot call set_live_program', 'ERR 42501*',
+  test.probe('anon', NULL, $$SELECT public.set_live_program(NULL)::text$$));
+SELECT test.check('staff see every program', '2',
+  test.probe('authenticated', :'C1', 'SELECT count(*)::text FROM public.show_programs'));
+SELECT test.check('staff can add a program', '1',
+  test.probe('authenticated', :'C1', $$WITH i AS (INSERT INTO public.show_programs(title, pages) VALUES ('x', '[{"path":"x","width":1,"height":1}]') RETURNING 1) SELECT count(*)::text FROM i$$));
+SELECT test.check('staff make another program live: it replaces the old', 'Ballet',
+  test.probe('authenticated', :'C1', $$SELECT test.set_live_then('50000000-0000-0000-0000-000000000002')$$));
+SELECT test.check('admin take the program down', 'none',
+  test.probe('authenticated', :'D1', $$SELECT test.set_live_then(NULL)$$));
+SELECT test.check('a second live program is refused by the index', 'ERR 23505*',
+  test.probe('authenticated', :'C1', $$WITH u AS (UPDATE public.show_programs SET is_live = true WHERE id = '50000000-0000-0000-0000-000000000002' RETURNING 1) SELECT count(*)::text FROM u$$));
+SELECT test.check('making a deleted program live is an error', 'ERR P0002*',
+  test.probe('authenticated', :'C1', $$SELECT test.set_live_then('50000000-0000-0000-0000-0000000000ff')$$));
+SELECT test.check('a program with no pages is refused', 'ERR 23514*',
+  test.probe('authenticated', :'C1', $$INSERT INTO public.show_programs(title, pages) VALUES ('x', '[]') RETURNING id::text$$));
+SELECT test.check('staff can upload to show-programs', '1',
+  test.probe('authenticated', :'C1', $$WITH i AS (INSERT INTO storage.objects(bucket_id, name) VALUES ('show-programs', 'p/page-001.jpg') RETURNING 1) SELECT count(*)::text FROM i$$));
+SELECT test.check('buyer cannot upload to show-programs', 'ERR 42501*',
+  test.probe('authenticated', :'A1', $$INSERT INTO storage.objects(bucket_id, name) VALUES ('show-programs', 'p/x.jpg') RETURNING name$$));
+SELECT test.check('show-programs is public and takes only pdf and images', 'true|4',
+  test.probe('service_role', NULL, $$SELECT public::text || '|' || cardinality(allowed_mime_types) FROM storage.buckets WHERE id = 'show-programs'$$));
 
 \o
 \echo '=== Results ==='

@@ -57,6 +57,9 @@ column_allow(t, c) AS (
     'id','caption','file_path','display_order','is_published','created_at'])
   UNION ALL SELECT 'concession_menus', unnest(ARRAY[
     'id','label','file_path','is_active','created_at','updated_at'])
+  -- /program (Today's Program), 20261209083945. RLS shows anon only the live row.
+  UNION ALL SELECT 'show_programs', unnest(ARRAY[
+    'id','title','pdf_path','pages','is_live'])
 ),
 -- Functions anon may EXECUTE (any overload of the name). Trigger functions
 -- are excluded below: they cannot be called outside a trigger.

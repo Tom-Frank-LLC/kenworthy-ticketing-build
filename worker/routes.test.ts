@@ -38,6 +38,11 @@ describe('classify', () => {
       expect(classify(p).kind, p).toBe('static');
     }
     expect(INDEXABLE_STATIC_PATHS).not.toContain('/dvds');
+    expect(INDEXABLE_STATIC_PATHS).not.toContain('/program');
+  });
+
+  it('serves the unlisted program page with its title, marked noindex', () => {
+    expect(classify('/program')).toMatchObject({ kind: 'static', meta: { noindex: true } });
   });
 });
 

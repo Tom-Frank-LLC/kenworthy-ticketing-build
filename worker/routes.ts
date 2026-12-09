@@ -18,6 +18,13 @@ export interface StaticMeta {
   description: string;
   /** Attach the venue JSON-LD (only the home page wants it). */
   venueJsonLd?: boolean;
+  /**
+   * Unlisted: a public page reached by a link or QR code, never by search.
+   * Served with its title (so a shared link previews properly) and `noindex`,
+   * and left out of the sitemap. Not in robots.txt: a disallowed page is never
+   * crawled, so its noindex is never read.
+   */
+  noindex?: boolean;
 }
 
 export type Route =
@@ -123,6 +130,12 @@ const STATIC: Record<string, StaticMeta> = {
     description:
       "Browse Kenworthy's DVD lending library. Ask at the box office on Main Street, Moscow, to borrow a title.",
   },
+  // Today's Program: opened by the QR code in the house, never by search.
+  '/program': {
+    title: "Today's Program — Kenworthy",
+    description: "Tonight's program at the Kenworthy Performing Arts Centre.",
+    noindex: true,
+  },
   '/privacy': {
     title: 'Privacy Policy — Kenworthy',
     description: 'How Kenworthy Performing Arts Centre handles the personal information of patrons, donors and renters.',
@@ -163,7 +176,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Paths of every static page the sitemap should list, in a sensible order. */
 export const INDEXABLE_STATIC_PATHS: string[] = Object.keys(STATIC).filter(
   // The DVD library is unlisted on purpose — see the `noindex` on Dvds.tsx.
-  (p) => p !== '/dvds',
+  (p) => p !== '/dvds' && !STATIC[p].noindex,
 );
 
 export function staticMeta(path: string): StaticMeta | undefined {
