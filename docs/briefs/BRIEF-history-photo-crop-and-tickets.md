@@ -1,10 +1,12 @@
 ---
 brief: history-photo-crop-and-tickets
 title: Zoom-and-crop for History and Press photos; films-that-year across from each ticket; editable Centennial tickets
-status: built
+status: shipped
 track: feature
 date: 2026-12-09
-verified: false
+shipped_in: ["#481"]
+shipped_at: 2026-12-09
+verified: true
 ---
 
 # History: photo crop, films beside the tickets, editable tickets
@@ -118,6 +120,42 @@ Follow-up the same day, after seeing it on staging:
   - The test ticket row was deleted. Four test images remain in staging's
     `posters` bucket (`history/…`, unreferenced), because the CLI could not
     delete storage objects.
+
+- Production (9 Dec 2026):
+  - Migration `20261209204923_centennial_tickets` pushed: 11 tickets
+    (1926–2023), and surface.sql returns 0 rows.
+  - Worker `9cdb9af8`, with rollback `bafa99af`.
+  - Live /history: 11 ticket rows, 44 ticket images with 0 broken, and a film
+    list in every ticket row and none on milestones. 1999 and 1926 each read
+    milestone then ticket.
+  - No upload was done on production.
+
+## Layout polish (after shipping, 9 Dec 2026)
+
+Tom asked for two more changes:
+
+- The "On screen that year" box spans the ticket frame's visible gold, top to
+  bottom. The frame art has transparent margin, measured from its alpha
+  channel as rows 30–1480 of 1519, so the box is inset by that much
+  (`FRAME_VISIBLE_INSET`) rather than matching the image's outer edge.
+- The box fills with as many films as fit, and "+N more" is pinned to its
+  bottom. A fixed cap of 24 used to end the list at an arbitrary point in the
+  box. The films are laid out, the ones that sit wholly inside are counted,
+  and the rest are hidden. Hiding later films never moves earlier ones,
+  because they wrap in order. It measures again when the box changes size or
+  the archive loads. Phones keep the 24 cap.
+- The year marker sits vertically centred beside the row's content on desktop,
+  for milestones and tickets alike (`md:items-center` on the row, no top
+  padding on the marker). On phones the marker stays at the top, beside a
+  single column.
+
+On staging (Worker `4d1491c6`):
+- The box's top and bottom are 0 px off the visible gold on 1926, 1969, 1999
+  and 2023.
+- "+N more" sits 21 px from the box bottom on every ticket, with 29–35 films
+  shown above it.
+- The marker centre is 0 px off the row centre on ticket rows and on a
+  milestone. Shipping it to production is a separate release.
 
 ## Not done / follow-ups
 

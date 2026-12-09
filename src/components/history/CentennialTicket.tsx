@@ -114,6 +114,16 @@ const frameStyle: CSSProperties = {
   borderImageRepeat: 'stretch',
 };
 
+/**
+ * Where the visible gold sits inside the frame's box, as percentages of its
+ * height. The art has transparent margin around it: measured from its alpha
+ * channel, the gold runs from row 30 to row 1480 of 1519. Both margins sit in
+ * the top and bottom bands, which keep the art's scale, so they are the same
+ * number of art units in the shortened frame. Lets something beside a ticket
+ * line up with the gold rather than with the transparent edge.
+ */
+export const FRAME_VISIBLE_INSET = { top: pct(30, FRAME_H), bottom: pct(1519 - 1481, FRAME_H) };
+
 const pairStyle: CSSProperties = {
   top: pct(SLICE.top + AIR, FRAME_H),
   bottom: pct(SLICE.bottom + AIR, FRAME_H),
