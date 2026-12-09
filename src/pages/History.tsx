@@ -195,7 +195,7 @@ function ItemCard({
       )}
       <div className="p-5">
         <div
-          className={`flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-accent font-display ${
+          className={`flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-primary font-display ${
             align === 'right' ? 'md:justify-end' : ''
           }`}
         >
