@@ -4,10 +4,10 @@
  * ticket sits opposite a milestone of its decade, front and back side by side
  * inside the gold Centennial frame.
  *
- * Source art: Dropbox "site build/Website Graphics/100 yr tix" (the "Medium"
- * 284x640 JPEG scans) and "Copy of CentennialBorderGold.png" (8100x12300,
- * transparent). Converted with cwebp: tickets at -q 88, the frame resized to
- * 1000 px wide at -q 90 -alpha_q 100.
+ * Source art: Dropbox "site build/Website Graphics/100 yr tix/High Quality"
+ * (1200x2700 JPEGs) and "Copy of CentennialBorderGold.png" (8100x12300,
+ * transparent). Converted with cwebp: tickets resized to 480 wide at -q 85
+ * (about 2.8x the widest they show), the frame to 1000 wide at -q 90 -alpha_q 100.
  */
 import type { CSSProperties } from 'react';
 import frame from '@/assets/optimized/history/centennial/frame-gold.webp';
@@ -99,13 +99,13 @@ function printedDate(t: CentennialTicket): string {
  * the rails sit within 72 px of each side. The slices leave a little margin.
  *
  * Laid out in the art's own units, 1000 wide by FRAME_H tall: tickets
- * (46% of the inner 80% width each → 368 x 829) with 30 units of air above
+ * (46% of the inner 80% width each → 368 x 828) with 30 units of air above
  * and below, between the 250 top band and 180 bottom band.
  */
 const SLICE = { top: 250, side: 80, bottom: 180 };
 const AIR = 30;
-const TICKET_H = 829;
-const FRAME_H = SLICE.top + AIR + TICKET_H + AIR + SLICE.bottom; // 1319
+const TICKET_H = 828;
+const FRAME_H = SLICE.top + AIR + TICKET_H + AIR + SLICE.bottom; // 1318
 const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(3)}%`;
 
 const frameStyle: CSSProperties = {
@@ -125,7 +125,7 @@ const pairStyle: CSSProperties = {
   bottom: pct(SLICE.bottom + AIR, FRAME_H),
 };
 
-/** Front and back of one ticket, side by side inside the gold frame. Each ticket is 284x640. */
+/** Front and back of one ticket, side by side inside the gold frame. Each ticket is 480x1080 (4:9). */
 export function CentennialTicketFrame({ ticket, className = '' }: { ticket: CentennialTicket; className?: string }) {
   const when = printedDate(ticket);
   return (
@@ -135,16 +135,16 @@ export function CentennialTicketFrame({ ticket, className = '' }: { ticket: Cent
           src={ticket.front}
           alt={`Centennial Series ticket, front: ${ticket.title}, Kenworthy Theatre, ${when}`}
           loading="lazy"
-          width={284}
-          height={640}
+          width={480}
+          height={1080}
           className="w-[46%] h-auto shadow-lg"
         />
         <img
           src={ticket.back}
           alt="Ticket back: Celebrating 100 years of cinema, one film for each decade from The General to Barbie"
           loading="lazy"
-          width={284}
-          height={640}
+          width={480}
+          height={1080}
           className="w-[46%] h-auto shadow-lg"
         />
       </div>
