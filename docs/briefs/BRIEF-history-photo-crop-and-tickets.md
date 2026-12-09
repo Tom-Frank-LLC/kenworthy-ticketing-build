@@ -1,6 +1,6 @@
 ---
 brief: history-photo-crop-and-tickets
-title: History admin — zoom-and-crop for milestone photos; films-that-year beside the tickets; editable Centennial tickets
+title: Zoom-and-crop for History and Press photos; films-that-year across from each ticket; editable Centennial tickets
 status: built
 track: feature
 date: 2026-12-09
@@ -18,6 +18,13 @@ verified: false
 3. Make the film tickets editable like the milestones, so the team can add or
    replace them.
 
+Follow-up the same day, after seeing it on staging:
+
+4. Add the crop editor to the Press uploads too.
+5. Put the film list across the timeline from the ticket instead of under it.
+   A ticket that sat across from a milestone (1926, 1999) gets its own place,
+   making two entries for that year.
+
 ## What was built
 
 - **Crop editor** (`src/components/admin/ImageCropDialog.tsx`, math in
@@ -27,16 +34,22 @@ verified: false
   - Arrow keys move the photo when the frame has focus.
   - The cropped JPEG (q 0.85) is what gets uploaded.
   - "Adjust" re-crops a photo that is already set, and "Replace" swaps it.
-  - It is an opt-in `crop` prop on `PosterUpload`, so poster and press uploads
-    are unchanged.
+  - It is an opt-in `crop` prop on `PosterUpload`. Film and event poster
+    uploads are unchanged.
   - Milestone photos: 16:9 at up to 1600 px, the shape the timeline card shows.
+  - Press banner photo: 16:9 at up to 1600 px. Press article thumbnails: 16:9
+    at up to 1200 px. Both shapes match how /press displays them.
   - Ticket art: 4:9 at up to 600 px, the shape of the original ticket art.
   - It never enlarges a small crop.
   - Built by hand rather than with a crop library: the need is small, and
     react-easy-crop's current majors postdate what could be vetted.
-- **"On screen that year" moved** from every milestone card to under each
-  Centennial ticket, listing that ticket's printed year.
-  - A ticket year with no archived films shows no list.
+- **"On screen that year" moved** from every milestone card to the ticket
+  rows: the ticket sits on one side of the spine and its printed year's films
+  on the other. On a phone (one column) the list follows the ticket.
+  - **Every ticket now has its own row.** In a year that also has milestones
+    (1926 and 1999 today) the year gets two entries, and the ticket comes after
+    that year's milestones (`timelineRows`).
+  - A ticket year with no archived films leaves the far side empty.
   - Milestone years without a ticket no longer show films on the timeline.
     They are all still in the full film table below it.
 - **Editable tickets:**
@@ -84,7 +97,15 @@ verified: false
     - Admin can insert, and superadmin can update.
     - A duplicate year gets 23505, and a blank front gets 23514.
   - The pre-existing L17 failure (15 vs 19 columns) is unrelated.
-- Staging (migration pushed; Worker `05dcce7d`, rollback `d89bcb73`):
+- Staging, follow-up (Worker `f0d30681`):
+  - 11 ticket rows, and no milestone row carries a ticket.
+  - 1999 reads "Gifted to the community", then the Fight Club ticket with its
+    films across the spine. 1926 reads the same way with The General.
+  - 1969: Midnight Cowboy on one side, its films on the other.
+  - Press banner: choosing a photo opens the 16:9 crop window, and Cancel
+    leaves the page photo unchanged. Thumbnails share the code, not clicked
+    separately.
+- Staging, first pass (migration pushed; Worker `05dcce7d`, rollback `d89bcb73`):
   - /history shows all 11 tickets from the table, with 0 broken images. Each
     ticket has its year's films beneath it, and no milestone card carries the
     list.

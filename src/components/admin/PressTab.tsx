@@ -238,6 +238,7 @@ export default function PressTab() {
           label="Banner photo"
           previewClassName="w-full max-w-md aspect-[16/9]"
           alt="Press page banner preview"
+          crop={{ aspect: 16 / 9, maxWidth: 1600 }}
         />
         <div className="space-y-1">
           <Label htmlFor="press-intro">Intro text</Label>
@@ -334,6 +335,7 @@ export default function PressTab() {
               label="Thumbnail (optional)"
               previewClassName="w-48 aspect-[16/9]"
               alt="Article thumbnail preview"
+              crop={{ aspect: 16 / 9, maxWidth: 1200 }}
             />
             <div className="flex gap-2">
               <Button onClick={saveDraft} disabled={saving}>

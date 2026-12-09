@@ -18,7 +18,7 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 - `P2` **The current site ships as an iOS app (Capacitor), with online checkout working inside it**<br>`feature` — [brief](briefs/BRIEF-capacitor-ios-app.md) · [notes](briefs/../FINDINGS-ios-webview-origin.md)
 - `P2` **The box office can see today's presales, and the checkout panel stops being painted over**<br>`feature` — [brief](briefs/BRIEF-pos-todays-presales.md) · [notes](briefs/FINDINGS-pos-revenue-sources.md)
 - `P2` **Rebuild /rentals — marquee-led hero, a real marquee booking form, hourly day-view availability, and the official rate grid**<br>`feature` — [brief](briefs/BRIEF-rentals-page-overhaul.md)
-- **History admin — zoom-and-crop for milestone photos; films-that-year beside the tickets; editable Centennial tickets**<br>`feature` — [brief](briefs/BRIEF-history-photo-crop-and-tickets.md)
+- **Zoom-and-crop for History and Press photos; films-that-year across from each ticket; editable Centennial tickets**<br>`feature` — [brief](briefs/BRIEF-history-photo-crop-and-tickets.md)
 
 ## Open
 

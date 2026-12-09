@@ -24,7 +24,7 @@ interface PosterUploadProps {
   /**
    * When set, a chosen photo opens a zoom-and-crop editor first and the
    * cropped JPEG is what gets uploaded; an image already set can be re-cropped
-   * with "Adjust". Without it, the file uploads as chosen (posters, press).
+   * with "Adjust". Without it, the file uploads as chosen (film and event posters).
    */
   crop?: CropSpec;
 }

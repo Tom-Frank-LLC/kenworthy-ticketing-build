@@ -13,7 +13,6 @@ import {
   CentennialTicketFrame,
   ticketFromRow,
   timelineRows,
-  yearOf,
   type CentennialTicket,
   type CentennialTicketRow,
 } from '@/components/history/CentennialTicket';
@@ -134,7 +133,7 @@ function MobileMarker({ year, Icon }: { year: number; Icon: typeof Star }) {
   );
 }
 
-/** What a ticket needs to show its year's films beside it. */
+/** What a ticket row needs to show its year's films. */
 type ScreeningsProps = {
   screeningsByYear: Map<number, ArchiveRow[]>;
   ownShowing: Map<string, string>;
@@ -142,104 +141,77 @@ type ScreeningsProps = {
 };
 
 /**
- * A Centennial Series ticket with the films the Kenworthy showed in its
- * printed year beneath it. "On screen that year" used to sit on every
- * milestone card; it lives with the tickets now (Tom, 9 Dec 2026), so the
- * film list reads as part of the ticket's story. Every year's films are still
- * in the full table below the timeline.
+ * A Centennial Series ticket's row: the ticket on its side of the spine and,
+ * across from it, the films the Kenworthy showed in its printed year.
+ *
+ * "On screen that year" used to sit on every milestone card. It belongs to the
+ * ticket rows now (Tom, 9 Dec 2026), and a ticket never shares a row with a
+ * milestone, so the far side is free for the list (see timelineRows). Every
+ * year's films are still in the full table below the timeline. On a phone
+ * there is one column, so the list follows the ticket.
  */
-function TicketWithScreenings({
-  ticket,
-  align,
-  className,
-  screeningsByYear,
-  ownShowing,
-  onSeeMore,
-}: { ticket: CentennialTicket; align: 'left' | 'right'; className: string } & ScreeningsProps) {
-  const year = yearOf(ticket);
-  return (
-    <div className={className}>
-      <CentennialTicketFrame ticket={ticket} />
-      <OnScreenThatYear
-        year={year}
-        screenings={screeningsByYear.get(year) ?? []}
-        ownShowing={ownShowing}
-        align={align}
-        onSeeMore={onSeeMore}
-      />
-    </div>
-  );
-}
-
-/** A Centennial Series ticket in a year with no milestone: the ticket alone, on its side of the spine. */
-function TicketOnlyItem({
+function TicketItem({
   year,
   ticket,
   side,
-  ...screenings
+  screeningsByYear,
+  ownShowing,
+  onSeeMore,
 }: { year: number; ticket: CentennialTicket; side: 'left' | 'right' } & ScreeningsProps) {
   const { ref, rowClass } = useReveal();
   const isLeft = side === 'left';
+  const films = (align: 'left' | 'right', className = '') => (
+    <OnScreenThatYear
+      year={year}
+      screenings={screeningsByYear.get(year) ?? []}
+      ownShowing={ownShowing}
+      align={align}
+      onSeeMore={onSeeMore}
+      className={className}
+    />
+  );
   return (
     <div ref={ref} id={`ticket-${year}`} className={rowClass}>
       <div className="hidden md:block">
-        {isLeft && <TicketWithScreenings ticket={ticket} align="right" className="max-w-[26rem] ml-auto" {...screenings} />}
+        {isLeft ? <CentennialTicketFrame ticket={ticket} className="max-w-[26rem] ml-auto" /> : films('right', 'mt-6')}
       </div>
       <SpineMarker year={year} Icon={Ticket} />
       <div className="hidden md:block">
-        {!isLeft && <TicketWithScreenings ticket={ticket} align="left" className="max-w-[26rem]" {...screenings} />}
+        {isLeft ? films('left', 'mt-6') : <CentennialTicketFrame ticket={ticket} className="max-w-[26rem]" />}
       </div>
       <div className="md:hidden pl-10 relative pb-2">
         <MobileMarker year={year} Icon={Ticket} />
-        <TicketWithScreenings ticket={ticket} align="left" className="max-w-[20rem] mx-auto" {...screenings} />
+        <CentennialTicketFrame ticket={ticket} className="max-w-[20rem] mx-auto" />
+        {films('left', 'mt-4')}
       </div>
     </div>
   );
 }
 
-function TimelineItem({
-  milestone,
-  side,
-  ticket,
-  ...screenings
-}: {
-  milestone: Milestone;
-  side: 'left' | 'right';
-  /** The Centennial Series ticket printed with this milestone's year, shown on the other side of the spine. */
-  ticket?: CentennialTicket;
-} & ScreeningsProps) {
+function TimelineItem({ milestone, side }: { milestone: Milestone; side: 'left' | 'right' }) {
   const { ref, rowClass } = useReveal();
   const Icon = categoryIcon(milestone.category);
   const isLeft = side === 'left';
 
   return (
     <div ref={ref} id={`milestone-${milestone.id}`} className={rowClass}>
-      {/* Left column: the milestone, or (when it is on the right) its ticket, against the spine */}
-      <div className={`hidden md:block ${isLeft || ticket ? '' : 'md:invisible'}`}>
-        {isLeft ? (
-          <ItemCard milestone={milestone} align="right" />
-        ) : (
-          ticket && <TicketWithScreenings ticket={ticket} align="right" className="max-w-[26rem] ml-auto" {...screenings} />
-        )}
+      {/* Left column */}
+      <div className={`hidden md:block ${isLeft ? '' : 'md:invisible'}`}>
+        {isLeft && <ItemCard milestone={milestone} align="right" />}
       </div>
 
       {/* Center spine + year marker */}
       <SpineMarker year={milestone.year} Icon={Icon} />
 
-      {/* Right column: the milestone, or (when it is on the left) its ticket */}
-      <div className={`hidden md:block ${isLeft && !ticket ? 'md:invisible' : ''}`}>
-        {!isLeft ? (
-          <ItemCard milestone={milestone} align="left" />
-        ) : (
-          ticket && <TicketWithScreenings ticket={ticket} align="left" className="max-w-[26rem]" {...screenings} />
-        )}
+      {/* Right column */}
+      <div className={`hidden md:block ${isLeft ? 'md:invisible' : ''}`}>
+        {!isLeft && <ItemCard milestone={milestone} align="left" />}
       </div>
 
       {/* Mobile single column */}
       <div className="md:hidden pl-10 relative pb-2">
         <MobileMarker year={milestone.year} Icon={Icon} />
         <ItemCard milestone={milestone} align="left" />
-        {ticket && <TicketWithScreenings ticket={ticket} align="left" className="max-w-[20rem] mx-auto mt-6" {...screenings} />}
       </div>
     </div>
   );
@@ -290,18 +262,18 @@ function OnScreenThatYear({
   ownShowing,
   align,
   onSeeMore,
+  className = '',
 }: {
   year: number;
   screenings: ArchiveRow[];
   ownShowing: Map<string, string>;
   align: 'left' | 'right';
   onSeeMore: (year: number) => void;
+  className?: string;
 }) {
   if (screenings.length === 0) return null;
   return (
-    <div
-      className={`glass border border-border/60 rounded-lg p-4 mt-4 ${align === 'right' ? 'md:text-right' : ''}`}
-    >
+    <div className={`glass border border-border/60 rounded-lg p-4 ${align === 'right' ? 'md:text-right' : ''} ${className}`}>
       <div
         className={`flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground font-display mb-2 ${
           align === 'right' ? 'md:justify-end' : ''
@@ -553,7 +525,7 @@ export default function HistoryPage() {
             {rows.map((r, i) => {
               const side = i % 2 === 0 ? 'left' : 'right';
               return r.kind === 'ticket' ? (
-                <TicketOnlyItem
+                <TicketItem
                   key={`ticket-${r.year}`}
                   year={r.year}
                   ticket={r.ticket}
@@ -563,15 +535,7 @@ export default function HistoryPage() {
                   onSeeMore={showYearInTable}
                 />
               ) : (
-                <TimelineItem
-                  key={r.milestone.id}
-                  milestone={r.milestone}
-                  side={side}
-                  ticket={r.ticket}
-                  screeningsByYear={screeningsByYear}
-                  ownShowing={ownShowing}
-                  onSeeMore={showYearInTable}
-                />
+                <TimelineItem key={r.milestone.id} milestone={r.milestone} side={side} />
               );
             })}
           </div>
