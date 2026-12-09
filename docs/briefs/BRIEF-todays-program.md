@@ -1,10 +1,12 @@
 ---
 brief: todays-program
 title: Today's Program — staff upload a visiting show's program; patrons read it at /program by QR code
-status: built
+status: shipped
 track: feature
 date: 2026-12-09
-verified: false
+shipped_in: ["#479"]
+shipped_at: 2026-12-09
+verified: true
 ---
 
 # Today's Program
@@ -101,6 +103,13 @@ Tom's choices when asked:
   - The QR sign rendered correctly.
   - The Worker head carries the title and `noindex`, and /program is not in the
     sitemap.
+
+- Production (9 Dec 2026):
+  - Migration `20261209083945_show_programs` pushed, and surface.sql returns 0 rows.
+  - Worker `bafa99af`, with rollback `859411f4`.
+  - The live head carries the title and `noindex`, the sitemap has no /program
+    entry, and anon REST returns `[]` with status 200.
+  - Nothing was uploaded on production: the first real upload is the staff's.
 
 ## Not done / follow-ups
 
