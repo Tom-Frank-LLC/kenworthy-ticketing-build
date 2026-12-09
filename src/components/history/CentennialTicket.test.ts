@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { CENTENNIAL_TICKETS, timelineRows } from './CentennialTicket';
+import { timelineRows as rowsWith, type CentennialTicket } from './CentennialTicket';
+
+// The eleven tickets seeded by 20261209204923, as the page reads them.
+const CENTENNIAL_TICKETS: CentennialTicket[] = [
+  ['The General', '1926-02-25'],
+  ['It Happened One Night', '1934-03-10'],
+  ['The Red Shoes', '1948-04-14'],
+  ['North by Northwest', '1959-05-20'],
+  ['Midnight Cowboy', '1969-06-16'],
+  ['Network', '1976-07-14'],
+  ['Who Framed Roger Rabbit', '1988-08-20'],
+  ['Fight Club', '1999-09-15'],
+  ['Little Miss Sunshine', '2006-10-15'],
+  ['Inception', '2010-11-17'],
+  ['Barbie', '2023-12-15'],
+].map(([title, date]) => ({ title, date, front: '/f', back: '/b' }));
+
+const timelineRows = <M extends { id: string; year: number }>(m: M[]) => rowsWith(m, CENTENNIAL_TICKETS);
 
 // Production's milestone years on 8 Dec 2026, newest first as the page orders them.
 const PROD_YEARS = [
@@ -57,6 +74,15 @@ describe('timelineRows', () => {
     ]);
     expect(l).toContain('1999 first + Fight Club');
     expect(l).toContain('1999 second');
+  });
+
+  it('accepts tickets in any order (the table returns them by date, but need not)', () => {
+    const shuffled = [...CENTENNIAL_TICKETS].reverse();
+    expect(rowsWith(prod, shuffled)).toEqual(rowsWith(prod, CENTENNIAL_TICKETS));
+  });
+
+  it('with no tickets, the rows are just the milestones', () => {
+    expect(rowsWith(prod, []).every((r) => r.kind === 'milestone' && !r.ticket)).toBe(true);
   });
 
   it('with no milestones at all, every ticket still shows, newest first', () => {

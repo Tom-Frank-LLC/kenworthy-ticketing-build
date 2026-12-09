@@ -252,6 +252,39 @@ export type Database = {
           },
         ]
       }
+      centennial_tickets: {
+        Row: {
+          back_url: string
+          created_at: string
+          front_url: string
+          id: string
+          printed_date: string
+          printed_year: number | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          back_url: string
+          created_at?: string
+          front_url: string
+          id?: string
+          printed_date: string
+          printed_year?: never
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          back_url?: string
+          created_at?: string
+          front_url?: string
+          id?: string
+          printed_date?: string
+          printed_year?: never
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       chart_of_accounts: {
         Row: {
           account_type: Database["public"]["Enums"]["coa_account_type"]

@@ -5,7 +5,7 @@
 > change a brief's frontmatter and re-run the script. Schema:
 > [`briefs/.frontmatter-schema.md`](briefs/.frontmatter-schema.md).
 
-**171 briefs** — 151 shipped, 7 built, 11 open, 0 needs triage, 2 closed.
+**172 briefs** — 151 shipped, 8 built, 11 open, 0 needs triage, 2 closed.
 
 ## Built, not deployed
 
@@ -18,6 +18,7 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 - `P2` **The current site ships as an iOS app (Capacitor), with online checkout working inside it**<br>`feature` — [brief](briefs/BRIEF-capacitor-ios-app.md) · [notes](briefs/../FINDINGS-ios-webview-origin.md)
 - `P2` **The box office can see today's presales, and the checkout panel stops being painted over**<br>`feature` — [brief](briefs/BRIEF-pos-todays-presales.md) · [notes](briefs/FINDINGS-pos-revenue-sources.md)
 - `P2` **Rebuild /rentals — marquee-led hero, a real marquee booking form, hourly day-view availability, and the official rate grid**<br>`feature` — [brief](briefs/BRIEF-rentals-page-overhaul.md)
+- **History admin — zoom-and-crop for milestone photos; films-that-year beside the tickets; editable Centennial tickets**<br>`feature` — [brief](briefs/BRIEF-history-photo-crop-and-tickets.md)
 
 ## Open
 
