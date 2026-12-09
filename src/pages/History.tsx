@@ -101,7 +101,7 @@ function useReveal() {
     return () => io.disconnect();
   }, []);
 
-  const rowClass = `relative md:grid md:grid-cols-[1fr_auto_1fr] md:gap-8 items-start scroll-mt-24 transition-all duration-700 ease-out ${
+  const rowClass = `relative md:grid md:grid-cols-[1fr_auto_1fr] md:gap-8 md:items-center scroll-mt-24 transition-all duration-700 ease-out ${
     visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
   }`;
   return { ref, rowClass };
@@ -110,7 +110,7 @@ function useReveal() {
 /** The year marker on the spine (desktop). */
 function SpineMarker({ year, Icon }: { year: number; Icon: typeof Star }) {
   return (
-    <div className="hidden md:flex flex-col items-center pt-6 relative">
+    <div className="hidden md:flex flex-col items-center relative">
       <div className="flex flex-col items-center">
         <div className="rounded-full bg-background border-2 border-accent shadow-[0_0_24px_hsl(var(--accent)/0.4)] w-14 h-14 flex items-center justify-center">
           <Icon className="h-5 w-5 text-accent" />
@@ -160,7 +160,7 @@ function TicketItem({
 }: { year: number; ticket: CentennialTicket; side: 'left' | 'right' } & ScreeningsProps) {
   const { ref, rowClass } = useReveal();
   const isLeft = side === 'left';
-  const films = (align: 'left' | 'right', className = '') => (
+  const films = (align: 'left' | 'right', fill: boolean, className = '') => (
     <OnScreenThatYear
       year={year}
       screenings={screeningsByYear.get(year) ?? []}
@@ -168,21 +168,38 @@ function TicketItem({
       align={align}
       onSeeMore={onSeeMore}
       className={className}
+      fill={fill}
     />
+  );
+  // Desktop: the films column stretches to the row's height, which the ticket
+  // frame sets, and the box fills it exactly (absolute, so a long list cannot
+  // make the row taller than the ticket).
+  const filmsColumn = (align: 'left' | 'right') => (
+    <div className="hidden md:block relative self-stretch">
+      <div className="absolute inset-0">{films(align, true)}</div>
+    </div>
   );
   return (
     <div ref={ref} id={`ticket-${year}`} className={rowClass}>
-      <div className="hidden md:block">
-        {isLeft ? <CentennialTicketFrame ticket={ticket} className="max-w-[26rem] ml-auto" /> : films('right', 'mt-6')}
-      </div>
+      {isLeft ? (
+        <div className="hidden md:block">
+          <CentennialTicketFrame ticket={ticket} className="max-w-[26rem] ml-auto" />
+        </div>
+      ) : (
+        filmsColumn('right')
+      )}
       <SpineMarker year={year} Icon={Ticket} />
-      <div className="hidden md:block">
-        {isLeft ? films('left', 'mt-6') : <CentennialTicketFrame ticket={ticket} className="max-w-[26rem]" />}
-      </div>
+      {isLeft ? (
+        filmsColumn('left')
+      ) : (
+        <div className="hidden md:block">
+          <CentennialTicketFrame ticket={ticket} className="max-w-[26rem]" />
+        </div>
+      )}
       <div className="md:hidden pl-10 relative pb-2">
         <MobileMarker year={year} Icon={Ticket} />
         <CentennialTicketFrame ticket={ticket} className="max-w-[20rem] mx-auto" />
-        {films('left', 'mt-4')}
+        {films('left', false, 'mt-4')}
       </div>
     </div>
   );
@@ -263,6 +280,7 @@ function OnScreenThatYear({
   align,
   onSeeMore,
   className = '',
+  fill = false,
 }: {
   year: number;
   screenings: ArchiveRow[];
@@ -270,10 +288,20 @@ function OnScreenThatYear({
   align: 'left' | 'right';
   onSeeMore: (year: number) => void;
   className?: string;
+  /**
+   * Fill the parent's height (the ticket row on desktop, so the box is as
+   * tall as the ticket frame). A long list then scrolls inside the box
+   * rather than stretching the row.
+   */
+  fill?: boolean;
 }) {
   if (screenings.length === 0) return null;
   return (
-    <div className={`glass border border-border/60 rounded-lg p-4 ${align === 'right' ? 'md:text-right' : ''} ${className}`}>
+    <div
+      className={`glass border border-border/60 rounded-lg p-4 ${fill ? 'h-full flex flex-col' : ''} ${
+        align === 'right' ? 'md:text-right' : ''
+      } ${className}`}
+    >
       <div
         className={`flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground font-display mb-2 ${
           align === 'right' ? 'md:justify-end' : ''
@@ -282,7 +310,13 @@ function OnScreenThatYear({
         <Film className="h-3.5 w-3.5" />
         On screen that year
       </div>
-      <div className={`flex flex-wrap gap-1.5 ${align === 'right' ? 'md:justify-end' : ''}`}>
+      <div
+        className={`flex flex-wrap content-start gap-1.5 ${fill ? 'flex-1 min-h-0 overflow-y-auto' : ''} ${
+          align === 'right' ? 'md:justify-end' : ''
+        }`}
+        // A box that can scroll must be reachable by keyboard to scroll it.
+        {...(fill ? { tabIndex: 0, role: 'region', 'aria-label': `Films on screen in ${year}` } : {})}
+      >
         {screenings.slice(0, BADGE_CAP).map((r) => {
           const label = `${r.film_title_display}${r.film_year ? ` (${r.film_year})` : ''}`;
           const href = screeningHref(r, ownShowing);

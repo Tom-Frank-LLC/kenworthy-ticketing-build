@@ -1,10 +1,12 @@
 ---
 brief: history-photo-crop-and-tickets
 title: Zoom-and-crop for History and Press photos; films-that-year across from each ticket; editable Centennial tickets
-status: built
+status: shipped
 track: feature
 date: 2026-12-09
-verified: false
+shipped_in: ["#481"]
+shipped_at: 2026-12-09
+verified: true
 ---
 
 # History: photo crop, films beside the tickets, editable tickets
@@ -118,6 +120,31 @@ Follow-up the same day, after seeing it on staging:
   - The test ticket row was deleted. Four test images remain in staging's
     `posters` bucket (`history/…`, unreferenced), because the CLI could not
     delete storage objects.
+
+- Production (9 Dec 2026):
+  - Migration `20261209204923_centennial_tickets` pushed: 11 tickets
+    (1926–2023), and surface.sql returns 0 rows.
+  - Worker `9cdb9af8`, with rollback `bafa99af`.
+  - Live /history: 11 ticket rows, 44 ticket images with 0 broken, and a film
+    list in every ticket row and none on milestones. 1999 and 1926 each read
+    milestone then ticket.
+  - No upload was done on production.
+
+## Layout polish (after shipping, 9 Dec 2026)
+
+Tom asked for two more changes:
+
+- The "On screen that year" box is as tall as the ticket frame beside it. The
+  frame sets the row's height. The box fills it exactly, and a long list
+  scrolls inside it, with the list keyboard-focusable so it can be scrolled.
+- The year marker sits vertically centred beside the row's content on desktop,
+  for milestones and tickets alike (`md:items-center` on the row, no top
+  padding on the marker). On phones the marker stays at the top, beside a
+  single column.
+
+On staging (Worker `8376e20c`): the frame and the box are both 679 px tall on
+1969, 1999 and 2023, and the marker centre is 0 px off the row centre on ticket
+rows and on a milestone. Shipping it to production is a separate release.
 
 ## Not done / follow-ups
 
