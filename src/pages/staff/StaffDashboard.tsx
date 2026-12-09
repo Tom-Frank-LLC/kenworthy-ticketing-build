@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
-import { MonitorSmartphone, QrCode, ScanLine, ShoppingCart } from 'lucide-react';
+import { BookOpen, MonitorSmartphone, QrCode, ScanLine, ShoppingCart } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { standAvailable } from '@/lib/standReader';
 import { DISPLAY_PATH } from '@/lib/displayMode';
@@ -42,6 +42,12 @@ const tools: Array<{
     label: 'Print QRs',
     blurb: 'Generate a run of blank pass stickers and print the sheet.',
     icon: QrCode,
+  },
+  {
+    to: '/staff/program',
+    label: "Today's Program",
+    blurb: 'Put up the program patrons read by QR code, for an opera or touring show.',
+    icon: BookOpen,
   },
 ];
 

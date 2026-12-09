@@ -81,6 +81,7 @@ async function resolveHead(env: Env, path: string): Promise<Resolved> {
           title: meta.title,
           description: meta.description,
           jsonLd: meta.venueJsonLd ? [venueJsonLd(env.SITE_URL)] : [],
+          noindex: meta.noindex === true,
         },
       };
     }

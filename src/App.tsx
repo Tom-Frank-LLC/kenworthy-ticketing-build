@@ -62,6 +62,8 @@ const StaffPOS = lazyWithRecovery(() => import("./pages/staff/StaffPOS"));
 const PatronDisplay = lazyWithRecovery(() => import("./pages/PatronDisplay"));
 const TicketScanner = lazyWithRecovery(() => import("./pages/staff/TicketScanner"));
 const PrintQrs = lazyWithRecovery(() => import("./pages/staff/PrintQrs"));
+const TodaysProgram = lazyWithRecovery(() => import("./pages/staff/TodaysProgram"));
+const ProgramPage = lazyWithRecovery(() => import("./pages/Program"));
 
 const AdminDashboard = lazyWithRecovery(() => import("./pages/admin/AdminDashboard"));
 const MovieForm = lazyWithRecovery(() => import("./pages/admin/MovieForm"));
@@ -171,6 +173,7 @@ const App = () => (
                     element={<StaffOnly allowHost><TicketScanner /></StaffOnly>}
                   />
                   <Route path="/staff/print-qr" element={<StaffOnly><PrintQrs /></StaffOnly>} />
+                  <Route path="/staff/program" element={<StaffOnly><TodaysProgram /></StaffOnly>} />
                   {/* The patron-facing display outside the box-office glass. Public on
                       purpose: it signs nobody in and calls nothing privileged —
                       it mirrors the till and proposes a donation, and the till
@@ -184,6 +187,9 @@ const App = () => (
                   <Route path="/host/login" element={<Navigate to="/host/access" replace />} />
                   <Route path="/sponsors" element={<Sponsors />} />
                   <Route path="/history" element={<HistoryPage />} />
+                  {/* Today's Program. Unlisted: reached by the QR code in the
+                      house, never linked from the site. BRIEF-todays-program.md. */}
+                  <Route path="/program" element={<ProgramPage />} />
                   <Route path="/rental-request" element={<RentalRequest />} />
                   <Route path="/rentals" element={<Rentals />} />
                   <Route path="/donate" element={<Donate />} />

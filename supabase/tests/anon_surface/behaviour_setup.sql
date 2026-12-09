@@ -66,6 +66,11 @@ INSERT INTO public.sponsorship_opportunities(slug, title, is_active, contact_nam
 INSERT INTO public.rental_requests(event_title, applicant_name, email, invite_token, admin_notes)
   VALUES ('Fixture Rental','Rene Renter','rene@x.test','tok-rental','do not show the renter');
 
+-- Today's Program: one live, one not (20261209083945).
+INSERT INTO public.show_programs(id, title, pages, is_live, uploaded_by) VALUES
+ ('50000000-0000-0000-0000-000000000001','Opera','[{"path":"o/page-001.jpg","width":1600,"height":2263}]',true,'00000000-0000-0000-0000-0000000000c1'),
+ ('50000000-0000-0000-0000-000000000002','Ballet','[{"path":"b/page-001.jpg","width":1600,"height":2263}]',false,'00000000-0000-0000-0000-0000000000c1');
+
 -- One object in a public bucket.
 INSERT INTO storage.objects(bucket_id, name) VALUES ('posters','movies/unpublished.jpg');
 
@@ -131,6 +136,19 @@ BEGIN
   RETURN round(extract(epoch FROM v_exp - now()) / 60)::text || '|' || coalesce(v_who, '');
 END $$;
 GRANT EXECUTE ON FUNCTION test.bulk_begin(int, uuid) TO service_role;
+
+-- set_live_program, then which program is live, read in a second statement
+-- (one statement cannot see what its own function call changed). Security
+-- invoker, so it runs with the probing role's rights.
+CREATE FUNCTION test.set_live_then(p_id uuid) RETURNS text
+LANGUAGE plpgsql AS $$
+DECLARE v text;
+BEGIN
+  PERFORM public.set_live_program(p_id);
+  SELECT coalesce(string_agg(title, ','), 'none') INTO v FROM public.show_programs WHERE is_live;
+  RETURN v;
+END $$;
+GRANT EXECUTE ON FUNCTION test.set_live_then(uuid) TO authenticated;
 
 -- A role that holds EXECUTE on the audit-bulk functions, as anon would if a
 -- grant came back by accident. Proves the in-function check holds on its own.
