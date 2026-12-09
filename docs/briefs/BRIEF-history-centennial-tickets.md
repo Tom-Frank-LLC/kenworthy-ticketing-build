@@ -1,12 +1,12 @@
 ---
 brief: history-centennial-tickets
 title: History timeline shows each Centennial Series ticket in its own printed year
-status: built
+status: shipped
 track: ux
 date: 2026-12-08
-shipped_in: ["#474"]
+shipped_in: ["#474", "#477"]
 shipped_at: 2026-12-08
-verified: false
+verified: true
 ---
 
 # Centennial Series tickets on the History timeline
@@ -66,6 +66,6 @@ milestones as staff edit them.
 
 ## Status
 
-Exact-year rule: built, not in production.
+Exact-year rule shipped 8 Dec 2026, PR #477 (f75986a). Production web 859411f4 (rollback d96ec1d6); live History chunk byte-identical to the build; live page shows 38 rows, tickets beside 1999 and 1926 and nine ticket-only rows.
 
 First version shipped 8 Dec 2026, PR #474 (b12a757). Production web dcabd307 (rollback 2d8e3cdf); live History chunk byte-identical to the build. Staging feb83687.
