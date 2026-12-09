@@ -1,11 +1,12 @@
 ---
 brief: history-centennial-tickets
 title: History timeline shows each decade's Centennial Series ticket opposite a milestone
-status: built
+status: shipped
 track: ux
-severity: P2
 date: 2026-12-08
-verified: false
+shipped_in: ["#474"]
+shipped_at: 2026-12-08
+verified: true
 ---
 
 # Centennial Series tickets on the History timeline
@@ -58,4 +59,4 @@ milestones as staff edit them. A decade with no milestone shows no ticket.
 
 ## Status
 
-Built, PR #474, on staging (feb83687, rollback 820e559a). Not in production.
+Shipped 8 Dec 2026, PR #474 (b12a757). Production web dcabd307 (rollback 2d8e3cdf); live History chunk byte-identical to the build. Staging feb83687.
