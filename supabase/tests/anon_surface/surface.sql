@@ -37,6 +37,7 @@ column_allow(t, c) AS (
     'is_active','created_at','updated_at','trailer_url','is_featured',
     'release_year','release_label','pass_processing_fee','ticket_type',
     'rsvp_url','show_runtime','is_archival','director','cast_members'])
+  UNION ALL SELECT 'site_copy', unnest(ARRAY['page','key','value'])  -- 20261210220358; not updated_by
   UNION ALL SELECT 'sponsorship_opportunities', unnest(ARRAY[
     'id','slug','title','tagline','intro_text','hook_text','cta_label',
     'section_heading','section_body','benefits','stats_text','price_text',

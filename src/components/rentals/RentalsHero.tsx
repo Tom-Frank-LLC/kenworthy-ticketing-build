@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MarqueeBookingForm } from '@/components/rentals/MarqueeBookingForm';
+import { Copy } from '@/components/siteCopy/Copy';
 
 // Responsive variants of src/assets/marquee-cupid-crop.jpg, cut to the same
 // widths and the same webp+jpg pairing as the home hero
@@ -108,7 +109,7 @@ export function RentalsHero() {
       <div className="container relative w-full flex flex-col justify-start py-8 sm:py-9 md:py-10">
         <p className="font-display uppercase tracking-[0.3em] text-xs sm:text-sm text-accent flex items-center gap-2 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
           <Sparkles className="h-3.5 w-3.5 shrink-0" />
-          Rent the Historic Theatre
+          <Copy k="hero.eyebrow" />
         </p>
 
         {/* Held to roughly the upper half so it never reaches the sign.
@@ -136,13 +137,14 @@ export function RentalsHero() {
               text would hold its width and squeeze the buttons instead. */}
           <div className="max-w-xl min-w-0">
             <h1 className="font-display uppercase text-[1.75rem] sm:text-3xl md:text-4xl lg:text-5xl leading-[1] sm:leading-[0.95] text-foreground break-words drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]">
-              See your name
-              <span className="block text-primary">in lights.</span>
+              <Copy k="hero.title" />
+              <Copy k="hero.title_accent" as="span" className="block text-primary" />
             </h1>
-            <p className="mt-3 font-serif italic text-foreground/90 text-sm sm:text-base max-w-lg drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-              See your message on downtown Moscow's historic sign — a birthday, a
-              congratulations, a proposal, or just something you really wanted to share.
-            </p>
+            <Copy
+              k="hero.body"
+              as="p"
+              className="mt-3 font-serif italic text-foreground/90 text-sm sm:text-base max-w-lg drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
+            />
           </div>
 
           {/*

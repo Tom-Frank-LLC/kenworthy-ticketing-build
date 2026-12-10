@@ -9,6 +9,8 @@ import hero768Webp from '@/assets/optimized/theatre-in-blue-768.webp';
 import hero1280Webp from '@/assets/optimized/theatre-in-blue-1280.webp';
 import hero1920Webp from '@/assets/optimized/theatre-in-blue-1920.webp';
 
+import { Copy } from '@/components/siteCopy/Copy';
+
 const webpSrcSet = `${hero768Webp} 768w, ${hero1280Webp} 1280w, ${hero1920Webp} 1920w`;
 const jpegSrcSet = `${hero768} 768w, ${hero1280} 1280w, ${hero1920} 1920w`;
 
@@ -85,15 +87,21 @@ export function CalendarHero() {
       {/* Bottom-aligned: `mt-auto` on the copy pushes it into the dark seats. */}
       <div className="container relative w-full flex flex-col py-8 sm:py-10 md:py-12">
         <div className="mt-auto max-w-2xl">
-          <p className="font-display uppercase tracking-[0.3em] text-xs sm:text-sm text-accent drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
-            What's on the
-          </p>
-          <h1 className="mt-2 font-display uppercase tracking-wide text-[1.75rem] sm:text-3xl md:text-4xl lg:text-5xl leading-[1] sm:leading-[0.95] text-foreground drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]">
-            Calendar
-          </h1>
-          <p className="mt-3 font-serif italic text-foreground/90 text-sm sm:text-base max-w-lg drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-            Search for a title, or use the calendar view to see what's playing.
-          </p>
+          <Copy
+            k="hero.eyebrow"
+            as="p"
+            className="font-display uppercase tracking-[0.3em] text-xs sm:text-sm text-accent drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]"
+          />
+          <Copy
+            k="hero.heading"
+            as="h1"
+            className="mt-2 font-display uppercase tracking-wide text-[1.75rem] sm:text-3xl md:text-4xl lg:text-5xl leading-[1] sm:leading-[0.95] text-foreground drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]"
+          />
+          <Copy
+            k="hero.intro"
+            as="p"
+            className="mt-3 font-serif italic text-foreground/90 text-sm sm:text-base max-w-lg drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
+          />
         </div>
       </div>
     </section>

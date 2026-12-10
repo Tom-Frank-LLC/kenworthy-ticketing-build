@@ -3,6 +3,8 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ShowingPreview } from './ShowingPreview';
 import { BoothNote } from './BoothNote';
+import { SiteCopyStatic } from '@/components/siteCopy/context';
+import { HOME_COPY } from '@/content/copy/home';
 import { EditorialCalendar } from './EditorialCalendar';
 import type { FeedItem } from './TrailerFeed';
 
@@ -47,7 +49,12 @@ function item(overrides: Partial<FeedItem> = {}): FeedItem {
   };
 }
 
-const wrap = (ui: React.ReactNode) => render(<MemoryRouter>{ui}</MemoryRouter>);
+const wrap = (ui: React.ReactNode) =>
+  render(
+    <MemoryRouter>
+      <SiteCopyStatic page={HOME_COPY}>{ui}</SiteCopyStatic>
+    </MemoryRouter>,
+  );
 
 /**
  * Queried by `role="group"`, not `region`.

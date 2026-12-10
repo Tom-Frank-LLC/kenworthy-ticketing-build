@@ -3,6 +3,7 @@
 // and rentals heroes (docs/MOBILE-OPTIMIZATION.md: sips -Z, then cwebp -q 72).
 // A phone pulls ~45KB instead of the full-res original. The archival master
 // stays in src/assets/ and is not shipped to browsers.
+import { Copy } from '@/components/siteCopy/Copy';
 import hero768 from '@/assets/optimized/concessions-counter-768.jpg';
 import hero1280 from '@/assets/optimized/concessions-counter-1280.jpg';
 import hero1920 from '@/assets/optimized/concessions-counter-1920.jpg';
@@ -33,7 +34,7 @@ const jpegSrcSet = `${hero768} 768w, ${hero1280} 1280w, ${hero1920} 1920w`;
  * drop shadows the other mastheads use. The photograph reads through it; the
  * words read over it.
  */
-export function ConcessionsHero({ blurb }: { blurb: string }) {
+export function ConcessionsHero() {
   return (
     <section
       aria-label="Concessions at the Kenworthy"
@@ -90,15 +91,23 @@ export function ConcessionsHero({ blurb }: { blurb: string }) {
           margin. */}
       <div className="container relative w-full min-h-[50vh] lg:min-h-[56vh] md:-mb-[12.5vh] lg:-mb-[14vh] flex items-center justify-center py-10 sm:py-12 md:py-16">
         <header className="text-center">
-          <p className="font-serif text-xs uppercase tracking-[0.3em] text-accent mb-3 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
-            At the stand
-          </p>
-          <h1 className="font-display uppercase text-3xl md:text-5xl tracking-[0.1em] text-foreground drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]">
-            Concessions
-          </h1>
-          <p className="font-serif italic text-lg text-foreground/90 max-w-md mx-auto mt-4 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-            {blurb}
-          </p>
+          <Copy
+            k="hero.eyebrow"
+            as="p"
+            className="font-serif text-xs uppercase tracking-[0.3em] text-accent mb-3 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]"
+          />
+          <Copy
+            k="hero.heading"
+            as="h1"
+            className="font-display uppercase text-3xl md:text-5xl tracking-[0.1em] text-foreground drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]"
+          />
+          {/* Site copy (hero.blurb). Its original is also the page's meta
+              description, which stays in code: see BLURB in Concessions.tsx. */}
+          <Copy
+            k="hero.blurb"
+            as="p"
+            className="font-serif italic text-lg text-foreground/90 max-w-md mx-auto mt-4 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
+          />
         </header>
       </div>
     </section>

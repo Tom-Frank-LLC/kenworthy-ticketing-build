@@ -13,6 +13,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Turnstile } from '@/components/Turnstile';
+import { Copy } from '@/components/siteCopy/Copy';
 import { useTurnstileGate } from '@/hooks/useTurnstileGate';
 import { invokeFunction } from '@/lib/functions';
 import { marqueeBookingSchema, toRentalRequestPayload } from '@/lib/marqueeBooking';
@@ -132,11 +133,9 @@ export function MarqueeBookingForm({ trigger }: { trigger: React.ReactNode }) {
         {submitted ? (
           <>
             <DialogHeader>
-              <DialogTitle className="font-display uppercase text-2xl">Request sent</DialogTitle>
+              <DialogTitle className="font-display uppercase text-2xl"><Copy k="marquee_form.sent_heading" /></DialogTitle>
               <DialogDescription className="font-serif text-base">
-                Thank you — this is a request rather than a confirmed booking. Someone from the
-                Kenworthy will be in touch to confirm the date, check the message fits the sign,
-                and take it from there.
+                <Copy k="marquee_form.sent_body" />
               </DialogDescription>
             </DialogHeader>
             <Button onClick={() => setOpen(false)}>Close</Button>
@@ -144,10 +143,9 @@ export function MarqueeBookingForm({ trigger }: { trigger: React.ReactNode }) {
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle className="font-display uppercase text-2xl">Book the marquee</DialogTitle>
+              <DialogTitle className="font-display uppercase text-2xl"><Copy k="marquee_form.heading" /></DialogTitle>
               <DialogDescription className="font-serif text-base">
-                $150 for one side, one day. Tell us what it should say and when — we'll confirm
-                availability and the details by email. Sending this does not reserve the date.
+                <Copy k="marquee_form.body" />
               </DialogDescription>
             </DialogHeader>
 

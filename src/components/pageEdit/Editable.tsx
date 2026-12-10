@@ -40,7 +40,8 @@ export function EditableText({
  * The text box for a heading, inside the real element (an <h1> stays an
  * <h1>) and styled by it: font, size, colour, case, tracking and alignment
  * are all inherited. Preflight resets an input's font and colour to inherit
- * but not its `text-transform`, which is why that is set here.
+ * but not its `text-transform` or `font-style` (an italic paragraph lost its
+ * italics while being edited), which is why those are set here.
  *
  * A textarea, not an input, because a long title wraps on a phone and an
  * input would cut it off. It grows to fit and refuses line breaks, since a
@@ -65,7 +66,7 @@ function HeadingField({ value, onChange, label }: { value: string; onChange: (v:
       onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
       className={cn(
         'block w-full resize-none overflow-hidden bg-transparent',
-        '[text-transform:inherit] [letter-spacing:inherit] [text-align:inherit] [line-height:inherit]',
+        '[text-transform:inherit] [letter-spacing:inherit] [text-align:inherit] [line-height:inherit] [font-style:inherit]',
         'focus:outline-2 focus:outline-solid',
         OUTLINE,
       )}

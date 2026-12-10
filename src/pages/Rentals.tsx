@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Calendar } from '@/components/ui/calendar';
@@ -11,6 +11,9 @@ import { RentalsHero } from '@/components/rentals/RentalsHero';
 import { MarqueeBookingForm } from '@/components/rentals/MarqueeBookingForm';
 import { RateGrid } from '@/components/rentals/RateGrid';
 import { DayView } from '@/components/rentals/DayView';
+import { SiteCopyPage } from '@/components/siteCopy/SiteCopyPage';
+import { Copy } from '@/components/siteCopy/Copy';
+import { RENTALS_COPY } from '@/content/copy/rentals';
 import { MARQUEE_RATE } from '@/lib/rentalRates';
 import {
   buildDayView,
@@ -20,19 +23,15 @@ import {
   type OccupiedBlock,
 } from '@/lib/rentalAvailability';
 
-const FEES = [
-  { title: 'Additional staff', detail: '$30 / hour, per person. All rentals include 1 staff member; extra support is determined by Kenworthy management.' },
-  { title: 'Additional cleaning', detail: '$100, assessed after the event if the theatre is soiled beyond normal standards.' },
-  { title: 'Technician', detail: '$50 / hour for lighting, sound, or projection support.' },
-  { title: 'Poster design & printing', detail: '$60 flat fee.' },
-  { title: 'Additional hours', detail: '$50 / hour beyond your booked block.' },
-  { title: 'Rehearsal rate', detail: '$30 / hour for renters who have already booked a performance.' },
-];
+// Fee and discount wording is site copy (content/copy/rentals.ts), one card
+// per pair of fields. Written out rather than mapped over an array of keys so
+// the registry test can see every key.
+const CARD_TITLE = 'font-display uppercase tracking-[0.15em] text-sm';
+const CARD_DETAIL = 'font-serif text-foreground mt-2';
 
-const DISCOUNTS = [
-  { title: 'Nonprofit', detail: '20% off the base rental. Must be state-registered with proof of standing. Some limitations apply.' },
-  { title: 'Consecutive days', detail: '10% off the base rental for three or more consecutive days. Some limitations apply.' },
-];
+function FeeCard({ children }: { children: ReactNode }) {
+  return <div className="border border-accent/20 rounded-lg p-5 bg-card/40">{children}</div>;
+}
 
 // Annual black-out dates (holidays / staff dark days). A date that has already
 // passed this year rolls forward to next year, so the calendar never paints a
@@ -198,20 +197,15 @@ export default function Rentals() {
         description="Rent the historic Kenworthy theatre, Main Stage, Backstage Speakeasy, or marquee for private events. Hourly rates, fees, and a live availability calendar."
       />
 
+      <SiteCopyPage page={RENTALS_COPY}>
       <RentalsHero />
 
       {/* The room, under the sign. The marquee leads because it is the easiest
           thing to say yes to; this is what most of the page is actually about. */}
       <section className="border-b border-accent/20 bg-card/40">
         <div className="container py-12 md:py-16 max-w-4xl">
-          <h2 className="font-display uppercase text-2xl md:text-3xl leading-tight text-foreground">
-            Your event, on Main Street.
-          </h2>
-          <p className="font-serif italic text-lg text-muted-foreground mt-4 max-w-3xl">
-            Kenworthy is pleased to offer its historic theatre space and Backstage area for private rentals — family
-            movie nights, birthdays, recitals, private parties, and everything in between. Concessions, including beer
-            and wine, are available for purchase during your event.
-          </p>
+          <Copy k="intro.heading" as="h2" className="font-display uppercase text-2xl md:text-3xl leading-tight text-foreground" />
+          <Copy k="intro.body" as="p" className="font-serif italic text-lg text-muted-foreground mt-4 max-w-3xl" />
           <div className="mt-6 flex flex-wrap gap-3">
             <Button asChild size="lg">
               <Link to="/rental-request">Request a date</Link>
@@ -228,13 +222,9 @@ export default function Rentals() {
       {/* Availability */}
       <section id="availability" className="container py-16 max-w-6xl scroll-mt-20">
         <h2 className="font-display uppercase text-2xl md:text-3xl mb-2 flex items-center gap-2">
-          <CalendarDays className="h-6 w-6 text-primary" /> Availability
+          <CalendarDays className="h-6 w-6 text-primary" /> <Copy k="availability.heading" />
         </h2>
-        <p className="font-serif text-muted-foreground mb-8 max-w-2xl">
-          Pick a day to see which hours are open. A day with something already on it usually still has
-          room around it — a 7 PM screening leaves the whole morning free. We confirm every request
-          within a few business days.
-        </p>
+        <Copy k="availability.body" as="p" className="font-serif text-muted-foreground mb-8 max-w-2xl" />
 
         <div className="grid lg:grid-cols-[auto_1fr] gap-10 items-start">
           {/* min-w-0: a grid item defaults to `min-width: auto`, so this column
@@ -306,20 +296,13 @@ export default function Rentals() {
       <section className="border-y border-accent/20 bg-card/40">
         <div className="container py-16 max-w-5xl">
           <h2 className="font-display uppercase text-2xl md:text-3xl mb-2 flex items-center gap-2">
-            <Building2 className="h-6 w-6 text-primary" /> Rental Rates
+            <Building2 className="h-6 w-6 text-primary" /> <Copy k="rates.heading" />
           </h2>
-          <p className="font-serif text-muted-foreground mb-8 max-w-2xl">
-            Base rates are hourly and cover the space, one Kenworthy staff member, standard house lighting, and use of
-            the marquee for day-of signage. Final pricing will be confirmed on your contract.
-          </p>
+          <Copy k="rates.body" as="p" className="font-serif text-muted-foreground mb-8 max-w-2xl" />
 
           <RateGrid />
 
-          <p className="font-serif text-sm text-muted-foreground mt-6 max-w-2xl">
-            Hours after 9 PM are billed at the late rate for those hours — an evening running 7 PM to 11 PM on a
-            Saturday is charged at the evening rate until 9 and the late rate after it, not one or the other for the
-            whole booking.
-          </p>
+          <Copy k="rates.late_note" as="p" className="font-serif text-sm text-muted-foreground mt-6 max-w-2xl" />
 
           {/* The marquee is priced per day rather than per hour, so it sits
               beside the grid rather than inside it. */}
@@ -339,15 +322,33 @@ export default function Rentals() {
       {/* Fees */}
       <section className="container py-16 max-w-5xl">
         <h2 className="font-display uppercase text-2xl md:text-3xl mb-6 flex items-center gap-2">
-          <Tag className="h-6 w-6 text-primary" /> Fee Menu
+          <Tag className="h-6 w-6 text-primary" /> <Copy k="fees.heading" />
         </h2>
         <div className="grid md:grid-cols-2 gap-4">
-          {FEES.map(f => (
-            <div key={f.title} className="border border-accent/20 rounded-lg p-5 bg-card/40">
-              <p className="font-display uppercase tracking-[0.15em] text-sm text-accent">{f.title}</p>
-              <p className="font-serif text-foreground mt-2">{f.detail}</p>
-            </div>
-          ))}
+          <FeeCard>
+            <Copy k="fees.staff.title" as="p" className={`${CARD_TITLE} text-accent`} />
+            <Copy k="fees.staff.detail" as="p" className={CARD_DETAIL} />
+          </FeeCard>
+          <FeeCard>
+            <Copy k="fees.cleaning.title" as="p" className={`${CARD_TITLE} text-accent`} />
+            <Copy k="fees.cleaning.detail" as="p" className={CARD_DETAIL} />
+          </FeeCard>
+          <FeeCard>
+            <Copy k="fees.technician.title" as="p" className={`${CARD_TITLE} text-accent`} />
+            <Copy k="fees.technician.detail" as="p" className={CARD_DETAIL} />
+          </FeeCard>
+          <FeeCard>
+            <Copy k="fees.poster.title" as="p" className={`${CARD_TITLE} text-accent`} />
+            <Copy k="fees.poster.detail" as="p" className={CARD_DETAIL} />
+          </FeeCard>
+          <FeeCard>
+            <Copy k="fees.hours.title" as="p" className={`${CARD_TITLE} text-accent`} />
+            <Copy k="fees.hours.detail" as="p" className={CARD_DETAIL} />
+          </FeeCard>
+          <FeeCard>
+            <Copy k="fees.rehearsal.title" as="p" className={`${CARD_TITLE} text-accent`} />
+            <Copy k="fees.rehearsal.detail" as="p" className={CARD_DETAIL} />
+          </FeeCard>
         </div>
       </section>
 
@@ -355,15 +356,17 @@ export default function Rentals() {
       <section className="border-y border-accent/20 bg-card/40">
         <div className="container py-16 max-w-5xl">
           <h2 className="font-display uppercase text-2xl md:text-3xl mb-6 flex items-center gap-2">
-            <Sparkles className="h-6 w-6 text-primary" /> Discounts
+            <Sparkles className="h-6 w-6 text-primary" /> <Copy k="discounts.heading" />
           </h2>
           <div className="grid md:grid-cols-2 gap-4">
-            {DISCOUNTS.map(d => (
-              <div key={d.title} className="border border-accent/20 rounded-lg p-5 bg-background/60">
-                <p className="font-display uppercase tracking-[0.15em] text-sm text-primary">{d.title}</p>
-                <p className="font-serif text-foreground mt-2">{d.detail}</p>
-              </div>
-            ))}
+            <div className="border border-accent/20 rounded-lg p-5 bg-background/60">
+              <Copy k="discounts.nonprofit.title" as="p" className={`${CARD_TITLE} text-primary`} />
+              <Copy k="discounts.nonprofit.detail" as="p" className={CARD_DETAIL} />
+            </div>
+            <div className="border border-accent/20 rounded-lg p-5 bg-background/60">
+              <Copy k="discounts.consecutive.title" as="p" className={`${CARD_TITLE} text-primary`} />
+              <Copy k="discounts.consecutive.detail" as="p" className={CARD_DETAIL} />
+            </div>
           </div>
         </div>
       </section>
@@ -371,11 +374,8 @@ export default function Rentals() {
       {/* Closing CTA */}
       <section className="border-t border-accent/20 bg-card/60">
         <div className="container py-16 max-w-3xl text-center">
-          <h2 className="font-display uppercase text-3xl md:text-4xl mb-4">Ready to book?</h2>
-          <p className="font-serif text-lg text-muted-foreground mb-6">
-            Submit a rental request, and we’ll be in touch with available times, a drafted contract, and answers to any
-            questions you have.
-          </p>
+          <Copy k="cta.heading" as="h2" className="font-display uppercase text-3xl md:text-4xl mb-4" />
+          <Copy k="cta.body" as="p" className="font-serif text-lg text-muted-foreground mb-6" />
           <div className="flex flex-wrap gap-3 justify-center">
             <Button asChild size="lg">
               <Link to="/rental-request">Start a rental request</Link>
@@ -386,6 +386,7 @@ export default function Rentals() {
           </div>
         </div>
       </section>
+      </SiteCopyPage>
     </div>
   );
 }

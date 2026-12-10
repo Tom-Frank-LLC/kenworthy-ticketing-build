@@ -6,32 +6,14 @@ import { publishedStaff, STAFF_BIO_PUBLIC_COLUMNS, type StaffBio } from '@/lib/s
 
 import imgToday from '@/assets/optimized/history/kenworthy-today-marquee-night.webp';
 import { RichText } from '@/components/RichText';
+import { SiteCopyPage } from '@/components/siteCopy/SiteCopyPage';
+import { Copy, CopyList } from '@/components/siteCopy/Copy';
+import { ABOUT_COPY } from '@/content/copy/about';
 
 // Copy ported from kenworthy.org/about — mission, goals and board roster. The
 // history timeline lives on /history; this page used to preview its first three
-// entries and no longer does.
-const GOALS = [
-  'To restore and preserve Kenworthy Theatre as an historic building, maintaining it as a living theatre while retaining its historic beauty and financial value.',
-  'To encourage film and other performing arts that would not otherwise be available in the area.',
-  'To provide opportunities for quality family entertainment.',
-  'To prohibit discrimination, in the entertainment and in the audience, on the basis of race, religion, color, national origin, gender, sexual orientation, disability, or age.',
-];
-
-// Ordered by office, then by member — so a title change moves the row.
-const BOARD: Array<{ name: string; title: string }> = [
-  { name: 'Stevie Steely-Johnson', title: 'President' },
-  { name: 'Eric Billings', title: 'Vice President' },
-  { name: 'Kyle Howerton', title: 'Secretary' },
-  { name: "Mike O'Brien", title: 'Treasurer' },
-  { name: 'JT Steffens', title: 'Board Member' },
-  { name: 'Aubree Flanery', title: 'Board Member' },
-  { name: 'Jenny Ford', title: 'Board Member' },
-  { name: 'Kimberly Kenworthy Manaut', title: 'Board Member' },
-  { name: 'Donna Woolston', title: 'Board Member' },
-  { name: 'Karen Weathermon', title: 'Board Member' },
-  { name: 'Sydney Freeman, Jr.', title: 'Board Member' },
-  { name: 'Cheryl Simmons', title: 'Board Member' },
-];
+// entries and no longer does. The headings, paragraphs and goals are site copy
+// (src/content/copy/about.ts), editable by admins; the board roster stays here.
 
 /**
  * Initials for a staff member with no headshot on file.
@@ -86,6 +68,7 @@ export default function About() {
         description="The mission, goals, board of directors, and history of Kenworthy Performing Arts Centre — Moscow's historic downtown theatre and cinematic art house."
         path="/about"
       />
+      <SiteCopyPage page={ABOUT_COPY}>
 
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-accent/20">
@@ -100,86 +83,62 @@ export default function About() {
           <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-background/75 to-background" />
         </div>
         <div className="relative container py-16 md:py-24 max-w-4xl">
-          <p className="font-display uppercase tracking-[0.3em] text-sm text-primary mb-4">
-            About Kenworthy
-          </p>
-          <h1 className="font-display uppercase text-4xl md:text-6xl leading-tight text-foreground">
-            Moscow&rsquo;s historic downtown theatre.
-          </h1>
-          <p className="font-serif italic text-lg md:text-xl text-muted-foreground mt-6 max-w-3xl">
-            The mission of Kenworthy Performing Arts Centre is to be Moscow&rsquo;s premier
-            historic, downtown, community performing arts venue and cinematic art house dedicated
-            to hosting and providing high quality arts experiences to residents of and visitors to
-            the Palouse Region.
-          </p>
+          <Copy k="hero.eyebrow" as="p" className="font-display uppercase tracking-[0.3em] text-sm text-primary mb-4" />
+          <Copy k="hero.heading" as="h1" className="font-display uppercase text-4xl md:text-6xl leading-tight text-foreground" />
+          <Copy k="hero.mission" as="p" className="font-serif italic text-lg md:text-xl text-muted-foreground mt-6 max-w-3xl" />
         </div>
       </section>
 
       {/* The building */}
       <section className="container py-16 max-w-4xl">
         <h2 className="font-display uppercase text-2xl md:text-3xl mb-6 flex items-center gap-2">
-          <Building2 className="h-6 w-6 text-primary" /> The Theatre
+          <Building2 className="h-6 w-6 text-primary" /> <Copy k="theatre.heading" className="flex-1" />
         </h2>
-        <p className="font-serif text-lg text-muted-foreground leading-relaxed">
-          The Kenworthy theatre occupies a dominant position in the turn-of-the-century cityscape of
-          downtown Moscow. Although the opening of Kenworthy as a public theatre by Milburn
-          Kenworthy took place on January 4, 1926, some of the building was in use as the Crystal
-          Theatre as early as 1908. A Robert Morgan theatre pipe organ was purchased in 1927 to
-          accompany silent films and is now housed at the University of Idaho Auditorium. The
-          original brick structure was enlarged by twenty-four feet to the south in 1928.
-        </p>
-        <p className="font-serif text-lg text-muted-foreground leading-relaxed mt-4">
-          At that time, the stage was used for vaudeville and other dramatic productions, and for silent
-          films. Talking pictures started in 1929. The theatre was remodeled in 1949 with a new
-          terracotta tile façade and enlarged marquee. It was run as Moscow&rsquo;s premier movie
-          theatre by the Kenworthy family until the late 1980s when it was leased until its gift to
-          Kenworthy Performing Arts Centre, Inc. in 2000. The theatre was placed on the National
-          Register of Historic Places in 2001.
-        </p>
+        <Copy k="theatre.paragraph_1" as="p" className="font-serif text-lg text-muted-foreground leading-relaxed" />
+        <Copy k="theatre.paragraph_2" as="p" className="font-serif text-lg text-muted-foreground leading-relaxed mt-4" />
       </section>
 
       {/* Goals */}
       <section className="border-y border-accent/20 bg-card/40">
         <div className="container py-16 max-w-4xl">
           <h2 className="font-display uppercase text-2xl md:text-3xl mb-6 flex items-center gap-2">
-            <Target className="h-6 w-6 text-primary" /> Goals
+            <Target className="h-6 w-6 text-primary" /> <Copy k="goals.heading" className="flex-1" />
           </h2>
-          <ul className="space-y-4">
-            {GOALS.map((goal) => (
-              <li key={goal} className="flex gap-3 font-serif text-foreground leading-relaxed">
+          <CopyList
+            k="goals.list"
+            className="space-y-4"
+            renderItem={(goal, i) => (
+              <li key={i} className="flex gap-3 font-serif text-foreground leading-relaxed">
                 <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                <span>{goal}</span>
+                <span className="flex-1">{goal.text}</span>
               </li>
-            ))}
-          </ul>
+            )}
+          />
         </div>
       </section>
 
       {/* Board */}
       <section className="container py-16 max-w-5xl">
         <h2 className="font-display uppercase text-2xl md:text-3xl mb-6 flex items-center gap-2">
-          <Users className="h-6 w-6 text-primary" /> Kenworthy Board of Directors
+          <Users className="h-6 w-6 text-primary" /> <Copy k="board.heading" className="flex-1" />
         </h2>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {BOARD.map((member) => (
-            <li
-              key={member.name}
-              className="rounded-lg border border-accent/20 bg-card/40 px-5 py-4"
-            >
+        <CopyList
+          k="board.list"
+          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          renderItem={(member, i) => (
+            <li key={i} className="rounded-lg border border-accent/20 bg-card/40 px-5 py-4">
               <p className="font-serif text-foreground">{member.name}</p>
-              <p className="font-display uppercase tracking-[0.15em] text-xs text-accent mt-1">
-                {member.title}
-              </p>
+              <p className="font-display uppercase tracking-[0.15em] text-xs text-accent mt-1">{member.title}</p>
             </li>
-          ))}
-        </ul>
+          )}
+        />
       </section>
 
       {/* Staff — hidden entirely until someone is flagged for the page */}
       {staff.length > 0 && (
         <section className="container pb-16 max-w-5xl">
           <h2 className="font-display uppercase text-2xl md:text-3xl mb-6 flex items-center gap-2">
-            <Users className="h-6 w-6 text-primary" /> Kenworthy Staff
+            <Users className="h-6 w-6 text-primary" /> <Copy k="staff.heading" className="flex-1" />
           </h2>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {staff.map((member) => (
@@ -219,6 +178,7 @@ export default function About() {
           </ul>
         </section>
       )}
+      </SiteCopyPage>
 
     </div>
   );

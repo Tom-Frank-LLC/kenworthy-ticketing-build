@@ -5,6 +5,9 @@ import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
 import { Download } from 'lucide-react';
 import { PROGRAM_BUCKET, parsePages, type ProgramPage } from '@/lib/showProgram';
+import { Copy } from '@/components/siteCopy/Copy';
+import { SiteCopyPage } from '@/components/siteCopy/SiteCopyPage';
+import { PROGRAM_COPY } from '@/content/copy/program';
 
 interface LoadedProgram {
   id: string;
@@ -86,44 +89,48 @@ export default function ProgramPage() {
     />
   );
 
+  // One copy wrapper around every state (src/content/copy/program.ts), so the
+  // wording is editable whichever state the page is in.
+  return (
+    <>
+      {seo}
+      <SiteCopyPage page={PROGRAM_COPY}>
+        <ProgramBody state={state} onRetry={load} />
+      </SiteCopyPage>
+    </>
+  );
+}
+
+function ProgramBody({ state, onRetry }: { state: State; onRetry: () => void }) {
   if (state.kind === 'loading') {
     return (
-      <>
-        {seo}
-        <div className="container py-16 text-center text-muted-foreground" role="status">
-          Loading the program…
-        </div>
-      </>
+      <div className="container py-16 text-center text-muted-foreground" role="status">
+        <Copy k="loading" />
+      </div>
     );
   }
 
   if (state.kind === 'error') {
     return (
-      <>
-        {seo}
-        <div className="container max-w-xl py-16 text-center space-y-4">
-          <h1 className="font-display text-3xl font-bold">Today&rsquo;s Program</h1>
-          <p className="text-muted-foreground" role="alert">
-            The program didn&rsquo;t load. The signal inside the theatre can be weak — try again in a moment.
-          </p>
-          <Button onClick={load}>Try again</Button>
-        </div>
-      </>
+      <div className="container max-w-xl py-16 text-center space-y-4">
+        <Copy k="heading" as="h1" className="font-display text-3xl font-bold" />
+        <p className="text-muted-foreground" role="alert">
+          <Copy k="error" />
+        </p>
+        <Button onClick={onRetry}>Try again</Button>
+      </div>
     );
   }
 
   if (state.kind === 'none') {
     return (
-      <>
-        {seo}
-        <div className="container max-w-xl py-16 text-center space-y-4">
-          <h1 className="font-display text-3xl font-bold">Today&rsquo;s Program</h1>
-          <p className="text-muted-foreground">There&rsquo;s no program posted right now.</p>
-          <Button variant="outline" asChild>
-            <Link to="/calendar">See what&rsquo;s on</Link>
-          </Button>
-        </div>
-      </>
+      <div className="container max-w-xl py-16 text-center space-y-4">
+        <Copy k="heading" as="h1" className="font-display text-3xl font-bold" />
+        <Copy k="empty" as="p" className="text-muted-foreground" />
+        <Button variant="outline" asChild>
+          <Link to="/calendar">See what&rsquo;s on</Link>
+        </Button>
+      </div>
     );
   }
 
@@ -131,49 +138,46 @@ export default function ProgramPage() {
   const total = program.pages.length;
 
   return (
-    <>
-      {seo}
-      <div className="container max-w-3xl px-4 py-8 space-y-6">
-        {!program.isLive && (
-          <p className="rounded-md border border-primary bg-card px-4 py-3 text-sm" role="note">
-            Preview — this program is not live. Patrons at /program see the live one.
-          </p>
-        )}
-        <header className="space-y-2">
-          <p className="text-sm font-semibold uppercase tracking-wider text-primary">Today&rsquo;s Program</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold">{program.title}</h1>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-            <span>
-              {total} {total === 1 ? 'page' : 'pages'}
-              {total > 1 ? ' — scroll down to read on.' : '.'} Pinch to zoom.
-            </span>
-            {program.pdfPath && (
-              <Button variant="outline" size="sm" asChild>
-                <a href={publicUrl(program.pdfPath)} target="_blank" rel="noopener noreferrer">
-                  <Download className="h-4 w-4 mr-1" aria-hidden />
-                  PDF
-                </a>
-              </Button>
-            )}
-          </div>
-        </header>
+    <div className="container max-w-3xl px-4 py-8 space-y-6">
+      {!program.isLive && (
+        <p className="rounded-md border border-primary bg-card px-4 py-3 text-sm" role="note">
+          Preview — this program is not live. Patrons at /program see the live one.
+        </p>
+      )}
+      <header className="space-y-2">
+        <Copy k="heading" as="p" className="text-sm font-semibold uppercase tracking-wider text-primary" />
+        <h1 className="font-display text-3xl sm:text-4xl font-bold">{program.title}</h1>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+          <span>
+            {total} {total === 1 ? 'page' : 'pages'}
+            {total > 1 ? ' — scroll down to read on.' : '.'} <Copy k="zoom_hint" />
+          </span>
+          {program.pdfPath && (
+            <Button variant="outline" size="sm" asChild>
+              <a href={publicUrl(program.pdfPath)} target="_blank" rel="noopener noreferrer">
+                <Download className="h-4 w-4 mr-1" aria-hidden />
+                PDF
+              </a>
+            </Button>
+          )}
+        </div>
+      </header>
 
-        <ol className="space-y-4" aria-label={`${program.title}, ${total} ${total === 1 ? 'page' : 'pages'}`}>
-          {program.pages.map((page, i) => (
-            <li key={page.path}>
-              <img
-                src={publicUrl(page.path)}
-                width={page.width}
-                height={page.height}
-                alt={total === 1 ? program.title : `${program.title}, page ${i + 1} of ${total}`}
-                loading={i === 0 ? 'eager' : 'lazy'}
-                decoding="async"
-                className="w-full h-auto rounded-md bg-white shadow-lg"
-              />
-            </li>
-          ))}
-        </ol>
-      </div>
-    </>
+      <ol className="space-y-4" aria-label={`${program.title}, ${total} ${total === 1 ? 'page' : 'pages'}`}>
+        {program.pages.map((page, i) => (
+          <li key={page.path}>
+            <img
+              src={publicUrl(page.path)}
+              width={page.width}
+              height={page.height}
+              alt={total === 1 ? program.title : `${program.title}, page ${i + 1} of ${total}`}
+              loading={i === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+              className="w-full h-auto rounded-md bg-white shadow-lg"
+            />
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

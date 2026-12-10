@@ -13,6 +13,9 @@ import { toast } from 'sonner';
 import { SEO } from '@/components/SEO';
 import { syncMailchimpProfile } from '@/lib/mailchimp';
 import { MEMBER_ACCOUNTS_ENABLED } from '@/lib/flags';
+import { Copy } from '@/components/siteCopy/Copy';
+import { SiteCopyPage } from '@/components/siteCopy/SiteCopyPage';
+import { DVDS_COPY } from '@/content/copy/dvds';
 
 type Dvd = any;
 
@@ -201,131 +204,132 @@ export default function Dvds() {
   return (
     <>
       {seo}
-      <div className="container mx-auto px-4 py-10 space-y-8 max-w-6xl">
-        <header className="space-y-2">
-          <p className="font-display uppercase tracking-[0.3em] text-xs text-accent">Lending library</p>
-          <h1 className="font-display uppercase text-4xl md:text-5xl">DVD Rentals</h1>
-          <p className="font-serif text-muted-foreground max-w-2xl">
-            {MEMBER_ACCOUNTS_ENABLED
-              ? 'Reserve a title online and pick it up at the box office.'
-              : 'Browse what is on the shelf, then ask for it at the box office on Main Street.'}{' '}
-            {settings && (
-              <>${Number(settings.default_rental_price).toFixed(2)} per rental, {settings.loan_days}-day loan,
-              ${Number(settings.late_fee_per_day).toFixed(2)}/day late fee. Up to {settings.max_active_per_user} at a time.</>
-            )}
-          </p>
-        </header>
+      <SiteCopyPage page={DVDS_COPY}>
+        <div className="container mx-auto px-4 py-10 space-y-8 max-w-6xl">
+          <header className="space-y-2">
+            <Copy k="header.eyebrow" as="p" className="font-display uppercase tracking-[0.3em] text-xs text-accent" />
+            <Copy k="header.heading" as="h1" className="font-display uppercase text-4xl md:text-5xl" />
+            <p className="font-serif text-muted-foreground max-w-2xl">
+              {/* The reserve-online wording is not copy until patron accounts return: it never shows while the flag is off. */}
+              {MEMBER_ACCOUNTS_ENABLED ? 'Reserve a title online and pick it up at the box office.' : <Copy k="header.intro" />}{' '}
+              {settings && (
+                <>${Number(settings.default_rental_price).toFixed(2)} per rental, {settings.loan_days}-day loan,
+                ${Number(settings.late_fee_per_day).toFixed(2)}/day late fee. Up to {settings.max_active_per_user} at a time.</>
+              )}
+            </p>
+          </header>
 
-        {MEMBER_ACCOUNTS_ENABLED && user && active.length > 0 && (
-          <section className="space-y-2">
-            <h2 className="font-display uppercase text-sm tracking-wider text-accent">Your active rentals</h2>
-            <div className="grid gap-2">
-              {active.map(r => (
-                <Card key={r.id} className="glass">
-                  <CardContent className="p-3 flex items-center gap-3">
-                    <Disc className="h-5 w-5 text-primary" />
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate">{r.dvds?.title}</p>
-                      <p className="text-sm font-serif text-muted-foreground capitalize">
-                        {r.status.replace('_', ' ')}
-                        {r.due_at && ` • due ${new Date(r.due_at).toLocaleDateString()}`}
-                      </p>
-                    </div>
-                    {r.status === 'reserved' && (
-                      <Button size="sm" variant="ghost" className="text-destructive" onClick={() => cancel(r.id)}>Cancel</Button>
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
+          {MEMBER_ACCOUNTS_ENABLED && user && active.length > 0 && (
+            <section className="space-y-2">
+              <h2 className="font-display uppercase text-sm tracking-wider text-accent">Your active rentals</h2>
+              <div className="grid gap-2">
+                {active.map(r => (
+                  <Card key={r.id} className="glass">
+                    <CardContent className="p-3 flex items-center gap-3">
+                      <Disc className="h-5 w-5 text-primary" />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium truncate">{r.dvds?.title}</p>
+                        <p className="text-sm font-serif text-muted-foreground capitalize">
+                          {r.status.replace('_', ' ')}
+                          {r.due_at && ` • due ${new Date(r.due_at).toLocaleDateString()}`}
+                        </p>
+                      </div>
+                      {r.status === 'reserved' && (
+                        <Button size="sm" variant="ghost" className="text-destructive" onClick={() => cancel(r.id)}>Cancel</Button>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <div className="space-y-3">
+            <div className="relative max-w-md">
+              <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+              <Input placeholder="Search title, director, genre…" value={q} onChange={e => setQ(e.target.value)} className="pl-9" />
             </div>
-          </section>
-        )}
-
-        <div className="space-y-3">
-          <div className="relative max-w-md">
-            <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-            <Input placeholder="Search title, director, genre…" value={q} onChange={e => setQ(e.target.value)} className="pl-9" />
-          </div>
-          <div className="flex flex-wrap gap-2 items-center">
-            <Select value={yearFilter} onValueChange={setYearFilter}>
-              <SelectTrigger className="w-[130px] h-9"><SelectValue placeholder="Year" /></SelectTrigger>
-              <SelectContent className="max-h-72">
-                <SelectItem value="all">All years</SelectItem>
-                {years.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={genreFilter} onValueChange={setGenreFilter}>
-              <SelectTrigger className="w-[170px] h-9"><SelectValue placeholder="Genre" /></SelectTrigger>
-              <SelectContent className="max-h-72">
-                <SelectItem value="all">All genres</SelectItem>
-                {genres.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={formatFilter} onValueChange={setFormatFilter}>
-              <SelectTrigger className="w-[140px] h-9"><SelectValue placeholder="Format" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All formats</SelectItem>
-                {formats.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            {keywords.length > 0 && (
-              <Select value={keywordFilter} onValueChange={setKeywordFilter}>
-                <SelectTrigger className="w-[170px] h-9"><SelectValue placeholder="Keyword" /></SelectTrigger>
+            <div className="flex flex-wrap gap-2 items-center">
+              <Select value={yearFilter} onValueChange={setYearFilter}>
+                <SelectTrigger className="w-[130px] h-9"><SelectValue placeholder="Year" /></SelectTrigger>
                 <SelectContent className="max-h-72">
-                  <SelectItem value="all">All keywords</SelectItem>
-                  {keywords.map(k => <SelectItem key={k} value={k}>{k}</SelectItem>)}
+                  <SelectItem value="all">All years</SelectItem>
+                  {years.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}
                 </SelectContent>
               </Select>
-            )}
-            {hasFilters && (
-              <Button variant="ghost" size="sm" onClick={resetFilters} className="h-9 px-2 text-muted-foreground">
-                <X className="h-4 w-4 mr-1" /> Clear
-              </Button>
-            )}
-            <span className="text-sm font-serif text-muted-foreground ml-auto">{filtered.length} of {dvds.length}</span>
+              <Select value={genreFilter} onValueChange={setGenreFilter}>
+                <SelectTrigger className="w-[170px] h-9"><SelectValue placeholder="Genre" /></SelectTrigger>
+                <SelectContent className="max-h-72">
+                  <SelectItem value="all">All genres</SelectItem>
+                  {genres.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={formatFilter} onValueChange={setFormatFilter}>
+                <SelectTrigger className="w-[140px] h-9"><SelectValue placeholder="Format" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All formats</SelectItem>
+                  {formats.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {keywords.length > 0 && (
+                <Select value={keywordFilter} onValueChange={setKeywordFilter}>
+                  <SelectTrigger className="w-[170px] h-9"><SelectValue placeholder="Keyword" /></SelectTrigger>
+                  <SelectContent className="max-h-72">
+                    <SelectItem value="all">All keywords</SelectItem>
+                    {keywords.map(k => <SelectItem key={k} value={k}>{k}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )}
+              {hasFilters && (
+                <Button variant="ghost" size="sm" onClick={resetFilters} className="h-9 px-2 text-muted-foreground">
+                  <X className="h-4 w-4 mr-1" /> Clear
+                </Button>
+              )}
+              <span className="text-sm font-serif text-muted-foreground ml-auto">{filtered.length} of {dvds.length}</span>
+            </div>
           </div>
-        </div>
 
-        {loading ? (
-          <p className="text-muted-foreground font-serif">Loading…</p>
-        ) : filtered.length === 0 ? (
-          <p className="text-muted-foreground font-serif text-center py-12">No DVDs match your search.</p>
-        ) : (
-          <Card className="glass overflow-hidden">
-            <ul className="divide-y divide-border/60">
-              {filtered.map(d => {
-                const out = d.copies_available <= 0;
-                const fmt = parseNote(d.notes, 'Format');
-                return (
-                  <li key={d.id} className="flex items-center gap-3 p-3">
-                    {/* Nothing has cover art yet, but admins can set one per title, so keep the slot. */}
-                    <div className="h-16 w-11 shrink-0 bg-muted rounded overflow-hidden">
-                      {d.cover_url
-                        ? <img src={d.cover_url} alt={d.title} className="w-full h-full object-cover" loading="lazy" />
-                        : <div className="w-full h-full flex items-center justify-center"><Disc className="h-5 w-5 text-muted-foreground/40" /></div>}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-display uppercase text-sm leading-tight truncate">{d.title}</p>
-                      <p className="text-sm text-muted-foreground font-serif truncate">
-                        {[d.year, d.director].filter(Boolean).join(' • ')}
-                      </p>
-                      {d.genre && <p className="text-sm text-accent font-serif italic truncate">{d.genre}</p>}
-                    </div>
-                    <div className="hidden sm:flex items-center gap-2 shrink-0">
-                      {fmt && <Badge variant="outline" className="text-xs font-serif">{fmt}</Badge>}
-                      {out && <Badge variant="outline" className="text-xs bg-background/90">Checked out</Badge>}
-                    </div>
-                    <span className="font-display text-primary shrink-0 w-14 text-right">
-                      ${Number(d.rental_price).toFixed(2)}
-                    </span>
-                    <div className="shrink-0">{reserveControl(d)}</div>
-                  </li>
-                );
-              })}
-            </ul>
-          </Card>
-        )}
-      </div>
+          {loading ? (
+            <p className="text-muted-foreground font-serif">Loading…</p>
+          ) : filtered.length === 0 ? (
+            <Copy k="catalogue.empty" as="p" className="text-muted-foreground font-serif text-center py-12" />
+          ) : (
+            <Card className="glass overflow-hidden">
+              <ul className="divide-y divide-border/60">
+                {filtered.map(d => {
+                  const out = d.copies_available <= 0;
+                  const fmt = parseNote(d.notes, 'Format');
+                  return (
+                    <li key={d.id} className="flex items-center gap-3 p-3">
+                      {/* Nothing has cover art yet, but admins can set one per title, so keep the slot. */}
+                      <div className="h-16 w-11 shrink-0 bg-muted rounded overflow-hidden">
+                        {d.cover_url
+                          ? <img src={d.cover_url} alt={d.title} className="w-full h-full object-cover" loading="lazy" />
+                          : <div className="w-full h-full flex items-center justify-center"><Disc className="h-5 w-5 text-muted-foreground/40" /></div>}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-display uppercase text-sm leading-tight truncate">{d.title}</p>
+                        <p className="text-sm text-muted-foreground font-serif truncate">
+                          {[d.year, d.director].filter(Boolean).join(' • ')}
+                        </p>
+                        {d.genre && <p className="text-sm text-accent font-serif italic truncate">{d.genre}</p>}
+                      </div>
+                      <div className="hidden sm:flex items-center gap-2 shrink-0">
+                        {fmt && <Badge variant="outline" className="text-xs font-serif">{fmt}</Badge>}
+                        {out && <Badge variant="outline" className="text-xs bg-background/90">Checked out</Badge>}
+                      </div>
+                      <span className="font-display text-primary shrink-0 w-14 text-right">
+                        ${Number(d.rental_price).toFixed(2)}
+                      </span>
+                      <div className="shrink-0">{reserveControl(d)}</div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
+          )}
+        </div>
+      </SiteCopyPage>
     </>
   );
 }
