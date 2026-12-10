@@ -2,7 +2,7 @@ import { useCallback, useMemo, type ReactNode } from 'react';
 import { EditPageBar } from '@/components/pageEdit/EditPageBar';
 import { SiteCopyContext, type SiteCopyContextValue } from '@/components/siteCopy/context';
 import { usePageEditing, type PageEditing } from '@/lib/pageEdit';
-import { copyChanges, defaultValues, type CopyPage, type CopyValues } from '@/lib/siteCopy';
+import { NO_COPY, copyChanges, defaultValues, namespaced, slice, type CopyPage, type CopyValues } from '@/lib/siteCopy';
 import { saveSiteCopy, useCanEditSiteCopy, useSiteCopy } from '@/lib/siteCopyStore';
 
 /**
@@ -12,44 +12,75 @@ import { saveSiteCopy, useCanEditSiteCopy, useSiteCopy } from '@/lib/siteCopySto
  * the floating "Edit page" bar (the same one Donate uses). While loading, the
  * originals show, so the page never flashes empty; the stored edits replace
  * them a moment later.
+ *
+ * `shared` is a second copy page this page also shows (Volunteer and Hiring
+ * both show the volunteering duties and coordinator). Its fields are edited in
+ * place too, and one Save writes both.
  */
-export function SiteCopyPage({ page, children }: { page: CopyPage; children: ReactNode }) {
-  const copy = useSiteCopy(page);
+export function SiteCopyPage({
+  page,
+  shared = NO_COPY,
+  children,
+}: {
+  page: CopyPage;
+  shared?: CopyPage;
+  children: ReactNode;
+}) {
+  const own = useSiteCopy(page);
+  const other = useSiteCopy(shared);
   const canEdit = useCanEditSiteCopy();
-  const { values: live, stored, applySaved } = copy;
+
+  const live = useMemo<CopyValues | undefined>(
+    () => (own.values && other.values ? { ...namespaced(page, own.values), ...namespaced(shared, other.values) } : undefined),
+    [page, shared, own.values, other.values],
+  );
+  const fromDatabase = own.fromDatabase && other.fromDatabase;
 
   const persist = useCallback(
     async (draft: CopyValues) => {
-      if (!live) throw new Error('The page is still loading. Try again in a moment.');
-      await saveSiteCopy(page, copyChanges(page, live, draft, stored));
+      if (!own.values || !other.values) throw new Error('The page is still loading. Try again in a moment.');
+      // Check both before writing either, so a refused field cannot leave
+      // half the edit saved.
+      const mine = copyChanges(page, own.values, slice(page, draft), own.stored);
+      const theirs = copyChanges(shared, other.values, slice(shared, draft), other.stored);
+      await saveSiteCopy(page, mine, { dryRun: true });
+      await saveSiteCopy(shared, theirs, { dryRun: true });
+      await saveSiteCopy(page, mine);
+      await saveSiteCopy(shared, theirs);
     },
-    [page, live, stored],
+    [page, shared, own.values, own.stored, other.values, other.stored],
   );
   const onSaved = useCallback(
     (saved: CopyValues) => {
-      if (live) applySaved(saved, copyChanges(page, live, saved, stored));
+      if (own.values) own.applySaved(slice(page, saved), copyChanges(page, own.values, slice(page, saved), own.stored));
+      if (other.values)
+        other.applySaved(slice(shared, saved), copyChanges(shared, other.values, slice(shared, saved), other.stored));
     },
-    [page, live, stored, applySaved],
+    [page, shared, own, other],
   );
 
   const edit: PageEditing<CopyValues> = usePageEditing<CopyValues>({
     live,
-    editable: copy.fromDatabase,
+    editable: fromDatabase,
     persist,
     onSaved,
   });
 
-  const fallback = useMemo(() => defaultValues(page), [page]);
+  const fallback = useMemo(
+    () => ({ ...namespaced(page, defaultValues(page)), ...namespaced(shared, defaultValues(shared)) }),
+    [page, shared],
+  );
   const value = useMemo<SiteCopyContextValue>(
     () => ({
       page,
+      shared,
       values: edit.shown ?? fallback,
       editing: edit.editing,
-      set: (key, v) => edit.set(key, v),
+      set: (nsKey, v) => edit.set(nsKey, v),
     }),
     // edit.set is stable; edit.shown and edit.editing are what change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [page, edit.shown, edit.editing, fallback],
+    [page, shared, edit.shown, edit.editing, fallback],
   );
 
   return (
@@ -73,9 +104,9 @@ export function SiteCopyPage({ page, children }: { page: CopyPage; children: Rea
       {canEdit && (
         <EditPageBar
           edit={edit}
-          available={copy.values !== undefined && copy.fromDatabase}
+          available={live !== undefined && fromDatabase}
           unavailableReason={
-            copy.values !== undefined && !copy.fromDatabase
+            own.values !== undefined && other.values !== undefined && !fromDatabase
               ? 'The saved wording could not be loaded, so editing is off. Reload to try again.'
               : undefined
           }

@@ -58,14 +58,36 @@ Tom's choices when asked:
     original".
   - One Save per page, an "Open page" link, and the same save function as the
     on-page editor.
-- **Pages: 15 entries, 157 fields.**
+- **Lists and shared copy** (Tom: "make those small editors too … fully
+  editable for admins for now"):
+  - A `list` kind: entries admins add, remove and reorder, each with fixed
+    columns. Stored as JSON and edited with `ListEditor`, in place on the page
+    (`<CopyList>`) and in the admin tab. Required lists refuse an entry with an
+    empty box.
+  - The About **goals** (were four fixed fields) and **board roster** (was a
+    constant in About.tsx) are lists.
+  - A **shared copy page**, `volunteering`, holds the duties (a list) and the
+    coordinator's name, title, email and phone. It used to be
+    `lib/volunteering.ts`, now deleted.
+    - Volunteer and Hiring pass it to `<SiteCopyPage shared={…}>`, and fields
+      name it with `from`. Either page's Edit page edits it, and one Save
+      writes both entries, after checking both.
+    - The email and phone buttons and Hiring's "Apply by email" take their
+      addresses from it. The `tel:` link is worked out from the number as
+      written (`telHref`).
+  - **Placeholders:** a text field can declare `tokens`. The Volunteer sign-up
+    sentence is "…Coordinator, {name}, and…" and the page fills in the
+    coordinator's name. The editors show the placeholder and ask that it be
+    kept.
+- **Pages: 16 entries, 163 fields.**
 
   | Page | Fields |
   |---|---|
   | Home | 14 |
   | Calendar | 4 |
-  | About | 13 |
-  | Volunteer | 9 |
+  | About | 11 (goals and board are lists) |
+  | Volunteer | 10 |
+  | Volunteering, shared by Volunteer and Hiring | 5 (duties list and coordinator) |
   | Sponsors | 9 |
   | Rentals | 39 |
   | Rental request and Backstage enquiry forms | 11 (one component, two modes) |
@@ -90,13 +112,12 @@ Tom's choices when asked:
   validation and error messages, loading notes, aria-labels and alt text.
 - **SEO:** titles and descriptions. The Concessions blurb is also its meta
   description, so an edited blurb won't change search results.
-- **Sentences with a variable inside**, e.g. "No showings match “…”", or
-  "Get in touch with our Volunteer Coordinator, {name}, and…".
+- **Sentences with a value from data inside**, e.g. "No showings match
+  “…”". The placeholder mechanism now exists if any of these should become
+  editable.
 - **Shared content** that lives in shared files:
-  - The About board roster: a list, which needs its own add/remove editor.
-  - `lib/volunteering.ts`: the duty bullets and the coordinator, shown on both
-    Volunteer and Hiring.
-  - The `LegalDoc` contact block, shared with Privacy and Terms.
+  - The `LegalDoc` contact block, shared with Privacy and Terms, which are out
+    of scope.
   - FilmArchiveTable's "Every film, {years}" heading, shared with the admin
     Archive tab.
 - **Accessibility:** the kicker, title and date reach LegalDoc as strings, so
@@ -140,9 +161,40 @@ Tom's choices when asked:
   - Admin › Pages › Site copy › About showed the field as Edited; Restore
     original and Save left 0 rows.
 
+### Lists and shared copy (second pass, staging Worker `9c2d2239`)
+
+- Tests:
+  - vitest: 1529 pass.
+  - New model tests: lists parse, stable order, the required-entry check,
+    placeholders, the shared-page round trip, and `telHref`.
+  - The registry test checks list defaults round-trip and that declared
+    placeholders appear in their defaults.
+- Rendering:
+  - About shows the 12 board members and 4 goals as before.
+  - Volunteer shows the duties, "Jordan Goins — Volunteer Coordinator" and the
+    sign-up sentence with the name filled in.
+  - `tel:+12088824127` is identical to the old hard-coded link.
+- Editing on About:
+  - Edit page → "Add entry" with only a name → Save was refused: "“Board
+    members”, entry 13: fill in every box, or remove the entry."
+  - With the title added, moved up one, and saved, it showed 12th of 13 after
+    a reload.
+- Editing on Volunteer:
+  - Every shared field was editable in place.
+  - Changing the phone to 208-555-0100 and saving updated both the button and
+    its link (`tel:+12085550100`).
+  - The unsaved-changes warning fired when navigating mid-save.
+- Restoring:
+  - Admin › Pages › Site copy listed "Volunteering (shown on Volunteer and
+    Hiring)" with the list editor.
+  - Restore original on the phone and on the board, then Save, left 0 rows on
+    staging.
+- Not checked: Hiring renders the same shared fields with the same components,
+  but it is switched off on staging (it redirects to /volunteer), so it was
+  not viewed.
+
 ## Follow-ups
 
-- The volunteer duties and coordinator, and the About board roster, if admins
-  should edit them. Each needs a small dedicated editor, or the shared
-  constants moved into one page's copy.
+- In edit mode, "name — title" on Volunteer and Hiring shows as two stacked
+  boxes, because each editor fills the line. Cosmetic, and only while editing.
 - Legal pages (Terms, Privacy) were out of scope by choice.

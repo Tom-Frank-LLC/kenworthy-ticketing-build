@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SITE_COPY_PAGES } from './index';
+import { parseList } from '@/lib/siteCopy';
 
 // `?raw` via import.meta.glob rather than node:fs: the app tsconfig has no
 // node types (same as embedNames.test.ts).
@@ -25,6 +26,15 @@ describe('site copy registry', () => {
         expect(f.label.trim(), `${page.id}.${key} label`).not.toBe('');
         expect(f.default.trim(), `${page.id}.${key} default`).not.toBe('');
         if (f.kind === 'html') expect(f.default, `${page.id}.${key} is HTML`).toMatch(/^</);
+        if (f.kind === 'list') {
+          expect(f.columns?.length, `${page.id}.${key} has columns`).toBeGreaterThan(0);
+          const items = JSON.parse(f.default);
+          expect(Array.isArray(items) && items.length > 0, `${page.id}.${key} default is a non-empty array`).toBe(true);
+          expect(parseList(f.default, f), `${page.id}.${key} default round-trips`).toEqual(items);
+        }
+        if (f.tokens) {
+          for (const t of Object.keys(f.tokens)) expect(f.default, `${page.id}.${key} uses {${t}}`).toContain(`{${t}}`);
+        }
       }
     }
   });
@@ -36,8 +46,8 @@ describe('site copy registry', () => {
     const all = new Set(SITE_COPY_PAGES.flatMap((p) => Object.keys(p.fields)));
     const missing: string[] = [];
     for (const [file, text] of Object.entries(SOURCES)) {
-      for (const m of text.matchAll(/<Copy(?:Rich)?\s[^>]*?\bk="([^"]+)"/g)) if (!all.has(m[1])) missing.push(`${file}: ${m[1]}`);
-      for (const m of text.matchAll(/useCopy\(\s*['"]([^'"]+)['"]\s*\)/g)) if (!all.has(m[1])) missing.push(`${file}: ${m[1]}`);
+      for (const m of text.matchAll(/<Copy(?:Rich|List)?\s[^>]*?\bk="([^"]+)"/g)) if (!all.has(m[1])) missing.push(`${file}: ${m[1]}`);
+      for (const m of text.matchAll(/useCopy\(\s*['"]([^'"]+)['"]/g)) if (!all.has(m[1])) missing.push(`${file}: ${m[1]}`);
     }
     expect(missing).toEqual([]);
   });

@@ -12,9 +12,10 @@ import { copyProblem, defaultValues, mergeCopy, type CopyChanges, type CopyPage,
  * `.select()` on both writes: a write RLS refuses comes back as success with
  * no rows, so the count of rows back is the proof.
  */
-export async function saveSiteCopy(page: CopyPage, changes: CopyChanges): Promise<void> {
+export async function saveSiteCopy(page: CopyPage, changes: CopyChanges, opts: { dryRun?: boolean } = {}): Promise<void> {
   const problem = copyProblem(page, changes);
   if (problem) throw new Error(problem);
+  if (opts.dryRun) return;
   if (changes.upsert.length) {
     const { data, error } = await supabase
       .from('site_copy')
@@ -58,6 +59,14 @@ export function useSiteCopy(page: CopyPage): SiteCopyState {
 
   useEffect(() => {
     let cancelled = false;
+    // A page with no fields (NO_COPY, when a page has no shared copy) has
+    // nothing to read.
+    if (Object.keys(page.fields).length === 0) {
+      setValues({});
+      setStored(new Set());
+      setFromDatabase(true);
+      return;
+    }
     supabase
       .from('site_copy')
       .select('key, value')

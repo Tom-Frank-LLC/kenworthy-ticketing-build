@@ -3,6 +3,7 @@ import { HOME_COPY } from './home';
 import { CALENDAR_COPY } from './calendar';
 import { ABOUT_COPY } from './about';
 import { VOLUNTEER_COPY } from './volunteer';
+import { VOLUNTEERING_COPY } from './volunteering';
 import { SPONSORS_COPY } from './sponsors';
 import { RENTALS_COPY } from './rentals';
 import { RENTAL_REQUEST_COPY } from './rental-request';
@@ -30,6 +31,7 @@ export const SITE_COPY_PAGES: CopyPage[] = [
   CALENDAR_COPY,
   ABOUT_COPY,
   VOLUNTEER_COPY,
+  VOLUNTEERING_COPY,
   SPONSORS_COPY,
   RENTALS_COPY,
   RENTAL_REQUEST_COPY,

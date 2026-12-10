@@ -7,30 +7,13 @@ import { publishedStaff, STAFF_BIO_PUBLIC_COLUMNS, type StaffBio } from '@/lib/s
 import imgToday from '@/assets/optimized/history/kenworthy-today-marquee-night.webp';
 import { RichText } from '@/components/RichText';
 import { SiteCopyPage } from '@/components/siteCopy/SiteCopyPage';
-import { Copy } from '@/components/siteCopy/Copy';
+import { Copy, CopyList } from '@/components/siteCopy/Copy';
 import { ABOUT_COPY } from '@/content/copy/about';
 
 // Copy ported from kenworthy.org/about — mission, goals and board roster. The
 // history timeline lives on /history; this page used to preview its first three
 // entries and no longer does. The headings, paragraphs and goals are site copy
 // (src/content/copy/about.ts), editable by admins; the board roster stays here.
-const GOAL_KEYS = ['goals.1', 'goals.2', 'goals.3', 'goals.4'];
-
-// Ordered by office, then by member — so a title change moves the row.
-const BOARD: Array<{ name: string; title: string }> = [
-  { name: 'Stevie Steely-Johnson', title: 'President' },
-  { name: 'Eric Billings', title: 'Vice President' },
-  { name: 'Kyle Howerton', title: 'Secretary' },
-  { name: "Mike O'Brien", title: 'Treasurer' },
-  { name: 'JT Steffens', title: 'Board Member' },
-  { name: 'Aubree Flanery', title: 'Board Member' },
-  { name: 'Jenny Ford', title: 'Board Member' },
-  { name: 'Kimberly Kenworthy Manaut', title: 'Board Member' },
-  { name: 'Donna Woolston', title: 'Board Member' },
-  { name: 'Karen Weathermon', title: 'Board Member' },
-  { name: 'Sydney Freeman, Jr.', title: 'Board Member' },
-  { name: 'Cheryl Simmons', title: 'Board Member' },
-];
 
 /**
  * Initials for a staff member with no headshot on file.
@@ -121,14 +104,16 @@ export default function About() {
           <h2 className="font-display uppercase text-2xl md:text-3xl mb-6 flex items-center gap-2">
             <Target className="h-6 w-6 text-primary" /> <Copy k="goals.heading" className="flex-1" />
           </h2>
-          <ul className="space-y-4">
-            {GOAL_KEYS.map((key) => (
-              <li key={key} className="flex gap-3 font-serif text-foreground leading-relaxed">
+          <CopyList
+            k="goals.list"
+            className="space-y-4"
+            renderItem={(goal, i) => (
+              <li key={i} className="flex gap-3 font-serif text-foreground leading-relaxed">
                 <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                <Copy k={key} className="flex-1" />
+                <span className="flex-1">{goal.text}</span>
               </li>
-            ))}
-          </ul>
+            )}
+          />
         </div>
       </section>
 
@@ -137,19 +122,16 @@ export default function About() {
         <h2 className="font-display uppercase text-2xl md:text-3xl mb-6 flex items-center gap-2">
           <Users className="h-6 w-6 text-primary" /> <Copy k="board.heading" className="flex-1" />
         </h2>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {BOARD.map((member) => (
-            <li
-              key={member.name}
-              className="rounded-lg border border-accent/20 bg-card/40 px-5 py-4"
-            >
+        <CopyList
+          k="board.list"
+          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          renderItem={(member, i) => (
+            <li key={i} className="rounded-lg border border-accent/20 bg-card/40 px-5 py-4">
               <p className="font-serif text-foreground">{member.name}</p>
-              <p className="font-display uppercase tracking-[0.15em] text-xs text-accent mt-1">
-                {member.title}
-              </p>
+              <p className="font-display uppercase tracking-[0.15em] text-xs text-accent mt-1">{member.title}</p>
             </li>
-          ))}
-        </ul>
+          )}
+        />
       </section>
 
       {/* Staff — hidden entirely until someone is flagged for the page */}

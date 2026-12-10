@@ -41,5 +41,11 @@ export const VOLUNTEER_COPY: CopyPage = {
     },
 
     'signup.heading': { label: 'Sign up: heading', kind: 'text', default: 'How to sign up' },
+    'signup.body': {
+      label: 'How to sign up: text',
+      kind: 'text',
+      tokens: { name: 'the coordinator’s name' },
+      default: 'Get in touch with our Volunteer Coordinator, {name}, and let us know what interests you and roughly when you’re free. We’ll take it from there.',
+    },
   },
 };

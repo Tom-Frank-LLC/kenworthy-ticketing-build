@@ -10,7 +10,8 @@ import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { toast } from 'sonner';
 import { ExternalLink, Loader2, RotateCcw, Save, Type } from 'lucide-react';
 import { SITE_COPY_PAGES } from '@/content/copy';
-import { copyChanges, type CopyPage, type CopyValues } from '@/lib/siteCopy';
+import { copyChanges, parseList, stringifyList, type CopyPage, type CopyValues } from '@/lib/siteCopy';
+import { ListEditor } from '@/components/siteCopy/ListEditor';
 import { saveSiteCopy, useSiteCopy } from '@/lib/siteCopyStore';
 
 /**
@@ -117,7 +118,7 @@ function PageCopyForm({ page }: { page: CopyPage }) {
         return (
           <div key={key} className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <Label htmlFor={id}>{field.label}</Label>
+              <Label htmlFor={field.kind === 'list' ? undefined : id}>{field.label}</Label>
               {isEdited && <Badge variant="secondary">Edited</Badge>}
               {!isOriginal && (
                 <Button
@@ -132,7 +133,13 @@ function PageCopyForm({ page }: { page: CopyPage }) {
                 </Button>
               )}
             </div>
-            {field.kind === 'text' && field.default.length <= 80 ? (
+            {field.kind === 'list' ? (
+              <ListEditor
+                field={field}
+                items={parseList(value, field)}
+                onChange={(next) => setDraft((d) => (d ? { ...d, [key]: stringifyList(next, field) } : d))}
+              />
+            ) : field.kind === 'text' && field.default.length <= 80 ? (
               <Input id={id} value={value} onChange={(e) => setDraft((d) => (d ? { ...d, [key]: e.target.value } : d))} />
             ) : field.kind === 'text' ? (
               // A paragraph of plain text: a box that shows all of it. Still one
@@ -152,7 +159,19 @@ function PageCopyForm({ page }: { page: CopyPage }) {
                 placeholder="Empty: this part of the page is hidden."
               />
             )}
-            {!value.replace(/<[^>]*>/g, '').trim() &&
+            {field.tokens && (
+              <p className="text-xs text-muted-foreground">
+                Keep{' '}
+                {Object.entries(field.tokens).map(([t, what], i) => (
+                  <span key={t}>
+                    {i > 0 && ', '}
+                    <code className="font-mono">{`{${t}}`}</code> for {what}
+                  </span>
+                ))}
+                : the page fills it in.
+              </p>
+            )}
+            {field.kind !== 'list' && !value.replace(/<[^>]*>/g, '').trim() &&
               (field.required ? (
                 <p className="text-xs" role="alert">
                   This one can’t be empty: the page needs it. Restore the original or write something.

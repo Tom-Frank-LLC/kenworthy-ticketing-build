@@ -1,4 +1,4 @@
-import type { CopyPage } from '@/lib/siteCopy';
+import { listDefault, type CopyPage } from '@/lib/siteCopy';
 
 /** About (/about): the mission, the history of the building, the goals, and the section headings. */
 export const ABOUT_COPY: CopyPage = {
@@ -30,26 +30,47 @@ export const ABOUT_COPY: CopyPage = {
     },
 
     'goals.heading': { label: 'Goals: heading', kind: 'text', default: 'Goals' },
-    'goals.1': {
-      label: 'Goals: goal 1',
-      kind: 'text', required: true,
-      default:
-        'To restore and preserve Kenworthy Theatre as an historic building, maintaining it as a living theatre while retaining its historic beauty and financial value.',
-    },
-    'goals.2': {
-      label: 'Goals: goal 2',
-      kind: 'text', required: true,
-      default: 'To encourage film and other performing arts that would not otherwise be available in the area.',
-    },
-    'goals.3': { label: 'Goals: goal 3', kind: 'text', required: true, default: 'To provide opportunities for quality family entertainment.' },
-    'goals.4': {
-      label: 'Goals: goal 4',
-      kind: 'text', required: true,
-      default:
-        'To prohibit discrimination, in the entertainment and in the audience, on the basis of race, religion, color, national origin, gender, sexual orientation, disability, or age.',
+    'goals.list': {
+      label: 'Goals',
+      kind: 'list',
+      required: true,
+      columns: [{ key: 'text', label: 'Goal' }],
+      default: listDefault([
+        {
+          text: 'To restore and preserve Kenworthy Theatre as an historic building, maintaining it as a living theatre while retaining its historic beauty and financial value.',
+        },
+        { text: 'To encourage film and other performing arts that would not otherwise be available in the area.' },
+        { text: 'To provide opportunities for quality family entertainment.' },
+        {
+          text: 'To prohibit discrimination, in the entertainment and in the audience, on the basis of race, religion, color, national origin, gender, sexual orientation, disability, or age.',
+        },
+      ]),
     },
 
     'board.heading': { label: 'Board: heading', kind: 'text', default: 'Kenworthy Board of Directors' },
+    'board.list': {
+      label: 'Board members',
+      kind: 'list',
+      required: true,
+      columns: [
+        { key: 'name', label: 'Name' },
+        { key: 'title', label: 'Title' },
+      ],
+      default: listDefault([
+        { name: 'Stevie Steely-Johnson', title: 'President' },
+        { name: 'Eric Billings', title: 'Vice President' },
+        { name: 'Kyle Howerton', title: 'Secretary' },
+        { name: "Mike O'Brien", title: 'Treasurer' },
+        { name: 'JT Steffens', title: 'Board Member' },
+        { name: 'Aubree Flanery', title: 'Board Member' },
+        { name: 'Jenny Ford', title: 'Board Member' },
+        { name: 'Kimberly Kenworthy Manaut', title: 'Board Member' },
+        { name: 'Donna Woolston', title: 'Board Member' },
+        { name: 'Karen Weathermon', title: 'Board Member' },
+        { name: 'Sydney Freeman, Jr.', title: 'Board Member' },
+        { name: 'Cheryl Simmons', title: 'Board Member' },
+      ]),
+    },
     'staff.heading': { label: 'Staff: heading', kind: 'text', default: 'Kenworthy Staff' },
   },
 };
