@@ -5,7 +5,7 @@
 > change a brief's frontmatter and re-run the script. Schema:
 > [`briefs/.frontmatter-schema.md`](briefs/.frontmatter-schema.md).
 
-**173 briefs** — 152 shipped, 8 built, 11 open, 0 needs triage, 2 closed.
+**173 briefs** — 153 shipped, 7 built, 11 open, 0 needs triage, 2 closed.
 
 ## Built, not deployed
 
@@ -18,7 +18,6 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 - `P2` **The current site ships as an iOS app (Capacitor), with online checkout working inside it**<br>`feature` — [brief](briefs/BRIEF-capacitor-ios-app.md) · [notes](briefs/../FINDINGS-ios-webview-origin.md)
 - `P2` **The box office can see today's presales, and the checkout panel stops being painted over**<br>`feature` — [brief](briefs/BRIEF-pos-todays-presales.md) · [notes](briefs/FINDINGS-pos-revenue-sources.md)
 - `P2` **Rebuild /rentals — marquee-led hero, a real marquee booking form, hourly day-view availability, and the official rate grid**<br>`feature` — [brief](briefs/BRIEF-rentals-page-overhaul.md)
-- **Site copy — admins edit the headings and text of every public page, on the page or from Admin › Pages**<br>`feature` — [brief](briefs/BRIEF-site-copy-editing.md)
 
 ## Open
 
@@ -36,6 +35,7 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 
 ## Shipped
 
+- **Site copy — admins edit the headings and text of every public page, on the page or from Admin › Pages**<br>`feature` — `#484` — [brief](briefs/BRIEF-site-copy-editing.md)
 - **Zoom-and-crop for History and Press photos; films-that-year across from each ticket; editable Centennial tickets**<br>`feature` — `#481`, `#482` — [brief](briefs/BRIEF-history-photo-crop-and-tickets.md)
 - **Today's Program — staff upload a visiting show's program; patrons read it at /program by QR code**<br>`feature` — `#479` — [brief](briefs/BRIEF-todays-program.md)
 - **History timeline shows each Centennial Series ticket in its own printed year**<br>`ux` — `#474`, `#477` — [brief](briefs/BRIEF-history-centennial-tickets.md)

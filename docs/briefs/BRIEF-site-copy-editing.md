@@ -1,10 +1,12 @@
 ---
 brief: site-copy-editing
 title: Site copy — admins edit the headings and text of every public page, on the page or from Admin › Pages
-status: built
+status: shipped
 track: feature
 date: 2026-12-10
-verified: false
+shipped_in: ["#484"]
+shipped_at: 2026-12-10
+verified: true
 ---
 
 # Site copy editing
@@ -192,6 +194,20 @@ Tom's choices when asked:
 - Not checked: Hiring renders the same shared fields with the same components,
   but it is switched off on staging (it redirects to /volunteer), so it was
   not viewed.
+
+### Production (10 Dec 2026)
+
+- Migration `20261210220358_site_copy` pushed. The table is empty, both
+  policies and the stamp trigger are present, and surface.sql returns 0 rows.
+- Worker `a9438e7b`, with rollback `2198c718`.
+- Live checks:
+  - Home, About (board and goals), Volunteer (duties, sign-up sentence with the
+    name filled in, `tel:+12088824127` and the mailto unchanged), Rentals and
+    Accessibility all render their copy.
+  - "Edit page" shows for an admin.
+  - Admin › Pages › Site copy lists the Home page's 14 fields.
+  - Anon REST on `site_copy` returns `[]` with status 200.
+- No edit was saved on production.
 
 ## Follow-ups
 
