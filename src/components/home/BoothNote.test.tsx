@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { BoothNote } from './BoothNote';
+import { SiteCopyStatic } from '@/components/siteCopy/context';
+import { HOME_COPY } from '@/content/copy/home';
 import { attachUpcomingShowings } from '@/lib/feed';
 import type { FeedItem } from './TrailerFeed';
 import type { FeaturedSlideView } from '@/lib/featuredSlides';
@@ -41,7 +43,9 @@ const threeShowingsOfOneFilm: FeedItem[] = [
 const renderBooth = (items: FeedItem[], slides: FeaturedSlideView[] = []) =>
   render(
     <MemoryRouter>
-      <BoothNote items={items} slides={slides} />
+      <SiteCopyStatic page={HOME_COPY}>
+        <BoothNote items={items} slides={slides} />
+      </SiteCopyStatic>
     </MemoryRouter>,
   );
 

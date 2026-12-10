@@ -1,6 +1,7 @@
 import { CalendarDays, Lock } from 'lucide-react';
 import type { DayView as DayViewModel, HourStatus } from '@/lib/rentalAvailability';
 import { HOUR_STATUS_LABEL } from '@/lib/rentalAvailability';
+import { Copy } from '@/components/siteCopy/Copy';
 
 /**
  * The hour-by-hour pane beside the calendar.
@@ -29,9 +30,7 @@ export function DayView({ day, dateLabel }: { day: DayViewModel | null; dateLabe
     return (
       <div className="border border-accent/20 rounded-lg bg-card/40 p-8 text-center">
         <CalendarDays className="h-8 w-8 text-primary/60 mx-auto mb-3" />
-        <p className="font-serif text-muted-foreground">
-          Pick a day on the calendar to see which hours are open.
-        </p>
+        <Copy k="day.empty" as="p" className="font-serif text-muted-foreground" />
       </div>
     );
   }
@@ -47,17 +46,12 @@ export function DayView({ day, dateLabel }: { day: DayViewModel | null; dateLabe
         ) : day.untimed.length > 0 ? (
           <p className="font-serif text-sm text-muted-foreground mt-1 flex items-start gap-1.5">
             <Lock className="h-3.5 w-3.5 mt-0.5 shrink-0 text-accent" />
-            <span>
-              A booking holds part of this day but its hours aren't published. Send a request and
-              we'll tell you exactly what's free.
-            </span>
+            <Copy k="day.untimed" />
           </p>
         ) : day.status === 'available' ? (
-          <p className="font-serif text-sm text-muted-foreground mt-1">Wide open — every hour is free.</p>
+          <Copy k="day.open" as="p" className="font-serif text-sm text-muted-foreground mt-1" />
         ) : (
-          <p className="font-serif text-sm text-muted-foreground mt-1">
-            Some hours are taken; the rest are yours to book.
-          </p>
+          <Copy k="day.partial" as="p" className="font-serif text-sm text-muted-foreground mt-1" />
         )}
       </div>
 

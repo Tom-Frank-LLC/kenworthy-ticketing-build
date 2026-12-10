@@ -11,6 +11,8 @@ import { SEO } from '@/components/SEO';
 import { useFeed, filterFeed } from '@/hooks/useFeed';
 import { useFeaturedSlides } from '@/hooks/useFeaturedSlides';
 import { filterSlides } from '@/lib/featuredSlides';
+import { SiteCopyPage } from '@/components/siteCopy/SiteCopyPage';
+import { HOME_COPY } from '@/content/copy/home';
 
 export default function Index() {
     // The same hook the calendar uses, and the same cache entry. This page
@@ -51,6 +53,7 @@ export default function Index() {
             description="A century of stories on Main Street. Browse upcoming films, live performances, and events at Kenworthy Performing Arts Centre in Moscow, Idaho."
             path="/"
             />
+            <SiteCopyPage page={HOME_COPY}>
             <HomeMarquee />
             
             {/* Clean upcoming list with a live preview pane. The full month
@@ -118,6 +121,8 @@ export default function Index() {
           viewport, so this section is the natural reward for scrolling past
           either rail. */}
       <BackstageTeaser />
+
+      </SiteCopyPage>
 
       <ProductionDetailDrawer
         production={selectedProduction}

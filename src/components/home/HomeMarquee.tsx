@@ -8,6 +8,7 @@ import hero1920 from '@/assets/optimized/hero-1920.jpg';
 import hero768Webp from '@/assets/optimized/hero-768.webp';
 import hero1280Webp from '@/assets/optimized/hero-1280.webp';
 import hero1920Webp from '@/assets/optimized/hero-1920.webp';
+import { Copy } from '@/components/siteCopy/Copy';
 
 const DESKTOP_SCRIM =
   'linear-gradient(180deg, hsl(var(--background) / 0.65) 0%, hsl(var(--background) / 0.15) 25%, hsl(var(--background) / 0.05) 50%, hsl(var(--background) / 0.55) 80%, hsl(var(--background) / 0.92) 100%)';
@@ -141,8 +142,8 @@ export function HomeMarquee() {
                 shorter now, but the smaller step still reads better against the
                 sign than the old size did. */}
             <h1 className="font-display uppercase text-2xl sm:text-3xl md:text-4xl lg:text-5xl leading-[1] sm:leading-[0.95] text-foreground break-words hyphens-auto drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]">
-              A Century of Stories
-              <span className="block text-primary">Shared on a Single Screen</span>
+              <Copy k="marquee.title" />
+              <Copy k="marquee.subtitle" className="block text-primary" />
             </h1>
           </div>
 
@@ -153,7 +154,7 @@ export function HomeMarquee() {
               headline and sat across the lit marquee. */}
           <p className="mt-auto pt-8 md:mt-0 md:pt-0 font-serif text-sm text-foreground/90 flex items-center gap-2 min-w-0 md:justify-end drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
             <MapPin className="h-4 w-4 text-accent shrink-0" />
-            <span className="break-words">508 S Main St · Moscow, ID</span>
+            <Copy k="marquee.address" className="break-words" />
           </p>
         </div>
       </div>

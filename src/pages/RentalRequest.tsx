@@ -14,6 +14,9 @@ import { invokeFunction } from '@/lib/functions';
 import { Turnstile, turnstileConfigured } from '@/components/Turnstile';
 import { SEO } from '@/components/SEO';
 import { ShowtimeRows } from '@/components/rentals/ShowtimeRows';
+import { SiteCopyPage } from '@/components/siteCopy/SiteCopyPage';
+import { Copy } from '@/components/siteCopy/Copy';
+import { RENTAL_REQUEST_COPY } from '@/content/copy/rental-request';
 import { cleanShowtimes, EMPTY_SHOWTIME, type ShowtimeRow } from '@/lib/rentalShowtimes';
 
 const EQUIPMENT = [
@@ -172,13 +175,12 @@ export default function RentalRequest({ mode = 'theatre' }: { mode?: RentalReque
   if (submitted) {
     return (
       <div className="container max-w-2xl py-16 px-4">
+        <SiteCopyPage page={RENTAL_REQUEST_COPY}>
         <Card className="glass">
           <CardHeader>
-            <CardTitle className="font-display text-3xl uppercase">Thank you</CardTitle>
+            <CardTitle className="font-display text-3xl uppercase"><Copy k="thanks.heading" /></CardTitle>
             <CardDescription className="font-serif text-base">
-              {backstage
-                ? "We've received your Backstage enquiry. A member of the Kenworthy team will be in touch soon to talk through the evening and check the date is free. Nothing is held yet."
-                : "We've received your rental request. A member of the Kenworthy team will be in touch soon to discuss availability and next steps."}
+              {backstage ? <Copy k="backstage.thanks_body" /> : <Copy k="thanks.body" />}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -189,6 +191,7 @@ export default function RentalRequest({ mode = 'theatre' }: { mode?: RentalReque
             </Button>
           </CardContent>
         </Card>
+        </SiteCopyPage>
       </div>
     );
   }
@@ -207,18 +210,21 @@ export default function RentalRequest({ mode = 'theatre' }: { mode?: RentalReque
         />
       )}
 
+      <SiteCopyPage page={RENTAL_REQUEST_COPY}>
       <div className="mb-8 space-y-2">
-        <p className="text-xs uppercase tracking-[0.2em] text-accent font-medium">
-          {backstage ? 'Backstage Speakeasy' : 'Event Information Sheet'}
-        </p>
-        <h1 className="font-display text-4xl md:text-5xl uppercase">
-          {backstage ? 'Enquire about Backstage' : 'Theatre Rental Request'}
-        </h1>
-        <p className="font-serif text-muted-foreground">
-          {backstage
-            ? "Tell us what you have in mind for the room behind the room and we'll get back to you. This is an enquiry, not a booking — nothing is held until we've spoken."
-            : "Tell us about your event and we'll get back to you. This form is not your contract — staff will follow up to confirm details."}
-        </p>
+        {backstage ? (
+          <>
+            <Copy k="backstage.eyebrow" as="p" className="text-xs uppercase tracking-[0.2em] text-accent font-medium" />
+            <Copy k="backstage.heading" as="h1" className="font-display text-4xl md:text-5xl uppercase" />
+            <Copy k="backstage.body" as="p" className="font-serif text-muted-foreground" />
+          </>
+        ) : (
+          <>
+            <Copy k="intro.eyebrow" as="p" className="text-xs uppercase tracking-[0.2em] text-accent font-medium" />
+            <Copy k="intro.heading" as="h1" className="font-display text-4xl md:text-5xl uppercase" />
+            <Copy k="intro.body" as="p" className="font-serif text-muted-foreground" />
+          </>
+        )}
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-8">
@@ -406,9 +412,11 @@ export default function RentalRequest({ mode = 'theatre' }: { mode?: RentalReque
               `w-full` below `sm` makes the submit a full-width tap target
               rather than a content-width one. */}
           <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <p className="text-sm font-serif text-muted-foreground italic">
-              {backstage ? 'This is an enquiry, not a booking.' : 'This form is not your contract.'}
-            </p>
+            {backstage ? (
+              <Copy k="backstage.footer_note" as="p" className="text-sm font-serif text-muted-foreground italic" />
+            ) : (
+              <Copy k="footer.note" as="p" className="text-sm font-serif text-muted-foreground italic" />
+            )}
             {/*
               Held until the bot check has handed over a token — but only when
               there is a check to wait for. `turnstileConfigured` is false until
@@ -443,6 +451,7 @@ export default function RentalRequest({ mode = 'theatre' }: { mode?: RentalReque
         </div>
         {token && <input type="hidden" value={token} readOnly />}
       </form>
+      </SiteCopyPage>
     </div>
   );
 }

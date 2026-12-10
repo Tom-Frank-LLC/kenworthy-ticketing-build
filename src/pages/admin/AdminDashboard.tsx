@@ -13,7 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { UndeliveredOrdersCard } from '@/components/admin/UndeliveredOrdersCard';
 import { MarqueeFrame } from '@/components/MarqueeFrame';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Globe, Film, Plus, Calendar, Ticket, Edit, Trash2, Music, PartyPopper, BarChart3, UtensilsCrossed, CreditCard, Download, Users, Wallet, KeyRound, FileText, UsersRound, Handshake, History, Disc, Search, X, ChevronLeft, ChevronRight, Mail, Heart, Eye, Building2, Briefcase, Newspaper, Martini, Archive, Store, Receipt, Lock, LockOpen, Star, Bell, Tag
+import { Globe, Film, Plus, Calendar, Ticket, Edit, Trash2, Music, PartyPopper, BarChart3, UtensilsCrossed, CreditCard, Download, Users, Wallet, KeyRound, FileText, UsersRound, Handshake, History, Disc, Search, X, ChevronLeft, ChevronRight, Mail, Heart, Eye, Building2, Briefcase, Newspaper, Martini, Archive, Store, Receipt, Lock, LockOpen, Star, Bell, Tag, Type
 } from 'lucide-react';
 import { ProductionDetailDrawer } from '@/components/ProductionDetailDrawer';
 import { AttendeeSheet } from '@/components/admin/AttendeeSheet';
@@ -83,6 +83,7 @@ const HiringTab = lazyWithRecovery(() => import('@/components/admin/HiringTab'))
 const PressTab = lazyWithRecovery(() => import('@/components/admin/PressTab'));
 const BackstageTab = lazyWithRecovery(() => import('@/components/admin/BackstageTab'));
 const HistoryTab = lazyWithRecovery(() => import('@/components/admin/HistoryTab'));
+const SiteCopyTab = lazyWithRecovery(() => import('@/components/admin/SiteCopyTab'));
 const ArchiveTab = lazyWithRecovery(() => import('@/components/admin/ArchiveTab'));
 const FeaturedSlidesTab = lazyWithRecovery(() => import('@/components/admin/FeaturedSlidesTab'));
 
@@ -1659,6 +1660,9 @@ export default function AdminDashboard() {
                 <TabsTrigger value="archive">
                   <Archive className="h-4 w-4 mr-1 inline" />Film Archive
                 </TabsTrigger>
+                <TabsTrigger value="copy">
+                  <Type className="h-4 w-4 mr-1 inline" />Site copy
+                </TabsTrigger>
               </TabsList>
               <TabsContent value="festival" className="space-y-6">
                 <Suspense fallback={<TabFallback />}>
@@ -1678,6 +1682,11 @@ export default function AdminDashboard() {
               <TabsContent value="backstage" className="space-y-6">
                 <Suspense fallback={<TabFallback />}>
                   <BackstageTab />
+                </Suspense>
+              </TabsContent>
+              <TabsContent value="copy" className="space-y-6">
+                <Suspense fallback={<TabFallback />}>
+                  <SiteCopyTab />
                 </Suspense>
               </TabsContent>
               <TabsContent value="history" className="space-y-6">

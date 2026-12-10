@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import backstageLogo from '@/assets/backstage-logo.svg';
+import { Copy } from '@/components/siteCopy/Copy';
 
 /**
  * A quiet, speakeasy-styled teaser for the Backstage venue — the
@@ -82,15 +83,13 @@ export function BackstageTeaser() {
 
           {/* Whisper */}
           <div className="space-y-5 text-center md:text-left">
-            <h2 className="font-display text-4xl md:text-5xl text-foreground">
-              What's behind the curtain?
-            </h2>
-            <p className="font-serif text-lg leading-relaxed text-muted-foreground max-w-md mx-auto md:mx-0">
-              A smaller space for intimate shows, parties, and private events.
-            </p>
-            <p className="font-serif italic text-sm text-muted-foreground/80">
-              508 S Main St · Moscow, Idaho
-            </p>
+            <Copy k="backstage.heading" as="h2" className="font-display text-4xl md:text-5xl text-foreground" />
+            <Copy
+              k="backstage.body"
+              as="p"
+              className="font-serif text-lg leading-relaxed text-muted-foreground max-w-md mx-auto md:mx-0"
+            />
+            <Copy k="backstage.address" as="p" className="font-serif italic text-sm text-muted-foreground/80" />
           </div>
         </div>
       </div>

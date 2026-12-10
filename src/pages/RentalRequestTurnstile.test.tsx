@@ -18,7 +18,18 @@ import RentalRequest from './RentalRequest';
  */
 
 vi.mock('@/lib/functions', () => ({ invokeFunction: vi.fn() }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
+// The page wraps itself in <SiteCopyPage>, which reads the site_copy rows
+// (none here: the originals show) and asks whether the visitor is an admin.
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: {
+    from: () => ({
+      select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }),
+    }),
+  },
+}));
+vi.mock('@/lib/auth', () => ({
+  useAuth: () => ({ isAdmin: false, isSuperadmin: false, loading: false, mfa: null, mfaRequired: false }),
+}));
 
 /** Captured from the mocked widget so a test can play Turnstile. */
 let emitToken: ((t: string | null) => void) | undefined;

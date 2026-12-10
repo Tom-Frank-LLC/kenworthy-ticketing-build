@@ -28,6 +28,9 @@ import {
 import { RichText } from '@/components/RichText';
 import { toMetaDescription } from '@/lib/richText';
 import { PosterImage } from '@/components/PosterImage';
+import { SiteCopyPage } from '@/components/siteCopy/SiteCopyPage';
+import { Copy } from '@/components/siteCopy/Copy';
+import { SILENT_FILM_FESTIVAL_COPY } from '@/content/copy/silent-film-festival';
 
 /**
  * The Silent Film Festival's own page.
@@ -54,6 +57,8 @@ import { PosterImage } from '@/components/PosterImage';
 // `festivals` table now and are edited from Pages → Festival Programs; these
 // are what the page shows until that row has loaded, or if it is missing.
 // The seed migration wrote the same words, so a reader never sees a swap.
+// The page's own headings and standing lines ("This Year", "Past Programs",
+// the empty states) are site copy: src/content/copy/silent-film-festival.ts.
 // ---------------------------------------------------------------------------
 const DEFAULT_SETTINGS: FestivalSettings = {
   name: 'Kenworthy Silent Film Festival',
@@ -202,13 +207,9 @@ function YearSlideshow({ entry }: { entry: FestivalYear }) {
         ) : !current ? (
           <div className="h-[60vh] lg:h-[72vh] flex flex-col items-center justify-center text-center px-6">
             <FileText className="h-10 w-10 mb-3 text-muted-foreground opacity-50" aria-hidden="true" />
-            <p className="font-serif text-muted-foreground">
-              This programme has not been scanned page by page yet.
-            </p>
+            <Copy k="programme.not_scanned" as="p" className="font-serif text-muted-foreground" />
             {entry.booklet && (
-              <p className="font-serif text-sm text-muted-foreground mt-2">
-                The full booklet is available below.
-              </p>
+              <Copy k="programme.booklet_below" as="p" className="font-serif text-sm text-muted-foreground mt-2" />
             )}
           </div>
         ) : (
@@ -524,7 +525,7 @@ export default function SilentFilmFestival() {
                   {pass.name}
                 </h2>
                 <p className="font-serif text-muted-foreground mt-1">
-                  ${Number(pass.price).toFixed(2)} — good at every screening below.
+                  ${Number(pass.price).toFixed(2)} — <Copy k="pass.note" />
                 </p>
               </div>
               <Button asChild className={cn('h-11 shrink-0', GREEN_CTA)}>
@@ -562,7 +563,7 @@ export default function SilentFilmFestival() {
   );
 
   return (
-    <>
+    <SiteCopyPage page={SILENT_FILM_FESTIVAL_COPY}>
       <SEO
         title={`${settings.name} | Kenworthy Performing Arts Centre`}
         description={toMetaDescription(settings.about ?? DEFAULT_SETTINGS.about)}
@@ -716,7 +717,7 @@ export default function SilentFilmFestival() {
             id="this-year"
             className="font-display uppercase text-2xl md:text-3xl tracking-[0.15em] text-foreground mb-6"
           >
-            This Year
+            <Copy k="this_year.heading" />
           </h2>
 
           {/* Shown here only when the hero has no trailer to sit it under. */}
@@ -728,9 +729,7 @@ export default function SilentFilmFestival() {
           ) : lineup.length === 0 ? (
             <Card>
               <CardContent className="py-12 text-center">
-                <p className="font-serif text-lg text-muted-foreground">
-                  This year&rsquo;s lineup is coming soon.
-                </p>
+                <Copy k="this_year.coming_soon" as="p" className="font-serif text-lg text-muted-foreground" />
                 <Button asChild variant="outline" className="mt-5">
                   <Link to="/calendar">See what&rsquo;s on now</Link>
                 </Button>
@@ -791,9 +790,7 @@ export default function SilentFilmFestival() {
                                 that has finished keeps its place in the
                                 programme but stops offering a seat. */}
                             {passed ? (
-                              <p className="font-display uppercase tracking-[0.15em] text-xs text-muted-foreground">
-                                This screening has passed
-                              </p>
+                              <Copy k="lineup.passed" as="p" className="font-display uppercase tracking-[0.15em] text-xs text-muted-foreground" />
                             ) : (
                               <Button
                                 asChild
@@ -837,7 +834,7 @@ export default function SilentFilmFestival() {
               id="this-programme"
               className="font-display uppercase text-2xl md:text-3xl tracking-[0.15em] text-foreground mb-6"
             >
-              This Year&rsquo;s Programme
+              <Copy k="programme.heading" />
             </h2>
             <div className="max-w-3xl">
               <YearSlideshow entry={currentEntry} />
@@ -854,7 +851,7 @@ export default function SilentFilmFestival() {
             id="archive"
             className="font-display uppercase text-2xl md:text-3xl tracking-[0.15em] text-foreground mb-6"
           >
-            Past Programs
+            <Copy k="archive.heading" />
           </h2>
 
           {loading ? (
@@ -863,9 +860,7 @@ export default function SilentFilmFestival() {
             <Card>
               <CardContent className="py-12 text-center">
                 <FileText className="h-10 w-10 mx-auto mb-3 text-muted-foreground opacity-50" aria-hidden="true" />
-                <p className="font-serif text-lg text-muted-foreground">
-                  Programs from past festivals will appear here.
-                </p>
+                <Copy k="archive.empty" as="p" className="font-serif text-lg text-muted-foreground" />
               </CardContent>
             </Card>
           ) : (
@@ -944,6 +939,6 @@ export default function SilentFilmFestival() {
           )}
         </section>
       </div>
-    </>
+    </SiteCopyPage>
   );
 }

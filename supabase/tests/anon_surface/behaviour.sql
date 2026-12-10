@@ -215,6 +215,25 @@ SELECT test.check('a second ticket in the same year is refused', 'ERR 23505*',
 SELECT test.check('a ticket needs its front image', 'ERR 23514*',
   test.probe('authenticated', :'D1', $$INSERT INTO public.centennial_tickets(title, printed_date, front_url, back_url) VALUES ('Jaws', '1975-06-20', ' ', '/b') RETURNING id::text$$));
 
+-- Site copy (20261210220358): anyone reads the words, only admins write, and
+-- who wrote a field is stamped and not public.
+SELECT test.check('anon reads site copy', '0',
+  test.probe('anon', NULL, $$SELECT count(*)::text FROM (SELECT page, key, value FROM public.site_copy) x$$));
+SELECT test.check('anon cannot see who edited a field', 'ERR 42501*',
+  test.probe('anon', NULL, 'SELECT updated_by::text FROM public.site_copy LIMIT 1'));
+SELECT test.check('anon cannot write site copy', 'ERR 42501*',
+  test.probe('anon', NULL, $$INSERT INTO public.site_copy(page, key, value) VALUES ('home', 'hero.title', 'x') RETURNING key$$));
+SELECT test.check('buyer cannot write site copy', 'ERR 42501*',
+  test.probe('authenticated', :'A1', $$INSERT INTO public.site_copy(page, key, value) VALUES ('home', 'hero.title', 'x') RETURNING key$$));
+SELECT test.check('staff cannot write site copy (admins only)', 'ERR 42501*',
+  test.probe('authenticated', :'C1', $$INSERT INTO public.site_copy(page, key, value) VALUES ('home', 'hero.title', 'x') RETURNING key$$));
+SELECT test.check('admin can write site copy, stamped with who', 'true',
+  test.probe('authenticated', :'D1', $$WITH i AS (INSERT INTO public.site_copy(page, key, value) VALUES ('home', 'hero.title', 'x') RETURNING updated_by) SELECT (updated_by = '00000000-0000-0000-0000-0000000000d1')::text FROM i$$));
+SELECT test.check('superadmin can upsert site copy', '1',
+  test.probe('authenticated', '00000000-0000-0000-0000-0000000000e1', $$WITH i AS (INSERT INTO public.site_copy(page, key, value) VALUES ('home', 'hero.title', 'y') ON CONFLICT (page, key) DO UPDATE SET value = excluded.value RETURNING 1) SELECT count(*)::text FROM i$$));
+SELECT test.check('a page id outside the allowed shape is refused', 'ERR 23514*',
+  test.probe('authenticated', :'D1', $$INSERT INTO public.site_copy(page, key, value) VALUES ('Home Page', 'x', 'y') RETURNING key$$));
+
 \o
 \echo '=== Results ==='
 SELECT n, CASE WHEN pass THEN 'PASS' ELSE 'FAIL' END AS verdict, name,

@@ -32,7 +32,18 @@ vi.mock('@/components/Turnstile', () => ({
   turnstileConfigured: false,
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
+// The page wraps itself in <SiteCopyPage>, which reads the site_copy rows
+// (none here: the originals show) and asks whether the visitor is an admin.
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: {
+    from: () => ({
+      select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }),
+    }),
+  },
+}));
+vi.mock('@/lib/auth', () => ({
+  useAuth: () => ({ isAdmin: false, isSuperadmin: false, loading: false, mfa: null, mfaRequired: false }),
+}));
 
 function renderForm(mode?: 'backstage') {
   return render(

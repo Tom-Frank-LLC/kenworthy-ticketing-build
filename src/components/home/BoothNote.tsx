@@ -27,6 +27,7 @@ import {
   type FeaturedSlideView,
 } from '@/lib/featuredSlides';
 import { useLoadableImage } from '@/hooks/useLoadableImage';
+import { Copy } from '@/components/siteCopy/Copy';
 
 /**
  * The showings the curator wants you to see, under the listing on the home
@@ -670,12 +671,8 @@ export function BoothNote({
             the page changing shape. The slide's own eyebrow is what says
             "Featured" rather than a pick in that case. */}
         <div className="mb-6 text-right">
-          <p className="text-xs uppercase tracking-[0.2em] text-accent font-semibold mb-2">
-            Staff Pick
-          </p>
-          <h2 className="font-display text-3xl md:text-4xl uppercase tracking-wide">
-            What We&rsquo;re Watching
-          </h2>
+          <Copy k="pick.eyebrow" as="p" className="text-xs uppercase tracking-[0.2em] text-accent font-semibold mb-2" />
+          <Copy k="pick.heading" as="h2" className="font-display text-3xl md:text-4xl uppercase tracking-wide" />
         </div>
 
         {/* The slides sit inside the ring of bulbs off the Kenworthy's own

@@ -30,11 +30,15 @@ const invokeFunction = vi.fn();
 vi.mock('@/lib/functions', () => ({ invokeFunction: (...a: unknown[]) => invokeFunction(...a) }));
 
 import { MarqueeBookingForm } from './MarqueeBookingForm';
+import { SiteCopyStatic } from '@/components/siteCopy/context';
+import { RENTALS_COPY } from '@/content/copy/rentals';
 
 function openForm() {
   render(
     <MemoryRouter>
-      <MarqueeBookingForm trigger={<button type="button">Book the marquee</button>} />
+      <SiteCopyStatic page={RENTALS_COPY}>
+        <MarqueeBookingForm trigger={<button type="button">Book the marquee</button>} />
+      </SiteCopyStatic>
     </MemoryRouter>,
   );
   fireEvent.click(screen.getByRole('button', { name: 'Book the marquee' }));

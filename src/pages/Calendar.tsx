@@ -12,6 +12,9 @@ import { useIsSplitLayout } from '@/hooks/use-mobile';
 import type { FeedItem } from '@/components/home/TrailerFeed';
 import { Button } from '@/components/ui/button';
 import { List as ListIcon, Calendar as CalendarIcon } from 'lucide-react';
+import { SiteCopyPage } from '@/components/siteCopy/SiteCopyPage';
+import { Copy } from '@/components/siteCopy/Copy';
+import { CALENDAR_COPY } from '@/content/copy/calendar';
 
 export default function CalendarPage() {
   const { feed, productionsById, loading } = useFeed();
@@ -90,6 +93,7 @@ export default function CalendarPage() {
           two stacked headers say the same thing twice and push the listing
           further down the page, which is the opposite of what the image is
           for. */}
+      <SiteCopyPage page={CALENDAR_COPY}>
       <CalendarHero />
 
       <div className="container py-10 md:py-14">
@@ -129,7 +133,7 @@ export default function CalendarPage() {
           <p className="font-serif italic text-muted-foreground">Loading the calendar…</p>
         ) : (view === 'month' ? monthItems : filtered).length === 0 ? (
           <p className="font-serif italic text-muted-foreground">
-            {query ? `No showings match "${query}".` : 'Nothing on the books just yet.'}
+            {query ? `No showings match "${query}".` : <Copy k="list.empty" />}
           </p>
         ) : view === 'month' ? (
           <MonthCalendar
@@ -165,6 +169,7 @@ export default function CalendarPage() {
           <EditorialCalendar items={filtered} onSelect={handleSelect} />
         )}
       </div>
+      </SiteCopyPage>
 
       <ProductionDetailDrawer
         production={selected}

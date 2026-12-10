@@ -7,10 +7,15 @@ import { Briefcase, Mail, Phone, Popcorn, Ticket } from 'lucide-react';
 import { VOLUNTEER_COORDINATOR, VOLUNTEER_DUTIES } from '@/lib/volunteering';
 import { useHiringEnabled } from '@/hooks/useHiringEnabled';
 import { RichText } from '@/components/RichText';
+import { SiteCopyPage } from '@/components/siteCopy/SiteCopyPage';
+import { Copy } from '@/components/siteCopy/Copy';
+import { HIRING_COPY } from '@/content/copy/hiring';
 
-// Ported from kenworthy.org/hiring ("job/volunteer Openings"). The volunteer
-// copy below is evergreen and stays in the source; the paid openings are rows
-// in job_postings, edited from the Hiring tab of the admin dashboard.
+// Ported from kenworthy.org/hiring ("job/volunteer Openings"). The headings and
+// paragraphs are site copy (src/content/copy/hiring.ts), editable by admins;
+// the volunteer duties list and coordinator details come from lib/volunteering,
+// shared with /volunteer. The paid openings are rows in job_postings, edited
+// from the Hiring tab of the admin dashboard.
 
 interface JobPosting {
   id: string;
@@ -56,6 +61,7 @@ export default function Hiring() {
   }
 
   return (
+    <SiteCopyPage page={HIRING_COPY}>
     <div className="min-h-screen bg-background">
       <SEO
         title="Job Opportunities — Kenworthy"
@@ -66,17 +72,9 @@ export default function Hiring() {
       {/* Hero */}
       <section className="border-b border-accent/20 bg-card/40">
         <div className="container py-16 md:py-24 max-w-4xl">
-          <p className="font-display uppercase tracking-[0.3em] text-sm text-primary mb-4">
-            Job / Volunteer
-          </p>
-          <h1 className="font-display uppercase text-4xl md:text-6xl leading-tight text-foreground">
-            Job Opportunities
-          </h1>
-          <p className="font-serif italic text-lg md:text-xl text-muted-foreground mt-6 max-w-3xl">
-            Kenworthy staff members and volunteers help fulfill the mission by preparing the theatre
-            for various film screenings, rentals, performances, special events and meetings. They
-            are integral members to the success of Kenworthy.
-          </p>
+          <Copy k="hero.eyebrow" as="p" className="font-display uppercase tracking-[0.3em] text-sm text-primary mb-4" />
+          <Copy k="hero.heading" as="h1" className="font-display uppercase text-4xl md:text-6xl leading-tight text-foreground" />
+          <Copy k="hero.intro" as="p" className="font-serif italic text-lg md:text-xl text-muted-foreground mt-6 max-w-3xl" />
         </div>
       </section>
 
@@ -84,7 +82,7 @@ export default function Hiring() {
       {postings.length > 0 && (
         <section className="container py-16 max-w-4xl">
           <h2 className="font-display uppercase text-2xl md:text-3xl mb-2 flex items-center gap-2">
-            <Briefcase className="h-6 w-6 text-primary" /> Current Openings
+            <Briefcase className="h-6 w-6 text-primary" /> <Copy k="openings.heading" />
           </h2>
           <div className="mt-8 space-y-6">
             {postings.map((job) => (
@@ -113,19 +111,12 @@ export default function Hiring() {
       {/* Volunteer positions */}
       <section className="container py-16 max-w-4xl">
         <h2 className="font-display uppercase text-2xl md:text-3xl mb-2 flex items-center gap-2">
-          <Popcorn className="h-6 w-6 text-primary" /> Volunteer Positions Available
+          <Popcorn className="h-6 w-6 text-primary" /> <Copy k="volunteer.heading" />
         </h2>
-        <p className="font-serif text-lg text-foreground mt-4">
-          Be a part of Moscow history: volunteer at the historic Kenworthy Performing Arts Centre!
-        </p>
-        <p className="font-serif text-muted-foreground mt-3 leading-relaxed">
-          If you love movies, music, live entertainment, and the arts, consider donating your time
-          as a Kenworthy volunteer.
-        </p>
+        <Copy k="volunteer.lead" as="p" className="font-serif text-lg text-foreground mt-4" />
+        <Copy k="volunteer.intro" as="p" className="font-serif text-muted-foreground mt-3 leading-relaxed" />
 
-        <h3 className="font-display uppercase tracking-[0.15em] text-sm text-accent mt-8 mb-3">
-          Our volunteers
-        </h3>
+        <Copy k="volunteer.duties_heading" as="h3" className="font-display uppercase tracking-[0.15em] text-sm text-accent mt-8 mb-3" />
         <ul className="space-y-3">
           {VOLUNTEER_DUTIES.map((duty) => (
             <li key={duty} className="flex gap-3 font-serif text-foreground leading-relaxed">
@@ -135,20 +126,13 @@ export default function Hiring() {
           ))}
         </ul>
 
-        <p className="font-serif text-muted-foreground mt-6 leading-relaxed">
-          Weekday, weekend, and evening shifts are available, and your time commitment can range
-          from helping each week to coming in once a month. All volunteers will receive training to
-          feel comfortable in their roles as well as free movie passes in exchange for their work.
-          Must be at least 16 years of age.
-        </p>
+        <Copy k="volunteer.shifts" as="p" className="font-serif text-muted-foreground mt-6 leading-relaxed" />
       </section>
 
       {/* Contact */}
       <section className="border-y border-accent/20 bg-card/40">
         <div className="container py-16 max-w-4xl">
-          <h2 className="font-display uppercase text-2xl md:text-3xl mb-4">
-            Contact our Volunteer Coordinator
-          </h2>
+          <Copy k="contact.heading" as="h2" className="font-display uppercase text-2xl md:text-3xl mb-4" />
           <p className="font-serif text-lg text-foreground">
             {name} — {title}
           </p>
@@ -173,12 +157,13 @@ export default function Hiring() {
       </section>
 
       <section className="container py-12 max-w-4xl">
-        <p className="font-serif italic text-muted-foreground">
-          {postings.length === 0
-            ? 'No paid openings are posted right now — check back, and consider volunteering in the meantime.'
-            : 'You’ve reached the end. Stay tuned for more job openings in the future!'}
-        </p>
+        {postings.length === 0 ? (
+          <Copy k="closing.no_openings" as="p" className="font-serif italic text-muted-foreground" />
+        ) : (
+          <Copy k="closing.end" as="p" className="font-serif italic text-muted-foreground" />
+        )}
       </section>
     </div>
+    </SiteCopyPage>
   );
 }

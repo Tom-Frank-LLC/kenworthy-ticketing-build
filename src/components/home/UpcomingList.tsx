@@ -8,6 +8,7 @@ import { ShowingPreview } from './ShowingPreview';
 import { useIsSplitLayout } from '@/hooks/use-mobile';
 import { formatShowtime } from '@/lib/datetime';
 import type { FeedItem } from './TrailerFeed';
+import { Copy } from '@/components/siteCopy/Copy';
 
 const TYPE_ICON = { movie: Film, event: Sparkles, concert: Music } as const;
 const TYPE_LABEL = { movie: 'Film', event: 'Event', concert: 'Live' } as const;
@@ -61,12 +62,8 @@ export function UpcomingList({
       <div className="container py-10 md:py-14">
         <div className="flex items-end justify-between mb-6 gap-4 flex-wrap">
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-accent font-semibold mb-2">
-              What's Playing
-            </p>
-            <h2 className="font-display text-3xl md:text-4xl uppercase tracking-wide">
-              Upcoming
-            </h2>
+            <Copy k="upcoming.eyebrow" as="p" className="text-xs uppercase tracking-[0.2em] text-accent font-semibold mb-2" />
+            <Copy k="upcoming.heading" as="h2" className="font-display text-3xl md:text-4xl uppercase tracking-wide" />
             {/* The helper line follows the view. In calendar view the old
                 "on the left" wording pointed at a preview pane that is not
                 rendered, and MonthCalendar stacked a second hint under it.
@@ -74,11 +71,11 @@ export function UpcomingList({
             {dated.length > 0 && (
               <p className="font-serif text-sm text-muted-foreground mt-1">
                 {view === 'calendar' ? (
-                  "Click on a day to see what's playing"
+                  <Copy k="upcoming.hint_calendar" />
                 ) : (
                   <>
-                    <span className="lg:hidden">Tap a showing for details and tickets.</span>
-                    <span className="hidden lg:inline">Click a listing on the left for a preview.</span>
+                    <Copy k="upcoming.hint_phone" className="lg:hidden" />
+                    <Copy k="upcoming.hint_desktop" className="hidden lg:inline" />
                   </>
                 )}
               </p>
@@ -153,10 +150,7 @@ export function UpcomingList({
                 </Button>
               </>
             ) : (
-              <p className="font-serif text-muted-foreground">
-                The marquee is dark for the moment. Check back soon for what&rsquo;s
-                coming next on Main Street.
-              </p>
+              <Copy k="upcoming.empty" as="p" className="font-serif text-muted-foreground" />
             )}
           </div>
         ) : view === 'calendar' ? (

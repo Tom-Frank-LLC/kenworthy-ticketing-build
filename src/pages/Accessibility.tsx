@@ -1,5 +1,7 @@
-import { Link } from 'react-router-dom';
-import { B, Bullets, ContactBlock, H2, LegalDoc, P } from '@/components/LegalDoc';
+import { ContactBlock, H2, LegalDoc } from '@/components/LegalDoc';
+import { Copy, CopyRich, useCopy } from '@/components/siteCopy/Copy';
+import { SiteCopyPage } from '@/components/siteCopy/SiteCopyPage';
+import { ACCESSIBILITY_COPY } from '@/content/copy/accessibility';
 
 /**
  * The accessibility statement.
@@ -24,141 +26,66 @@ import { B, Bullets, ContactBlock, H2, LegalDoc, P } from '@/components/LegalDoc
  * not there yet, here is a human who will help you today" is both truthful and
  * the stronger position. Keep the known-limitations list honest — see
  * docs/accessibility-audit.md, and update it when those items close.
+ *
+ * The wording now lives in src/content/copy/accessibility.ts, where admins can
+ * change it (site copy, Dec 2026). The paragraphs above still apply to it.
  */
 export default function Accessibility() {
   return (
+    <SiteCopyPage page={ACCESSIBILITY_COPY}>
+      <AccessibilityDoc />
+    </SiteCopyPage>
+  );
+}
+
+/**
+ * The body copy is formatted text from the site-copy registry
+ * (src/content/copy/accessibility.ts), one block per section. These classes
+ * make that block look the way LegalDoc's <P> and <Bullets> did: the same
+ * paragraph spacing, and the small accent dot in place of a list marker.
+ */
+const BODY = [
+  'mb-4 font-serif text-muted-foreground leading-relaxed',
+  '[&_p]:my-4 [&_ul]:my-4 [&_a]:underline-offset-4',
+  '[&_ul]:list-none [&_ul]:ps-0 [&_li]:my-3 [&_li]:relative [&_li]:ps-[1.125rem]',
+  '[&_li]:before:absolute [&_li]:before:left-0 [&_li]:before:top-2 [&_li]:before:h-1.5 [&_li]:before:w-1.5',
+  '[&_li]:before:rounded-full [&_li]:before:bg-accent',
+].join(' ');
+
+// LegalDoc (shared with /privacy and /terms) takes its kicker, title and date
+// as strings, so those three are read with useCopy and edited from Admin ›
+// Pages › Site copy rather than in place.
+function AccessibilityDoc() {
+  return (
     <LegalDoc
-      kicker="Everyone at the Kenworthy"
-      title="Accessibility"
+      kicker={useCopy('hero.kicker')}
+      title={useCopy('hero.title')}
       seoTitle="Accessibility — Kenworthy Performing Arts Centre"
       description="Wheelchair seating, stairless entry, assistive listening, a stage lift and open-caption screenings at the Kenworthy Performing Arts Centre in Moscow, Idaho — and how to reach us with an access request."
       path="/accessibility"
-      lastUpdated="September 4, 2026"
+      lastUpdated={useCopy('hero.last_updated')}
     >
-      <P>
-        The Kenworthy has been a public building on Main Street since 1926, and we want a
-        century-old theatre to be a place anyone can spend an evening in. This page sets out
-        what we have, what we do not have yet, and how to ask us for something.
-      </P>
-      <P>
-        <B>If something on this page or on this website gets in your way, tell us.</B> Call the
-        box office on{' '}
-        <a href="tel:+12088824127" className="text-primary underline underline-offset-4">
-          208-882-4127
-        </a>{' '}
-        or email{' '}
-        <a href="mailto:events@kenworthy.org" className="text-primary underline underline-offset-4">
-          events@kenworthy.org
-        </a>
-        . We will help you directly — with a seat, with a booking, or by reading you what is on
-        the screen.
-      </P>
+      <CopyRich k="intro" className={BODY} />
 
-      <H2>In the building</H2>
-      <Bullets
-        items={[
-          <>
-            <B>Stairless entry, and access throughout the entire auditorium.</B>
-          </>,
-          <>
-            <B>Wheelchair seating</B> in the auditorium.
-          </>,
-          <>
-            <B>One ADA restroom.</B>
-          </>,
-          <>
-            A <B>stage lift</B>.
-          </>,
-          <>
-            <B>Assistive listening devices</B>, available from the box office.
-          </>,
-          <>
-            <B>Open caption screening options.</B> Ask us which screenings are captioned, or
-            request one.
-          </>,
-        ]}
-      />
-      <P>
-        Seating for most screenings is general admission and is not reserved, so{' '}
-        <B>please contact the box office as far in advance as you can</B> for an accessible seat
-        or any other request. The lobby and box office typically open 30 minutes before start
-        time. A request made in advance is one we can plan around; a request made at the door is
-        one we will still do our best with. Neither costs anything, and neither needs
-        documentation.
-      </P>
+      <H2>
+        <Copy k="building.heading" />
+      </H2>
+      <CopyRich k="building.body" className={BODY} />
 
-      <H2>On this website</H2>
-      <P>
-        We build and test this site against <B>WCAG 2.2 Level AA</B> — the standard the Americans
-        with Disabilities Act and Section 508 are generally read against. That is the target we
-        work to, not a certificate we hold.
-      </P>
-      <P>What that means in practice:</P>
-      <Bullets
-        items={[
-          <>
-            Buying a ticket, buying a film pass and making a donation can each be completed{' '}
-            <B>using only a keyboard</B>, with a visible focus indicator throughout.
-          </>,
-          <>
-            Every form field has a label a screen reader can read, and form errors are announced
-            rather than only shown.
-          </>,
-          <>
-            Text is sized in relative units and the whole interface scales with your browser zoom
-            or your operating system's large-text setting. The default is deliberately larger
-            than most sites.
-          </>,
-          <>
-            If your device is set to <B>reduce motion</B>, the site stops animating.
-          </>,
-          <>
-            Body text and interface colours are checked against the AA contrast thresholds by
-            calculation, not by eye.
-          </>,
-        ]}
-      />
+      <H2>
+        <Copy k="website.heading" />
+      </H2>
+      <CopyRich k="website.body" className={BODY} />
 
-      <H2>What is not there yet</H2>
-      <P>We would rather list these than let you discover them:</P>
-      <Bullets
-        items={[
-          <>
-            The <B>Silent Film Festival programmes</B> on{' '}
-            <Link to="/silent-film-festival" className="text-primary underline underline-offset-4">
-              our festival page
-            </Link>{' '}
-            are shown as page images. The <B>2025</B> booklet can be downloaded as a PDF whose
-            text a screen reader can read; the <B>2024</B> and <B>2023</B> programmes cannot be
-            read that way yet. Email or call us and we will tell you what is in any programme you
-            are interested in.
-          </>,
-          <>
-            <B>Film trailers</B> come from the studios and distributors that made them, and we
-            cannot add captions to someone else's video. Our player asks for captions to be
-            switched on wherever the distributor supplied them, but some trailers have none.
-            Trailers are never the only place a showing's details appear — the title, date, time,
-            price and synopsis are always in text on the same page.
-          </>,
-          <>
-            Some parts of the <B>staff-facing admin tools</B> are still being brought up to the
-            same standard as the public site.
-          </>,
-        ]}
-      />
+      <H2>
+        <Copy k="gaps.heading" />
+      </H2>
+      <CopyRich k="gaps.body" className={BODY} />
 
-      <H2>Telling us about a problem</H2>
-      <P>
-        If you hit a barrier on this site, we want to hear about it, and we would rather hear
-        about it early than politely. Tell us what page you were on and what happened; if you
-        know what you were using — a screen reader, magnification, keyboard only, voice control —
-        that helps us reproduce it, but it is not required.
-      </P>
-      <P>
-        We aim to reply within two business days, and to tell you either that it is fixed or when
-        it will be. In the meantime the box office can complete any purchase for you over the
-        phone.
-      </P>
+      <H2>
+        <Copy k="report.heading" />
+      </H2>
+      <CopyRich k="report.body" className={BODY} />
       <ContactBlock />
     </LegalDoc>
   );

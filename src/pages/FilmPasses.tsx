@@ -6,6 +6,9 @@ import { Badge } from '@/components/ui/badge';
 import { Ticket } from 'lucide-react';
 import { SEO } from '@/components/SEO';
 import { passImageUrl } from '@/lib/passImage';
+import { SiteCopyPage } from '@/components/siteCopy/SiteCopyPage';
+import { Copy } from '@/components/siteCopy/Copy';
+import { FILM_PASSES_COPY } from '@/content/copy/film-passes';
 import {
   PASS_TYPE_COLUMNS,
   money,
@@ -72,11 +75,11 @@ export default function FilmPasses() {
           title="Film Passes — Kenworthy"
           description="Prepaid film passes for Kenworthy Performing Arts Centre in Moscow, Idaho."
         />
-        <Ticket className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-        <h1 className="font-display text-2xl font-bold mb-2">Film Passes</h1>
-        <p className="text-muted-foreground">
-          No film passes are on sale right now. Ask at the box office next time you visit.
-        </p>
+        <SiteCopyPage page={FILM_PASSES_COPY}>
+          <Ticket className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+          <Copy k="empty.heading" as="h1" className="font-display text-2xl font-bold mb-2" />
+          <Copy k="empty.body" as="p" className="text-muted-foreground" />
+        </SiteCopyPage>
       </div>
     );
   }
@@ -88,11 +91,9 @@ export default function FilmPasses() {
         description="Prepaid film passes for KPAC in Moscow, Idaho. Collect one at the box office or have it posted, then hand it over at the door."
       />
 
-      <h1 className="font-display text-3xl font-bold mb-2">Film Passes</h1>
-      <p className="text-muted-foreground mb-8">
-        Our film passes are printed, activated, and either handed to you at the box office
-        or mailed to you, depending on your preference.
-      </p>
+      <SiteCopyPage page={FILM_PASSES_COPY}>
+      <Copy k="intro.heading" as="h1" className="font-display text-3xl font-bold mb-2" />
+      <Copy k="intro.body" as="p" className="text-muted-foreground mb-8" />
 
       {/* One per row rather than two. The artwork needs about 64px, and at two
           columns each card was ~190px wide — the name wrapped mid-word and the
@@ -156,6 +157,7 @@ export default function FilmPasses() {
           </li>
         ))}
       </ul>
+      </SiteCopyPage>
     </div>
   );
 }

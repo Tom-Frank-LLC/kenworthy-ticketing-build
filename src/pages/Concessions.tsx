@@ -4,6 +4,9 @@ import { fetchAllRows } from '@/lib/fetchAllRows';
 import { SEO } from '@/components/SEO';
 import { MarqueeFrame } from '@/components/MarqueeFrame';
 import { ConcessionsHero } from '@/components/concessions/ConcessionsHero';
+import { SiteCopyPage } from '@/components/siteCopy/SiteCopyPage';
+import { Copy } from '@/components/siteCopy/Copy';
+import { CONCESSIONS_COPY } from '@/content/copy/concessions';
 
 interface ConcessionItem {
   id: string;
@@ -36,8 +39,9 @@ function bindTrailingToken(text: string) {
   return text.replace(/\s+(\S{1,2})$/u, '\u00A0$1');
 }
 
-// Doubles as the page's meta description \u2014 see the SEO block below \u2014 so it has
-// to read as a standalone sentence, not just as a line under a heading.
+// The page's meta description. The same sentence is the hero's blurb, which is
+// site copy now (content/copy/concessions.ts, hero.blurb): admins can edit the
+// visible line, and this stays as the search-result text.
 const BLURB =
   'Freshly-popped popcorn, your favorite candies, and an ice-cold beverage \u2014 in combo form or \u00E0 la carte.';
 
@@ -140,7 +144,8 @@ export default function Concessions() {
 
       {/* The page's header — eyebrow, h1, blurb, centred as it always was —
           now sits inside the masthead over the photograph of the stand. */}
-      <ConcessionsHero blurb={BLURB} />
+      <SiteCopyPage page={CONCESSIONS_COPY}>
+      <ConcessionsHero />
 
       <div className="container mx-auto px-4 py-10 md:py-16 max-w-4xl">
         <MarqueeFrame className="bg-card/30 rounded-sm">
@@ -149,10 +154,7 @@ export default function Concessions() {
               Bringing out the menu…
             </p>
           ) : items.length === 0 ? (
-            <p className="font-serif italic text-center text-muted-foreground py-8">
-              The menu is being reprinted. Ask at the stand — the popcorn is
-              still popping.
-            </p>
+            <Copy k="menu.empty" as="p" className="font-serif italic text-center text-muted-foreground py-8" />
           ) : (
             <>
               {/* Columns, not a two-column grid. A grid couples the two cells
@@ -208,9 +210,7 @@ export default function Concessions() {
 
               {combos.length > 0 && (
                 <div className="mt-12 rounded-lg border border-accent/30 bg-card/40 p-6 md:p-8">
-                  <h2 className="font-display text-xl tracking-wide text-accent mb-4">
-                    Combos
-                  </h2>
+                  <Copy k="menu.combos_heading" as="h2" className="font-display text-xl tracking-wide text-accent mb-4" />
                   <ul className="space-y-5">
                     {combos.map((it) => {
                       const kids = childrenFor(it.id);
@@ -272,10 +272,9 @@ export default function Concessions() {
         {/* Outside the frame: the ring is for the menu, and this is a footnote
             about it. The solid muted token, not a faded variant — the faded
             ones fail AA on this background at this size. */}
-        <p className="mt-6 text-center font-serif italic text-sm text-muted-foreground">
-          Prices subject to change. Idaho sales tax added at the register.
-        </p>
+        <Copy k="menu.footnote" as="p" className="mt-6 text-center font-serif italic text-sm text-muted-foreground" />
       </div>
+      </SiteCopyPage>
     </>
   );
 }

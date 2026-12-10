@@ -7,6 +7,9 @@ import type { FilmDetails } from '@/lib/archiveFilms';
 import { FilmArchiveTable } from '@/components/history/FilmArchiveTable';
 import { Film, Building2, Sparkles, Hammer, Star, Users, Ticket } from 'lucide-react';
 import { SEO } from '@/components/SEO';
+import { SiteCopyPage } from '@/components/siteCopy/SiteCopyPage';
+import { Copy } from '@/components/siteCopy/Copy';
+import { HISTORY_COPY } from '@/content/copy/history';
 import { HistorySearch, type HistorySearchResult } from '@/components/history/HistorySearch';
 import {
   CENTENNIAL_TICKET_COLUMNS,
@@ -359,7 +362,7 @@ function OnScreenThatYear({
     >
       <div className={`flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground font-display mb-2 ${justify}`}>
         <Film className="h-3.5 w-3.5" />
-        On screen that year
+        <Copy k="timeline.on_screen" />
       </div>
       <div
         ref={listRef}
@@ -560,6 +563,7 @@ export default function HistoryPage() {
   }, [archive]);
 
   return (
+    <SiteCopyPage page={HISTORY_COPY}>
     <div className="min-h-screen">
       <SEO
         title="A Century on Main Street | Kenworthy History"
@@ -580,12 +584,8 @@ export default function HistoryPage() {
           <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/70 to-background" />
         </div>
         <div className="relative container max-w-4xl py-20 md:py-28 px-4 text-center">
-          <p className="text-xs uppercase tracking-[0.4em] text-accent font-display animate-fade-in">
-            Est. 1926 · 508 S Main St, Moscow, Idaho
-          </p>
-          <h1 className="font-display text-5xl md:text-7xl mt-4 animate-fade-in">
-            A Century on Main Street
-          </h1>
+          <Copy k="hero.eyebrow" as="p" className="text-xs uppercase tracking-[0.4em] text-accent font-display animate-fade-in" />
+          <Copy k="hero.heading" as="h1" className="font-display text-5xl md:text-7xl mt-4 animate-fade-in" />
           <HistorySearch milestones={milestones} films={filmIndex} onSelect={handleSearch} />
         </div>
       </header>
@@ -638,6 +638,7 @@ export default function HistoryPage() {
               return id ? `/showing/${id}` : null;
             }}
             details={filmDetails}
+            intro={<Copy k="archive.intro" />}
             loaded={archiveLoaded}
             yearFilter={yearFilter}
             onClearYearFilter={() => setYearFilter(null)}
@@ -647,5 +648,6 @@ export default function HistoryPage() {
         </div>
       </div>
     </div>
+    </SiteCopyPage>
   );
 }
