@@ -50,6 +50,8 @@ const state = vi.hoisted(() => ({
   showingUpdates: [] as any[],
   /** The rooms. One by default, which the create form preselects. */
   venues: [] as any[],
+  /** showing_availability's `held`: tickets sold or on hold for the showing. */
+  showingHeld: 0,
   /** Every set_showing_price_tiers call, as { showingId, tiers }. */
   tierWrites: [] as Array<{ showingId: string; tiers: any[] }>,
   /** Any direct write to showing_price_tiers — there must never be one. */
@@ -190,7 +192,7 @@ vi.mock('@/integrations/supabase/client', () => {
         }
         if (fn === 'showing_availability') {
           const row = {
-            total_seats: 265, requires_seat_selection: false, held: 0, available: 265, taken_seat_ids: [],
+            total_seats: 265, requires_seat_selection: false, held: state.showingHeld, available: 265, taken_seat_ids: [],
             tiers: Object.entries(state.tierHeld).map(([tier_id, held]) => ({ tier_id, held, max_tickets: null, available: null })),
           };
           return { maybeSingle: () => Promise.resolve({ data: row, error: null }) };
@@ -213,6 +215,7 @@ beforeEach(() => {
   state.showingInserts = [];
   state.showingUpdates = [];
   state.venues = [MAIN_ROOM];
+  state.showingHeld = 0;
   state.tierWrites = [];
   state.tierTableWrites = [];
   state.rpcCalls = [];
@@ -1069,6 +1072,44 @@ describe('ShowingForm — moving a showing to another room', () => {
     expect(state.showingUpdates).toHaveLength(1);
     expect(state.showingUpdates[0].venue_id).toBe(VENUE_ID);
     expect(state.showingUpdates[0].total_seats).toBe(265);
+  });
+
+  it('refuses a move into a room smaller than the tickets already out, and writes nothing', async () => {
+    // The reverse case: 120 sold in the big room, moved to a 100-seat one. The
+    // database would accept it and leave 20 more people than seats.
+    state.editShowing = { ...state.editShowing, venue_id: VENUE_ID, total_seats: 265 };
+    state.showingHeld = 120;
+    renderForm(`/admin/showings/${SHOWING_ID}/edit`);
+    let picker: HTMLElement | undefined;
+    await waitFor(() => {
+      picker = screen.getAllByRole('combobox').find(b => b.textContent?.startsWith('Main Auditorium'));
+      expect(picker).toBeDefined();
+    });
+    fireEvent.click(picker!);
+    fireEvent.click(await screen.findByRole('option', { name: /^Backstage/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Update Showing' }));
+
+    await waitFor(() => expect(state.toasts.error).toHaveLength(1));
+    expect(state.toasts.error[0]).toContain('Backstage holds 100, but this showing already has 120 tickets');
+    expect(state.showingUpdates).toEqual([]);
+    expect(state.toasts.success).toEqual([]);
+  });
+
+  it('allows a move into a smaller room the tickets still fit', async () => {
+    state.editShowing = { ...state.editShowing, venue_id: VENUE_ID, total_seats: 265 };
+    state.showingHeld = 100;
+    renderForm(`/admin/showings/${SHOWING_ID}/edit`);
+    let picker: HTMLElement | undefined;
+    await waitFor(() => {
+      picker = screen.getAllByRole('combobox').find(b => b.textContent?.startsWith('Main Auditorium'));
+      expect(picker).toBeDefined();
+    });
+    fireEvent.click(picker!);
+    fireEvent.click(await screen.findByRole('option', { name: /^Backstage/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Update Showing' }));
+
+    await waitFor(() => expect(state.toasts.success).toContain('Showing updated!'));
+    expect(state.showingUpdates[0].total_seats).toBe(100);
   });
 
   it('leaves capacity alone when the room is unchanged', async () => {

@@ -929,6 +929,26 @@ export default function ShowingForm() {
       // Left alone when the room is unchanged, so a capacity somebody reduced
       // for a limited-seating night is not silently restored on every save.
       if (venueId !== savedVenueId && selectedVenue?.total_seats) {
+        // A smaller room than the tickets already out is refused, not saved.
+        // Nothing in the database stops it: the capacity trigger checks new
+        // tickets only, so the move would succeed silently, keep every ticket
+        // valid, and leave more people than seats. Counted fresh here rather
+        // than from when the form opened, and with the same rule the trigger
+        // uses (confirmed, plus unpaid holds still in their window).
+        const live = await fetchShowingAvailability(id!);
+        if (!live) {
+          toast.error('Could not check how many tickets this showing has sold, so the room was not changed. Try again.');
+          setSaving(false);
+          return;
+        }
+        if (live.held > selectedVenue.total_seats) {
+          toast.error(
+            `${selectedVenue.name} holds ${selectedVenue.total_seats}, but this showing already has ${live.held} tickets sold or on hold. ` +
+            'Move it to a room that fits, or deal with the extra tickets first.',
+          );
+          setSaving(false);
+          return;
+        }
         showingData.total_seats = selectedVenue.total_seats;
       }
       const { error } = await supabase.from('showings').update(showingData).eq('id', id);
