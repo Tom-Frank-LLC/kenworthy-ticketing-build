@@ -360,7 +360,7 @@ function OnScreenThatYear({
         align === 'right' ? 'md:text-right' : ''
       } ${className}`}
     >
-      <div className={`flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground font-display mb-2 ${justify}`}>
+      <div className={`flex items-center gap-2 text-xs uppercase tracking-wide text-primary font-display mb-2 ${justify}`}>
         <Film className="h-3.5 w-3.5" />
         <Copy k="timeline.on_screen" />
       </div>
