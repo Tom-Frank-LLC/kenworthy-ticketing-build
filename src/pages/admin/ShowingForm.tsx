@@ -146,6 +146,9 @@ export default function ShowingForm() {
 
   const [itemId, setItemId] = useState(scope?.itemId ?? '');
   const [venueId, setVenueId] = useState('');
+  // The room the showing was saved in, in edit mode. Capacity follows the room
+  // only when the room changes; see the edit branch of handleSubmit.
+  const [savedVenueId, setSavedVenueId] = useState<string | null>(null);
   // Edit mode edits the one showing it opened, so it keeps the single field.
   // Create mode builds a list instead: every other field on this form is shared
   // config, so scheduling a four-night run meant filling all of it four times
@@ -325,6 +328,7 @@ export default function ShowingForm() {
           else if (data.event_id) { setCategory('event'); setItemId(data.event_id); }
           else if (data.live_performance_id) { setCategory('concert'); setItemId(data.live_performance_id); }
           setVenueId(data.venue_id || '');
+          setSavedVenueId(data.venue_id || '');
           // Shown as the venue's wall clock, which is what the admin means by
           // "7:30 PM" regardless of where they are sitting. The old
           // getTimezoneOffset() shift rendered it in the browser's zone, so
@@ -918,7 +922,16 @@ export default function ShowingForm() {
 
     if (isEdit) {
       setSaving(true);
-      const { error } = await supabase.from('showings').update(buildShowingData(startTime)).eq('id', id);
+      const showingData = buildShowingData(startTime);
+      // Moving the showing to another room takes that room's capacity. Without
+      // this a showing built Backstage (100) and moved to the Main Theatre kept
+      // its 100-seat ceiling and sold out at 100 (Skin & Shadow, Dec 2026).
+      // Left alone when the room is unchanged, so a capacity somebody reduced
+      // for a limited-seating night is not silently restored on every save.
+      if (venueId !== savedVenueId && selectedVenue?.total_seats) {
+        showingData.total_seats = selectedVenue.total_seats;
+      }
+      const { error } = await supabase.from('showings').update(showingData).eq('id', id);
       if (error) { toast.error(error.message); setSaving(false); return; }
 
       const shortfall = await applySideEffects(id!, assignedSeating);
