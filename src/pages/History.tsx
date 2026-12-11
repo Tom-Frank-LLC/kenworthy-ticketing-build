@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Badge } from '@/components/ui/badge';
-import { fetchAllRows } from '@/lib/fetchAllRows';
+import { fetchAllRows, fetchAllRowsProgressively } from '@/lib/fetchAllRows';
 import type { FilmDetails } from '@/lib/archiveFilms';
 import { FilmArchiveTable } from '@/components/history/FilmArchiveTable';
 import { Film, Building2, Sparkles, Hammer, Star, Users, Ticket } from 'lucide-react';
@@ -400,6 +400,8 @@ function OnScreenThatYear({
   );
 }
 
+const NO_ROWS: ArchiveRow[] = [];
+
 export default function HistoryPage() {
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [tickets, setTickets] = useState<CentennialTicket[]>([]);
@@ -466,21 +468,30 @@ export default function HistoryPage() {
       setTickets(((t.data as CentennialTicketRow[]) ?? []).map(ticketFromRow));
     })();
     (async () => {
-      // ~10,000 rows; PostgREST caps a response at 1,000 without saying so.
+      // ~10,000 rows, which took 11 one-after-another requests (PostgREST caps a
+      // response at 1,000 without saying so) before a single film showed. Newest first,
+      // because the timeline opens on the present: the first page alone fills the top
+      // few years' cards, and the rest arrive together behind it.
       // showings(id) is the archival showing made for the row (one-to-one through
       // showings.historical_screening_id), or null. The generated types predate
       // that FK, so they cannot see the relation; hence the cast.
-      const { data } = await fetchAllRows<Omit<ArchiveRow, 'showing_id'> & { showings: { id: string } | null }>(
-        (from, to) =>
+      type Fetched = Omit<ArchiveRow, 'showing_id'> & { showings: { id: string } | null };
+      const toRows = (data: Fetched[]): ArchiveRow[] =>
+        data.map(({ showings, ...r }) => ({ ...r, showing_id: showings?.id ?? null }));
+      const { data } = await fetchAllRowsProgressively<Fetched>(
+        (from, to, withCount) =>
           supabase
             .from('historical_screenings')
-            .select('id, year, screening_date, film_title_display, film_year, matched_movie_id, showings(id)')
+            .select('id, year, screening_date, film_title_display, film_year, matched_movie_id, showings(id)', {
+              count: withCount ? 'exact' : undefined,
+            })
             .eq('venue_name', 'Kenworthy')
-            .order('year')
+            .order('year', { ascending: false })
             .order('id')
             .range(from, to) as any,
+        (soFar) => setArchive(toRows(soFar)),
       );
-      const rows: ArchiveRow[] = data.map(({ showings, ...r }) => ({ ...r, showing_id: showings?.id ?? null }));
+      const rows = toRows(data);
       setArchive(rows);
       setArchiveLoaded(true);
 
@@ -527,10 +538,15 @@ export default function HistoryPage() {
   // One row per screening date, so a film that ran for a week can appear more than once.
   // Collapse each year to distinct films — otherwise a long run eats the badge cap and
   // the "+N more" count disagrees with the film table, which counts distinct titles.
+  //
+  // While the archive is still arriving (newest year first), the oldest year received so
+  // far may be cut off at a page boundary, so its card waits for the next page.
   const screeningsByYear = useMemo(() => {
     const map = new Map<number, ArchiveRow[]>();
     const seen = new Set<string>();
+    const partialYear = archiveLoaded ? null : archive[archive.length - 1]?.year;
     for (const r of archive) {
+      if (r.year === partialYear) continue;
       const key = `${r.year}|${r.film_title_display.toLowerCase()}|${r.film_year ?? ''}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -538,15 +554,18 @@ export default function HistoryPage() {
       map.get(r.year)!.push(r);
     }
     return map;
-  }, [archive]);
+  }, [archive, archiveLoaded]);
 
   // Milestones plus the Centennial Series tickets, each ticket in its own printed year.
   const rows = useMemo(() => timelineRows(milestones, tickets), [milestones, tickets]);
 
   // Distinct films for the page-wide search: one entry per title, with the years it played.
+  // The search and the film table wait for the whole archive: a part-loaded one would
+  // give them wrong screening counts and years.
+  const fullArchive = archiveLoaded ? archive : NO_ROWS;
   const filmIndex = useMemo(() => {
     const map = new Map<string, { title: string; filmYear: number | null; years: number[] }>();
-    for (const r of archive) {
+    for (const r of fullArchive) {
       const title = r.film_title_display?.trim();
       if (!title) continue;
       const key = `${title.toLowerCase()}|${r.film_year ?? ''}`;
@@ -560,7 +579,7 @@ export default function HistoryPage() {
     const out = [...map.values()];
     for (const e of out) e.years.sort((a, b) => a - b);
     return out;
-  }, [archive]);
+  }, [fullArchive]);
 
   return (
     <SiteCopyPage page={HISTORY_COPY}>
@@ -632,7 +651,7 @@ export default function HistoryPage() {
 
         <div className="mt-24 pt-12 border-t border-border/40">
           <FilmArchiveTable
-            rows={archive}
+            rows={fullArchive}
             filmHref={(f) => {
               const id = f.showingId ?? (f.movieId ? ownShowing.get(f.movieId) : undefined);
               return id ? `/showing/${id}` : null;
