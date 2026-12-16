@@ -214,3 +214,9 @@ Tom's choices when asked:
 - In edit mode, "name — title" on Volunteer and Hiring shows as two stacked
   boxes, because each editor fills the line. Cosmetic, and only while editing.
 - Legal pages (Terms, Privacy) were out of scope by choice.
+
+## Later
+
+- 16 Dec 2026: Admin › Pages › Site copy was removed at Tom's request. Words
+  not on screen are now edited from the page's own "Also on this page" panel,
+  and page photos joined site copy. See `BRIEF-page-images-and-chevrons.md`.

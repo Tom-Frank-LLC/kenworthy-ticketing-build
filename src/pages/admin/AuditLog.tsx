@@ -8,7 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
+import { ArrowLeft, RefreshCw } from 'lucide-react';
+import { DisclosureChevron } from '@/components/ui/disclosure-chevron';
 import { format } from 'date-fns';
 
 type Entry = {
@@ -188,7 +189,7 @@ export default function AuditLog() {
                     className="w-full flex items-start gap-3 text-left"
                     onClick={() => setExpanded((x) => ({ ...x, [e.id]: !open }))}
                   >
-                    {open ? <ChevronDown className="h-4 w-4 mt-1 shrink-0" /> : <ChevronRight className="h-4 w-4 mt-1 shrink-0" />}
+                    <DisclosureChevron open={open} className="mt-1" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <Badge variant="outline" className="text-xs">

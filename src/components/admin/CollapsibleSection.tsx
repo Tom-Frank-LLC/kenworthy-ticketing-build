@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ChevronDown } from 'lucide-react';
+import { DisclosureChevron } from '@/components/ui/disclosure-chevron';
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Badge } from '@/components/ui/badge';
@@ -125,10 +125,7 @@ export function CollapsibleSection({
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
           )}
         >
-          <ChevronDown
-            aria-hidden="true"
-            className="h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
-          />
+          <DisclosureChevron className="h-5 w-5 text-muted-foreground" />
           {Icon && <Icon className="h-5 w-5 shrink-0 text-primary" />}
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-2">

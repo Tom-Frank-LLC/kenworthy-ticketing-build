@@ -53,8 +53,8 @@ const BODY = [
 ].join(' ');
 
 // LegalDoc (shared with /privacy and /terms) takes its kicker, title and date
-// as strings, so those three are read with useCopy and edited from Admin ›
-// Pages › Site copy rather than in place.
+// as strings, so those three are read with useCopy and, while editing, are
+// listed under the page in "Also on this page" rather than edited in place.
 function AccessibilityDoc() {
   return (
     <LegalDoc

@@ -14,6 +14,12 @@ import { cn } from '@/lib/utils';
 
 const OUTLINE = 'rounded-sm outline-dashed outline-1 outline-offset-4 outline-accent';
 
+/**
+ * `editKey`, while editing, marks the editor with `data-copy-key` so the page
+ * can tell which of its fields are on screen and list the rest
+ * (SiteCopyPage's "Also on this page").
+ */
+
 /** A heading or other single line of plain text. */
 export function EditableText({
   as = 'p',
@@ -22,6 +28,7 @@ export function EditableText({
   onChange,
   label,
   className,
+  editKey,
 }: {
   as?: ElementType;
   editing: boolean;
@@ -29,11 +36,12 @@ export function EditableText({
   onChange: (v: string) => void;
   label: string;
   className?: string;
+  editKey?: string;
 }) {
   if (!editing) {
     return value.trim() ? createElement(as, { className }, value) : null;
   }
-  return createElement(as, { className }, <HeadingField value={value} onChange={onChange} label={label} />);
+  return createElement(as, { className }, <HeadingField value={value} onChange={onChange} label={label} editKey={editKey} />);
 }
 
 /**
@@ -47,7 +55,17 @@ export function EditableText({
  * input would cut it off. It grows to fit and refuses line breaks, since a
  * heading is one line of copy that the browser wraps.
  */
-function HeadingField({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+function HeadingField({
+  value,
+  onChange,
+  label,
+  editKey,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  label: string;
+  editKey?: string;
+}) {
   const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -61,6 +79,7 @@ function HeadingField({ value, onChange, label }: { value: string; onChange: (v:
       rows={1}
       aria-label={label}
       title={label}
+      data-copy-key={editKey}
       value={value}
       onChange={e => onChange(e.target.value.replace(/[\r\n]+/g, ' '))}
       onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
@@ -82,11 +101,13 @@ export function EditableRichText({
   label,
   className,
   keepLastWords,
+  editKey,
 }: {
   editing: boolean;
   value: string;
   onChange: (html: string) => void;
   label: string;
+  editKey?: string;
   /** The typography the page renders this copy with; the editor uses it too. */
   className?: string;
   keepLastWords?: boolean;
@@ -95,7 +116,7 @@ export function EditableRichText({
     return <RichText html={value} className={className} keepLastWords={keepLastWords} />;
   }
   return (
-    <div>
+    <div data-copy-key={editKey}>
       <p className="mb-1 text-left font-sans text-xs uppercase tracking-wider text-accent">{label}</p>
       <RichTextEditor
         aria-label={label}

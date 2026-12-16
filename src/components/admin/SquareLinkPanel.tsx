@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronDown, Link2, Loader2, Plus, RefreshCw, EyeOff, Undo2 } from 'lucide-react';
+import { Link2, Loader2, Plus, RefreshCw, EyeOff, Undo2 } from 'lucide-react';
+import { DisclosureChevron } from '@/components/ui/disclosure-chevron';
 import { toast } from 'sonner';
 import { PRODUCTION_KIND_TABLE, dismissedKeys, needsForScope } from '@/lib/squareLink';
 import type { ProductionKind } from '@/lib/squareLink';
@@ -325,7 +326,7 @@ export function SquareLinkPanel({ scope, title = 'Square catalog' }: Props) {
               <Badge className="text-xs">all linked</Badge>
             )}
           </span>
-          <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+          <DisclosureChevron open={open} />
         </CollapsibleTrigger>
 
         <CollapsibleContent>

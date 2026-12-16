@@ -6,6 +6,7 @@ export const ABOUT_COPY: CopyPage = {
   title: 'About',
   path: '/about',
   fields: {
+    'hero.photo': { label: 'Hero background photo', kind: 'image', default: '', decorative: true },
     'hero.eyebrow': { label: 'Hero: small heading', kind: 'text', default: 'About Kenworthy' },
     'hero.heading': { label: 'Hero: heading', kind: 'text', default: 'Moscow’s historic downtown theatre.' },
     'hero.mission': {

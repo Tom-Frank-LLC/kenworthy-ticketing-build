@@ -9,6 +9,7 @@ import hero768Webp from '@/assets/optimized/hero-768.webp';
 import hero1280Webp from '@/assets/optimized/hero-1280.webp';
 import hero1920Webp from '@/assets/optimized/hero-1920.webp';
 import { Copy } from '@/components/siteCopy/Copy';
+import { CopyImage } from '@/components/siteCopy/CopyImage';
 
 const DESKTOP_SCRIM =
   'linear-gradient(180deg, hsl(var(--background) / 0.65) 0%, hsl(var(--background) / 0.15) 25%, hsl(var(--background) / 0.05) 50%, hsl(var(--background) / 0.55) 80%, hsl(var(--background) / 0.92) 100%)';
@@ -74,19 +75,19 @@ export function HomeMarquee() {
           photo scales to the width, overflow is zero, and the percentage has
           nothing to distribute either way. */}
       <div className="absolute inset-0">
-        <picture>
-          <source type="image/webp" srcSet={heroWebpSrcSet} sizes="100vw" />
-          <img
-            src={hero1280}
-            srcSet={heroJpegSrcSet}
-            sizes="100vw"
-            alt="The Kenworthy marquee glowing on Main Street during the 2025 relighting ceremony"
-            className="h-full w-full object-cover [object-position:51.84%_80%] md:[object-position:center_80%]"
-            loading="eager"
-            fetchPriority="high"
-            decoding="async"
-          />
-        </picture>
+        <CopyImage
+          k="marquee.photo"
+          original={{
+            src: hero1280,
+            srcSet: heroJpegSrcSet,
+            webpSrcSet: heroWebpSrcSet,
+            alt: 'The Kenworthy marquee glowing on Main Street during the 2025 relighting ceremony',
+            className: '[object-position:51.84%_80%] md:[object-position:center_80%]',
+          }}
+          className="h-full w-full object-cover"
+          loading="eager"
+          fetchPriority="high"
+        />
         {/* Scrim — keep the marquee itself clear by concentrating darkness
             at the top (above the sign) and bottom (over the crowd
             silhouettes where the headline lives).

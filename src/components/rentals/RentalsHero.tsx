@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MarqueeBookingForm } from '@/components/rentals/MarqueeBookingForm';
 import { Copy } from '@/components/siteCopy/Copy';
+import { CopyImage } from '@/components/siteCopy/CopyImage';
 
 // Responsive variants of src/assets/marquee-cupid-crop.jpg, cut to the same
 // widths and the same webp+jpg pairing as the home hero
@@ -49,37 +50,36 @@ export function RentalsHero() {
       className="relative overflow-hidden border-b border-accent/25 bg-background min-h-[61vh] lg:min-h-[70vh] flex"
     >
       <div className="absolute inset-0">
-        <picture>
-          <source type="image/webp" srcSet={webpSrcSet} sizes="100vw" />
-          <img
-            src={hero1280}
-            srcSet={jpegSrcSet}
-            sizes="100vw"
-            alt="The Kenworthy marquee at night reading “I LOVE YOU” on one side and “I KNOW” on the other, above the hashtag KENWORTHYCUPID"
-            className="h-full w-full object-cover"
-            // 0%, not the 42% this carried before the tighter crop and the
-            // shorter band. object-position aligns the same percentage of image
-            // and box, so 0 takes the entire overflow off the bottom and keeps
-            // every pixel of brick at the top — and the brick is the only place
-            // the copy can sit without covering the sign.
-            //
-            // Measured, because the old value was tuned for a wider frame in a
-            // taller band and neither still holds. The sign's brightness starts
-            // rising at ~40% of this crop, so the brick above it renders ~256px
-            // tall at 1280 and ~286px at 1440, while the copy block needs ~336px.
-            // No value can clear it at those widths; 0% simply loses the least,
-            // and what it costs is the doors at the bottom, which are the least
-            // of the photograph. From ~1600 up the brick outgrows the copy and
-            // the block clears the sign outright.
-            //
-            // Horizontally centred because on a phone the frame narrows to the
-            // middle, where the K and both faces are.
-            style={{ objectPosition: 'center 0%' }}
-            loading="eager"
-            fetchPriority="high"
-            decoding="async"
-          />
-        </picture>
+        {/* 0%, not the 42% this carried before the tighter crop and the
+           shorter band. object-position aligns the same percentage of image
+           and box, so 0 takes the entire overflow off the bottom and keeps
+           every pixel of brick at the top — and the brick is the only place
+           the copy can sit without covering the sign.
+
+           Measured, because the old value was tuned for a wider frame in a
+           taller band and neither still holds. The sign's brightness starts
+           rising at ~40% of this crop, so the brick above it renders ~256px
+           tall at 1280 and ~286px at 1440, while the copy block needs ~336px.
+           No value can clear it at those widths; 0% simply loses the least,
+           and what it costs is the doors at the bottom, which are the least
+           of the photograph. From ~1600 up the brick outgrows the copy and
+           the block clears the sign outright.
+
+           Horizontally centred because on a phone the frame narrows to the
+           middle, where the K and both faces are. */}
+        <CopyImage
+          k="hero.photo"
+          original={{
+            src: hero1280,
+            srcSet: jpegSrcSet,
+            webpSrcSet: webpSrcSet,
+            alt: 'The Kenworthy marquee at night reading “I LOVE YOU” on one side and “I KNOW” on the other, above the hashtag KENWORTHYCUPID',
+            style: { objectPosition: 'center 0%' },
+          }}
+          className="h-full w-full object-cover"
+          loading="eager"
+          fetchPriority="high"
+        />
         {/* Weighted to the top, unlike the home hero's, because this photo is
             composed the other way up: the copy sits over the blank brick in the
             upper half and the sign holds the lower half, so the darkness has to

@@ -4,6 +4,7 @@
 // A phone pulls ~45KB instead of the full-res original. The archival master
 // stays in src/assets/ and is not shipped to browsers.
 import { Copy } from '@/components/siteCopy/Copy';
+import { CopyImage } from '@/components/siteCopy/CopyImage';
 import hero768 from '@/assets/optimized/concessions-counter-768.jpg';
 import hero1280 from '@/assets/optimized/concessions-counter-1280.jpg';
 import hero1920 from '@/assets/optimized/concessions-counter-1920.jpg';
@@ -50,28 +51,27 @@ export function ConcessionsHero() {
       className="relative overflow-hidden border-b border-accent/25 bg-background min-h-[50vh] md:min-h-[37.5vh] lg:min-h-[42vh] flex"
     >
       <div className="absolute inset-0">
-        <picture>
-          <source type="image/webp" srcSet={webpSrcSet} sizes="100vw" />
-          <img
-            src={hero1280}
-            srcSet={jpegSrcSet}
-            sizes="100vw"
-            alt="The concessions counter at the Kenworthy on a show night: the menu board and popcorn bags above the marble bar, an usher in a red cap and bow tie serving, and patrons waiting in line"
-            className="h-full w-full object-cover"
-            // A little above centre, derived rather than chosen. `object-cover`
-            // scales this 4:3 photograph to the band's width, so at 1280 it
-            // renders 960px tall into a ~448px box and ~512px has to come off.
-            // The subject sits in the upper-middle band — menu board, the
-            // usher, the counter — with plain soffit above and the backs of
-            // the queue below. 35% takes about a third of the trim off the top
-            // and the rest off the bottom, which keeps the board readable and
-            // the usher in frame at every width above `md`.
-            style={{ objectPosition: 'center 35%' }}
-            loading="eager"
-            fetchPriority="high"
-            decoding="async"
-          />
-        </picture>
+        {/* A little above centre, derived rather than chosen. `object-cover`
+           scales this 4:3 photograph to the band's width, so at 1280 it
+           renders 960px tall into a ~448px box and ~512px has to come off.
+           The subject sits in the upper-middle band — menu board, the
+           usher, the counter — with plain soffit above and the backs of
+           the queue below. 35% takes about a third of the trim off the top
+           and the rest off the bottom, which keeps the board readable and
+           the usher in frame at every width above `md`. */}
+        <CopyImage
+          k="hero.photo"
+          original={{
+            src: hero1280,
+            srcSet: jpegSrcSet,
+            webpSrcSet: webpSrcSet,
+            alt: 'The concessions counter at the Kenworthy on a show night: the menu board and popcorn bags above the marble bar, an usher in a red cap and bow tie serving, and patrons waiting in line',
+            style: { objectPosition: 'center 35%' },
+          }}
+          className="h-full w-full object-cover"
+          loading="eager"
+          fetchPriority="high"
+        />
         <div
           aria-hidden
           className="absolute inset-0"
