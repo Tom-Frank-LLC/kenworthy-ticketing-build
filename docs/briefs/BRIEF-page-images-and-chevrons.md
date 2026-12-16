@@ -4,7 +4,7 @@ title: Page photos swappable from Edit page; Site copy admin tab removed; one ru
 status: shipped
 track: feature
 date: 2026-12-16
-shipped_in: ["#489"]
+shipped_in: ["#489", "#491"]
 shipped_at: 2026-12-16
 verified: true
 ---
@@ -201,3 +201,17 @@ was automatic, and framing was only Top / Middle / Bottom. Built:
 - **Tests:** tsc, check:worker and vitest (138 files, 1550 tests) pass. New
   model tests cover focus parsing, clamping and rounding, and the
   legacy-position reads.
+
+### Production (crop and focus point, 16 Dec 2026)
+
+- **Worker:** `1e0f7df3`, rollback `503a302b`. There was no database change.
+- **Live checks:**
+  - Seven photo pages return 200 on the new entry bundle.
+  - As superadmin on /rentals, Edit page → Change photo → "Crop this photo"
+    loaded the original header into the crop tool from a blob URL, so the
+    production CSP allows it. It offered the three shapes.
+  - Cancelled; nothing was saved.
+- **Follow-up:** the crop dialog ships in the main bundle, not only to
+  editors. `FieldEditor`, imported by `SiteCopyPage`, imports
+  `ImageFieldEditor` statically. A lazy import there would keep it out of
+  public page loads.
