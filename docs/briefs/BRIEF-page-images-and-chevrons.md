@@ -1,9 +1,12 @@
 ---
 brief: page-images-and-chevrons
 title: Page photos swappable from Edit page; Site copy admin tab removed; one rule for expand/collapse arrows
-status: open
+status: shipped
 track: feature
 date: 2026-12-16
+shipped_in: ["#489"]
+shipped_at: 2026-12-16
+verified: true
 ---
 
 # Page photos, on-page-only copy editing, and disclosure arrows
@@ -132,3 +135,17 @@ date: 2026-12-16
     collapsed.
 - **Test uploads:** two remain in staging's `site-images` (`about/…`,
   `home/…`). Nothing points at them.
+
+### Production (16 Dec 2026)
+
+- **Database:** migration `20261216181432_site_images` pushed. The bucket's
+  types and limit and its three admin policies are as declared, and
+  surface.sql returns 0 rows.
+- **Before deploying:** production matched main chunk for chunk (204/204).
+  The bundle carries the production ref and not staging's.
+- **Worker:** `503a302b`, rollback `77ec53c4`.
+- **Live checks:**
+  - Eight pages return 200 and serve the new entry bundle.
+  - Home and Concessions show their original photos with no broken images.
+  - "Edit page" shows for a superadmin.
+- No photo has been replaced on production.

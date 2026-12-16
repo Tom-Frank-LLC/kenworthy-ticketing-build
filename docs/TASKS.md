@@ -5,7 +5,7 @@
 > change a brief's frontmatter and re-run the script. Schema:
 > [`briefs/.frontmatter-schema.md`](briefs/.frontmatter-schema.md).
 
-**174 briefs** — 153 shipped, 7 built, 11 open, 0 needs triage, 2 closed.
+**174 briefs** — 154 shipped, 7 built, 11 open, 0 needs triage, 2 closed.
 
 ## Built, not deployed
 
@@ -35,6 +35,7 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 
 ## Shipped
 
+- **Page photos swappable from Edit page; Site copy admin tab removed; one rule for expand/collapse arrows**<br>`feature` — `#489` — [brief](briefs/BRIEF-page-images-and-chevrons.md)
 - **Site copy — admins edit the headings and text of every public page, on the page or from Admin › Pages**<br>`feature` — `#484` — [brief](briefs/BRIEF-site-copy-editing.md)
 - **Zoom-and-crop for History and Press photos; films-that-year across from each ticket; editable Centennial tickets**<br>`feature` — `#481`, `#482` — [brief](briefs/BRIEF-history-photo-crop-and-tickets.md)
 - **Today's Program — staff upload a visiting show's program; patrons read it at /program by QR code**<br>`feature` — `#479` — [brief](briefs/BRIEF-todays-program.md)
