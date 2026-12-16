@@ -10,6 +10,7 @@ import hero1280Webp from '@/assets/optimized/theatre-in-blue-1280.webp';
 import hero1920Webp from '@/assets/optimized/theatre-in-blue-1920.webp';
 
 import { Copy } from '@/components/siteCopy/Copy';
+import { CopyImage } from '@/components/siteCopy/CopyImage';
 
 const webpSrcSet = `${hero768Webp} 768w, ${hero1280Webp} 1280w, ${hero1920Webp} 1920w`;
 const jpegSrcSet = `${hero768} 768w, ${hero1280} 1280w, ${hero1920} 1920w`;
@@ -37,34 +38,33 @@ export function CalendarHero() {
       className="relative overflow-hidden border-b border-accent/25 bg-background min-h-[50vh] lg:min-h-[56vh] flex"
     >
       <div className="absolute inset-0">
-        <picture>
-          <source type="image/webp" srcSet={webpSrcSet} sizes="100vw" />
-          <img
-            src={hero1280}
-            srcSet={jpegSrcSet}
-            sizes="100vw"
-            alt="A full house at the Kenworthy seen from the balcony, the audience in silhouette and the screen lit at the front"
-            className="h-full w-full object-cover"
-            // Anchored hard to the top, which is unusual here and is derived
-            // rather than chosen. `object-cover` scales this image to the band's
-            // *width*, so at 1280 it renders ~705px tall into a ~448px box and
-            // ~257px has to come off somewhere. The screen — the one lit thing
-            // in an otherwise black photograph, and the reason the shot works —
-            // is already cut off by the top edge of the original, so any crop
-            // taken from the top eats the screen first. 0% takes the whole trim
-            // off the bottom instead, where it costs only the nearest rows of
-            // silhouettes.
-            //
-            // Below `md` this stops applying: the band is taller than the image
-            // is proportionally deep, so the image scales to the *height*, there
-            // is no vertical overflow left to distribute, and the crop moves to
-            // the sides — where `center` keeps the screen and the aisle.
-            style={{ objectPosition: 'center 0%' }}
-            loading="eager"
-            fetchPriority="high"
-            decoding="async"
-          />
-        </picture>
+        {/* Anchored hard to the top, which is unusual here and is derived
+           rather than chosen. `object-cover` scales this image to the band's
+           *width*, so at 1280 it renders ~705px tall into a ~448px box and
+           ~257px has to come off somewhere. The screen — the one lit thing
+           in an otherwise black photograph, and the reason the shot works —
+           is already cut off by the top edge of the original, so any crop
+           taken from the top eats the screen first. 0% takes the whole trim
+           off the bottom instead, where it costs only the nearest rows of
+           silhouettes.
+
+           Below `md` this stops applying: the band is taller than the image
+           is proportionally deep, so the image scales to the *height*, there
+           is no vertical overflow left to distribute, and the crop moves to
+           the sides — where `center` keeps the screen and the aisle. */}
+        <CopyImage
+          k="hero.photo"
+          original={{
+            src: hero1280,
+            srcSet: jpegSrcSet,
+            webpSrcSet: webpSrcSet,
+            alt: 'A full house at the Kenworthy seen from the balcony, the audience in silhouette and the screen lit at the front',
+            style: { objectPosition: 'center 0%' },
+          }}
+          className="h-full w-full object-cover"
+          loading="eager"
+          fetchPriority="high"
+        />
         {/* Bottom-weighted, like the home hero and unlike the rentals one,
             because this photograph is composed the same way up as the home
             shot: the bright subject sits high and the dark mass of the audience

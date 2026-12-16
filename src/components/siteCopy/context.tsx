@@ -18,6 +18,20 @@ export interface SiteCopyContextValue {
   /** Namespaced (`<page id>/<key>`): the draft while editing, else the live copy (originals while loading). */
   values: CopyValues;
   editing: boolean;
+  /**
+   * Whether `values` includes the stored edits (or the read failed and the
+   * originals are all there is). False for the moment the page is loading.
+   * Words show the originals meanwhile; a photograph waits, so a replaced
+   * hero does not flash the old one first.
+   */
+  ready: boolean;
+  /**
+   * A replacement photo's URL at a width, and its srcset. Supplied by
+   * SiteCopyPage, which holds the Supabase client, so this file and the
+   * components that read it stay free of it.
+   */
+  imageSrc: (path: string, width: number) => string;
+  imageSrcSet: (path: string) => string;
   /** Set a namespaced value. */
   set: (nsKey: string, value: string) => void;
 }
@@ -45,6 +59,9 @@ export function SiteCopyStatic({ page, shared = NO_COPY, children }: { page: Cop
       shared,
       values: { ...namespaced(page, defaultValues(page)), ...namespaced(shared, defaultValues(shared)) },
       editing: false,
+      ready: true,
+      imageSrc: (path) => path,
+      imageSrcSet: () => '',
       set: () => {},
     }),
     [page, shared],

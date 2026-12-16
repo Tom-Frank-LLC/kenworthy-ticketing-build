@@ -54,7 +54,6 @@ import {
 } from '@/components/ui/select';
 import {
   AlertTriangle,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -66,6 +65,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
+import { DisclosureChevron } from '@/components/ui/disclosure-chevron';
 import { toast } from 'sonner';
 import { formatShowtime } from '@/lib/datetime';
 import { DEFAULT_RANGE, presetRange, RANGES, type RangeKey } from '@/lib/transactionRanges';
@@ -800,10 +800,7 @@ function TransactionRowView({
         onClick={onToggle}
       >
         <TableCell className="w-8">
-          <ChevronDown
-            className={`h-4 w-4 text-muted-foreground transition-transform ${expanded ? 'rotate-180' : ''}`}
-            aria-hidden
-          />
+          <DisclosureChevron open={expanded} className="text-muted-foreground" />
         </TableCell>
         <TableCell className="whitespace-nowrap">
           {row.createdAt ? formatShowtime(row.createdAt, 'd MMM yyyy, h:mm a') : '—'}

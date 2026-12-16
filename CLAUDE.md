@@ -246,6 +246,12 @@ recorded it as unrecoverable. See `docs/SQUARE-TRANSACTION-CONVENTIONS.md` and
   the numbers. Contrast is checked by calculation, not by eye. **Restart the
   dev server before a before/after run** — it serves stale JSX modules to a
   fresh browser and will report applied fixes as broken.
+- **Expand/collapse arrows point right when collapsed and down when expanded.**
+  Use `DisclosureChevron` (`src/components/ui/disclosure-chevron.tsx`). Several
+  sections used to point down when closed and flip up when open, which read
+  backwards (Tom, 16 Dec 2026). `disclosure-chevron.test.ts` fails on a
+  state-driven `rotate-180` or a stray `ChevronUp`. Menus, selects and pagers
+  are not disclosures and keep their own arrows.
 - Brand fonts: Anton for display headings, Fraunces for body.
 
 ## Documentation

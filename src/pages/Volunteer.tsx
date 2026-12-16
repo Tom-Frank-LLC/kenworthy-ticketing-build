@@ -7,6 +7,7 @@ import { CoordinatorButtons } from '@/components/siteCopy/CoordinatorButtons';
 import { useHiringEnabled } from '@/hooks/useHiringEnabled';
 import { SiteCopyPage } from '@/components/siteCopy/SiteCopyPage';
 import { Copy, CopyList, useCopy } from '@/components/siteCopy/Copy';
+import { CopyImage } from '@/components/siteCopy/CopyImage';
 import { VOLUNTEER_COPY } from '@/content/copy/volunteer';
 
 import imgToday from '@/assets/optimized/history/kenworthy-today-marquee-night.webp';
@@ -32,11 +33,9 @@ export default function Volunteer() {
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-accent/20">
         <div className="absolute inset-0">
-          <img
-            src={imgToday}
-            alt=""
-            width={1280}
-            height={800}
+          <CopyImage
+            k="hero.photo"
+            original={{ src: imgToday, alt: '', width: 1280, height: 800 }}
             className="w-full h-full object-cover opacity-25"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-background/75 to-background" />

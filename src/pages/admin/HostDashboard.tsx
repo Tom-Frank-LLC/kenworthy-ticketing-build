@@ -5,7 +5,8 @@ import { useAuth } from '@/lib/auth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Download, Ticket, Calendar, Music, PartyPopper, Film, ScanLine, Plus, Trash2, Save, Gift, Users, FileText, Info, ChevronDown } from 'lucide-react';
+import { Download, Ticket, Calendar, Music, PartyPopper, Film, ScanLine, Plus, Trash2, Save, Gift, Users, FileText, Info } from 'lucide-react';
+import { DisclosureChevron } from '@/components/ui/disclosure-chevron';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -377,7 +378,7 @@ function ProductionSummary({ production }: { production: ProductionRecord }) {
         <Button variant="outline" size="sm" className="h-9">
           <Info className="h-4 w-4 mr-1" aria-hidden="true" />
           {open ? 'Hide event info' : 'Show event info'}
-          <ChevronDown className={`h-4 w-4 ml-1 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+          <DisclosureChevron open={open} className="ml-1" />
         </Button>
       </CollapsibleTrigger>
       <CollapsibleContent className="pt-3">

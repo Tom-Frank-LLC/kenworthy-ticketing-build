@@ -6,6 +6,7 @@ export const CALENDAR_COPY: CopyPage = {
   title: 'Calendar',
   path: '/calendar',
   fields: {
+    'hero.photo': { label: 'Hero photo', kind: 'image', default: '' },
     'hero.eyebrow': { label: 'Hero: small heading', kind: 'text', default: "What's on the" },
     'hero.heading': { label: 'Hero: heading', kind: 'text', default: 'Calendar' },
     'hero.intro': {

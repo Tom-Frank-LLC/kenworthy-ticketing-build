@@ -1,0 +1,106 @@
+---
+brief: page-images-and-chevrons
+title: Page photos swappable from Edit page; Site copy admin tab removed; one rule for expand/collapse arrows
+status: open
+track: feature
+date: 2026-12-16
+---
+
+# Page photos, on-page-only copy editing, and disclosure arrows
+
+## Ask (Tom, 16 Dec 2026)
+
+1. Remove the site copy editor from Admin › Pages for now, and keep editing on
+   each page's "Edit page" button.
+2. Add photos to "Edit page", so staff can swap a page's images (headers and
+   so on).
+3. Chevrons point up when expanded and down when collapsed, which is
+   confusing. As a rule, they should point right when collapsed and down when
+   expanded.
+
+## What was built
+
+### 1. Admin › Pages › Site copy removed
+
+- `SiteCopyTab.tsx` is deleted, and its tab, its lazy import and the `copy`
+  sub-tab id are gone. An old `?page=copy` link lands on Pages like any
+  unknown sub-tab.
+- **Nothing became uneditable.** The tab was the only way to reach:
+  - words that show only in some states (after a form is sent, empty lists,
+    the festival season, the marquee dialog);
+  - words that show only at other screen sizes;
+  - words that aren't visible text (Accessibility's kicker, title and date,
+    which `LegalDoc` takes as strings).
+- `SiteCopyPage` now lists those under the page while editing, in an **Also
+  on this page** panel, with the same editors the tab had (`FieldEditor`,
+  lifted from it). They save with the rest of the page.
+- "On screen" is read from the DOM. Each in-place editor carries
+  `data-copy-key`, and one with no client rects (display:none on it or an
+  ancestor) counts as off screen. The check re-runs on DOM mutations and on
+  resize.
+
+### 2. Page photos
+
+- **Storage:** the `image` copy kind lives in the same `site_copy` table.
+  - `default: ''` means the bundled original.
+  - A replacement is stored as JSON: `{path, alt, position}`.
+  - "Restore original" deletes the row, as it does for words.
+- **Bucket:** `site-images` (`20261216181432_site_images`). Public read,
+  admin-only write (`has_role(_, 'admin')`, the same as `site_copy`).
+  JPEG/PNG/WebP/AVIF only, 10 MB. There is no anon SELECT policy
+  (surface.sql rule 8).
+- **`<CopyImage k original={…}>`:**
+  - Draws the original exactly as before: the same `<picture>`, srcsets and
+    tuned `object-position`. A replacement goes through the render endpoint
+    at 768/1280/1920.
+  - While editing, a **Change photo** button on the photo opens the upload,
+    description and "keep in view: Top / Middle / Bottom" controls.
+  - Nothing is drawn until the stored copy has loaded, so a replaced hero
+    never flashes the old photo first.
+  - The photo editor is lazy-loaded, so the Supabase client stays out of the
+    context and out of the page tests.
+- **Photos covered (7):**
+  - Heroes: Home marquee, Calendar, Concessions, Rentals.
+  - Background photos (decorative, so no description needed): About, History,
+    Volunteer.
+- **Rules:**
+  - A replacement for a non-decorative photo must be described before it
+    saves.
+  - Uploads happen when the photo is chosen, so one abandoned by Cancel stays
+    in the bucket. Nothing links to it.
+  - Who can edit is unchanged: admins and superadmins with two-step sign-in,
+    as for site copy. Tom said "staff"; site copy has always been admin-only.
+- **Not covered:**
+  - Images that come from data are already edited where that data lives:
+    posters, milestones, passes, DVDs, festival hero, Backstage, slides.
+  - Logos.
+
+### 3. Disclosure arrows
+
+- **`DisclosureChevron`** (`src/components/ui/disclosure-chevron.tsx`) points
+  right, and turns to point down when open.
+- **Now using it:**
+  - CollapsibleSection, which covers every admin collapsible section.
+  - Transactions rows, Undelivered orders, Square link panel, Host
+    dashboard's event info, Sales report rows and the Audit log.
+- **Also changed:**
+  - The shared `ui/accordion` and `ui/navigation-menu` primitives.
+  - Color Lab's collapsed pill.
+- **Left alone:** menus, selects and pagers. A dropdown's static down arrow
+  means "opens a list below", and left/right arrows page.
+- **Enforced by a test:** `disclosure-chevron.test.ts` fails on a
+  state-driven `rotate-180` or a `ChevronUp` outside the select scroll
+  button. It fails on main and passes on this branch. The rule is in
+  CLAUDE.md.
+
+## Verification
+
+- tsc (app), check:worker and vitest (138 files, 1548 tests) pass.
+- New tests:
+  - Image model: parse, round trip, restore deletes the row, description
+    required unless decorative.
+  - The registry test checks `<CopyImage k>` keys and image defaults.
+- Staging:
+  - The migration is pushed and the bucket exists as declared.
+  - surface.sql returns 0 rows.
+- Browser checks on staging: see below.

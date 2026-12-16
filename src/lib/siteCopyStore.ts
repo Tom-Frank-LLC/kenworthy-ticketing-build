@@ -4,7 +4,48 @@ import { useAuth } from '@/lib/auth';
 import { needsCode } from '@/lib/mfa';
 import { copyProblem, defaultValues, mergeCopy, type CopyChanges, type CopyPage, type CopyValues } from '@/lib/siteCopy';
 
-/** Reading and writing `site_copy`. The model and the pure rules are in lib/siteCopy.ts. */
+/** Reading and writing `site_copy`, and the photographs in `site-images`. The model and the pure rules are in lib/siteCopy.ts. */
+
+/** Where replacement photographs live (20261216181432_site_images). Public read, admin write. */
+export const SITE_IMAGE_BUCKET = 'site-images';
+
+/** Matches the bucket's allowed_mime_types, which is the check that holds; this one only spares a refused upload. */
+export const SITE_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'] as const;
+
+/** The widths the bundled heroes are cut at, so a phone pulls a 768px copy of a replacement too. */
+const IMAGE_WIDTHS = [768, 1280, 1920] as const;
+
+/**
+ * A replacement photograph at `width`, cut by Supabase's render endpoint (as
+ * the festival hero and Backstage are). `resize: 'contain'` because the
+ * default 'cover', given only a width, squashes the image to that width and
+ * keeps its height (see SilentFilmFestival's thumbUrl).
+ */
+export function siteImageUrl(path: string, width: number): string {
+  return supabase.storage.from(SITE_IMAGE_BUCKET).getPublicUrl(path, { transform: { width, resize: 'contain', quality: 72 } }).data
+    .publicUrl;
+}
+
+export function siteImageSrcSet(path: string): string {
+  return IMAGE_WIDTHS.map((w) => `${siteImageUrl(path, w)} ${w}w`).join(', ');
+}
+
+/**
+ * Upload a replacement for one field and return its object path. Nothing on
+ * the page points at it until the page is saved; an upload abandoned by
+ * Cancel stays in the bucket (cheap, and harmless: nothing links to it).
+ */
+export async function uploadSiteImage(page: CopyPage, key: string, file: File): Promise<string> {
+  if (!(SITE_IMAGE_TYPES as readonly string[]).includes(file.type)) {
+    throw new Error('Use a JPEG, PNG, WebP or AVIF photo.');
+  }
+  if (file.size > 10 * 1024 * 1024) throw new Error('That photo is over 10 MB. Use a smaller copy.');
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const path = `${page.id}/${key}/${Date.now()}.${ext}`;
+  const { error } = await supabase.storage.from(SITE_IMAGE_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+  if (error) throw new Error(`The photo didn’t upload: ${error.message}`);
+  return path;
+}
 
 /**
  * Write changes for one page. Throws a sentence for an admin on failure.

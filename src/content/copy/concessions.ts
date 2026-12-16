@@ -9,6 +9,7 @@ export const CONCESSIONS_COPY: CopyPage = {
   title: 'Concessions',
   path: '/concessions',
   fields: {
+    'hero.photo': { label: 'Hero photo', kind: 'image', default: '' },
     'hero.eyebrow': { label: 'Hero: small heading', kind: 'text', default: 'At the stand' },
     'hero.heading': { label: 'Hero: heading', kind: 'text', default: 'Concessions' },
     // The page's meta description is the same sentence, kept in code

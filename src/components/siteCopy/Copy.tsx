@@ -17,7 +17,7 @@ import { fillTokens, parseList, stringifyList, type CopyListItem, type CopyPage 
  * src/content/copy/registry.test.ts also checks every key used in the source.
  */
 
-function useField(k: string, from?: CopyPage) {
+export function useField(k: string, from?: CopyPage) {
   const ctx = useSiteCopyContext();
   const page = from ?? ctx.page;
   if (page.id !== ctx.page.id && page.id !== ctx.shared.id) {
@@ -55,7 +55,7 @@ export function Copy({
   vars?: Record<string, string>;
 }) {
   const { ctx, field, nsKey, value } = useField(k, from);
-  if (field.kind !== 'text') throw new Error(`Copy field "${k}" is not plain text: use <CopyRich> or <CopyList>.`);
+  if (field.kind !== 'text') throw new Error(`Copy field "${k}" is not plain text: use <CopyRich>, <CopyList> or <CopyImage>.`);
   return (
     <EditableText
       as={as}
@@ -64,6 +64,7 @@ export function Copy({
       onChange={(v) => ctx.set(nsKey, v)}
       label={field.label + tokenHint(field.tokens)}
       className={className}
+      editKey={nsKey}
     />
   );
 }
@@ -90,6 +91,7 @@ export function CopyRich({
       label={field.label}
       className={className}
       keepLastWords={keepLastWords}
+      editKey={nsKey}
     />
   );
 }
@@ -117,7 +119,7 @@ export function CopyList({
   if (field.kind !== 'list') throw new Error(`Copy field "${k}" is not a list.`);
   const items = parseList(value, field);
   if (ctx.editing) {
-    return <ListEditor field={field} items={items} onChange={(next) => ctx.set(nsKey, stringifyList(next, field))} />;
+    return <ListEditor field={field} items={items} onChange={(next) => ctx.set(nsKey, stringifyList(next, field))} editKey={nsKey} />;
   }
   if (items.length === 0) return null;
   return createElement(as, { className }, items.map((item, i) => renderItem(item, i)));
@@ -126,7 +128,8 @@ export function CopyList({
 /**
  * A text field's current wording as a string, for places that are not visible
  * text: a link's address, an image's alt, a button built from parts. Edited
- * where the same field also shows as <Copy>, or from Admin › Pages › Site copy.
+ * where the same field also shows as <Copy>, or else in the page's "Also on
+ * this page" panel while editing.
  */
 export function useCopy(k: string, from?: CopyPage): string {
   return useField(k, from).value;

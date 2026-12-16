@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import { DisclosureChevron } from '@/components/ui/disclosure-chevron';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -162,9 +163,7 @@ export function SalesReportSection() {
                           aria-expanded={open === r.category}
                           onClick={() => toggle(r.category)}
                         >
-                          {open === r.category
-                            ? <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
-                            : <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                          <DisclosureChevron open={open === r.category} />
                           <span className="break-words">{r.category}</span>
                         </button>
                       </th>

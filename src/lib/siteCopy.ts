@@ -1,6 +1,6 @@
 /**
- * Site copy: the headings and paragraphs of the public pages, editable by
- * admins without a deploy (Tom, 10 Dec 2026).
+ * Site copy: the headings, paragraphs and photographs of the public pages,
+ * editable by admins without a deploy (Tom, 10 Dec 2026; photos 16 Dec).
  *
  * Each page declares its copy once, in src/content/copy/<page>.ts: every field
  * with a label (what the editor calls it), a kind (a one-line heading, or a
@@ -16,13 +16,15 @@
  *   - saving a field back to its original wording deletes the row too, so a
  *     later improvement to the original in code reaches the page.
  *
- * Two editors write here: the "Edit page" button on the page itself, and
- * Admin › Pages › Site copy, which lists every page's fields. Both use
- * saveSiteCopy (lib/siteCopyStore.ts, which holds everything that touches the
+ * Admins edit it on the page itself, with the "Edit page" button. Words that
+ * are not on screen are listed under the page while editing (SiteCopyPage),
+ * so every field is reachable from its page. Admin › Pages › Site copy, a
+ * second editor listing every page, was removed on 16 Dec 2026 (Tom). Saving
+ * goes through saveSiteCopy (lib/siteCopyStore.ts, which holds everything that touches the
  * database; this file is pure, so components and tests can use it freely).
  */
 
-export type CopyKind = 'text' | 'html' | 'list';
+export type CopyKind = 'text' | 'html' | 'list' | 'image';
 
 /** One column of a list entry, e.g. a board member's name. */
 export interface CopyListColumn {
@@ -38,9 +40,12 @@ export interface CopyField {
    * `html`: formatted paragraphs.
    * `list`: entries admins can add, remove and reorder (a roster, bullets);
    * each entry has the `columns` below. Stored as a JSON array of objects.
+   * `image`: a photograph (a page's hero). The original is bundled with the
+   * site and drawn by the page, so `default` is '' and means "the original";
+   * a replacement is stored as JSON (see CopyImageValue).
    */
   kind: CopyKind;
-  /** The original wording. Plain text, editor HTML for `html`, a JSON array for `list` (see listDefault). */
+  /** The original wording. Plain text, editor HTML for `html`, a JSON array for `list` (see listDefault), '' for `image`. */
   default: string;
   /**
    * The page breaks if this is left empty (a heading another element points
@@ -57,6 +62,53 @@ export interface CopyField {
    * them so an admin knows to keep them.
    */
   tokens?: Record<string, string>;
+  /**
+   * `image` only: the photograph is background texture and the page gives it
+   * no alt text (alt=""), so a replacement needs none either. Otherwise a
+   * replacement must be described, since the original was.
+   */
+  decorative?: boolean;
+}
+
+/** Which part of a replacement photograph stays in view when the band crops it. */
+export const IMAGE_POSITIONS = {
+  top: { label: 'Top', css: 'center 0%' },
+  center: { label: 'Middle', css: 'center 50%' },
+  bottom: { label: 'Bottom', css: 'center 100%' },
+} as const;
+export type ImagePosition = keyof typeof IMAGE_POSITIONS;
+
+/** A replacement photograph, as stored in an `image` field's row. */
+export interface CopyImageValue {
+  /** Object path in the site-images bucket. */
+  path: string;
+  /** What the photograph shows, for screen readers. '' for a decorative field. */
+  alt: string;
+  position: ImagePosition;
+}
+
+/**
+ * An `image` field's replacement, or null for the original ('' or anything
+ * malformed: a bad row shows the original rather than a broken image).
+ */
+export function parseImage(value: string): CopyImageValue | null {
+  if (!value) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(value);
+  } catch {
+    return null;
+  }
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.path !== 'string' || !r.path) return null;
+  const position = typeof r.position === 'string' && r.position in IMAGE_POSITIONS ? (r.position as ImagePosition) : 'center';
+  return { path: r.path, alt: typeof r.alt === 'string' ? r.alt : '', position };
+}
+
+/** Store a replacement, in the same key order every time so an unchanged one compares equal. */
+export function stringifyImage(img: CopyImageValue): string {
+  return JSON.stringify({ path: img.path, alt: img.alt, position: img.position });
 }
 
 export type CopyListItem = Record<string, string>;
@@ -184,7 +236,14 @@ function visibleText(value: string): string {
 export function copyProblem(page: CopyPage, changes: CopyChanges): string | null {
   for (const c of changes.upsert) {
     const field = page.fields[c.key];
-    if (!field?.required) continue;
+    if (!field) continue;
+    if (field.kind !== 'image' && !field.required) continue;
+    if (field.kind === 'image') {
+      const img = parseImage(c.value);
+      if (!img) return `“${field.label}”: the new photo didn’t upload. Choose it again, or restore the original.`;
+      if (!field.decorative && !img.alt.trim()) return `“${field.label}”: describe the new photo for people who can’t see it.`;
+      continue;
+    }
     if (field.kind === 'list') {
       const items = parseList(c.value, field);
       const columns = field.columns ?? [];

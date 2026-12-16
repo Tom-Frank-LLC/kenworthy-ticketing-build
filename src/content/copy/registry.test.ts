@@ -24,6 +24,11 @@ describe('site copy registry', () => {
     for (const page of SITE_COPY_PAGES) {
       for (const [key, f] of Object.entries(page.fields)) {
         expect(f.label.trim(), `${page.id}.${key} label`).not.toBe('');
+        // An image's original is bundled and drawn by the page; '' stands for it.
+        if (f.kind === 'image') {
+          expect(f.default, `${page.id}.${key} image default`).toBe('');
+          continue;
+        }
         expect(f.default.trim(), `${page.id}.${key} default`).not.toBe('');
         if (f.kind === 'html') expect(f.default, `${page.id}.${key} is HTML`).toMatch(/^</);
         if (f.kind === 'list') {
@@ -42,11 +47,11 @@ describe('site copy registry', () => {
   // A key that names no field throws at render. This finds it at test time
   // instead, for every literal key in the source. It cannot tell which page a
   // component is on, so it checks the key exists on some registered page.
-  it('every <Copy k>, <CopyRich k> and useCopy key in the source exists', () => {
+  it('every <Copy k>, <CopyRich k>, <CopyImage k> and useCopy key in the source exists', () => {
     const all = new Set(SITE_COPY_PAGES.flatMap((p) => Object.keys(p.fields)));
     const missing: string[] = [];
     for (const [file, text] of Object.entries(SOURCES)) {
-      for (const m of text.matchAll(/<Copy(?:Rich|List)?\s[^>]*?\bk="([^"]+)"/g)) if (!all.has(m[1])) missing.push(`${file}: ${m[1]}`);
+      for (const m of text.matchAll(/<Copy(?:Rich|List|Image)?\s[^>]*?\bk="([^"]+)"/g)) if (!all.has(m[1])) missing.push(`${file}: ${m[1]}`);
       for (const m of text.matchAll(/useCopy\(\s*['"]([^'"]+)['"]/g)) if (!all.has(m[1])) missing.push(`${file}: ${m[1]}`);
     }
     expect(missing).toEqual([]);

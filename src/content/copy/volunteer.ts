@@ -10,6 +10,7 @@ export const VOLUNTEER_COPY: CopyPage = {
   title: 'Volunteer',
   path: '/volunteer',
   fields: {
+    'hero.photo': { label: 'Hero background photo', kind: 'image', default: '', decorative: true },
     'hero.eyebrow': { label: 'Hero: small heading', kind: 'text', default: 'Support Kenworthy' },
     'hero.heading': { label: 'Hero: heading', kind: 'text', default: 'Volunteer' },
     'hero.intro': {

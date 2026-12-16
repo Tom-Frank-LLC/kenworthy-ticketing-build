@@ -12,6 +12,7 @@ export const HISTORY_COPY: CopyPage = {
   title: 'History',
   path: '/history',
   fields: {
+    'hero.photo': { label: 'Hero background photo', kind: 'image', default: '', decorative: true },
     'hero.eyebrow': { label: 'Hero: small heading', kind: 'text', default: 'Est. 1926 · 508 S Main St, Moscow, Idaho' },
     'hero.heading': { label: 'Hero: heading', kind: 'text', default: 'A Century on Main Street' },
     'timeline.on_screen': {

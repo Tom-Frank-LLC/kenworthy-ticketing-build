@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { ChevronDown, ChevronUp, RotateCcw, X, Copy, Star, Globe, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, RotateCcw, X, Copy, Star, Globe, Trash2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useColorLab } from './ColorLabProvider';
 import {
@@ -421,7 +421,7 @@ export default function ColorLabPanel() {
         <span className="h-3.5 w-3.5 rounded-full" style={{ background: purpleHex }} aria-hidden />
         <span className="h-3.5 w-3.5 rounded-full" style={{ background: greenHex }} aria-hidden />
         Color Lab
-        <ChevronUp style={{ height: 15, width: 15 }} />
+        <ChevronRight style={{ height: 15, width: 15 }} />
       </button>
     );
   }

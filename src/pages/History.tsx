@@ -9,6 +9,7 @@ import { Film, Building2, Sparkles, Hammer, Star, Users, Ticket } from 'lucide-r
 import { SEO } from '@/components/SEO';
 import { SiteCopyPage } from '@/components/siteCopy/SiteCopyPage';
 import { Copy } from '@/components/siteCopy/Copy';
+import { CopyImage } from '@/components/siteCopy/CopyImage';
 import { HISTORY_COPY } from '@/content/copy/history';
 import { HistorySearch, type HistorySearchResult } from '@/components/history/HistorySearch';
 import {
@@ -593,11 +594,9 @@ export default function HistoryPage() {
       {/* Hero */}
       <header className="relative overflow-hidden border-b border-border/40">
         <div className="absolute inset-0">
-          <img
-            src={imgToday}
-            alt=""
-            width={1280}
-            height={800}
+          <CopyImage
+            k="hero.photo"
+            original={{ src: imgToday, alt: '', width: 1280, height: 800 }}
             className="w-full h-full object-cover opacity-30"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/70 to-background" />

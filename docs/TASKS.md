@@ -5,7 +5,7 @@
 > change a brief's frontmatter and re-run the script. Schema:
 > [`briefs/.frontmatter-schema.md`](briefs/.frontmatter-schema.md).
 
-**173 briefs** — 153 shipped, 7 built, 11 open, 0 needs triage, 2 closed.
+**174 briefs** — 153 shipped, 7 built, 11 open, 0 needs triage, 2 closed.
 
 ## Built, not deployed
 

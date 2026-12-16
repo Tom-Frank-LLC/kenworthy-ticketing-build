@@ -6,7 +6,7 @@ import type { CopyField, CopyListItem } from '@/lib/siteCopy';
 /**
  * The editor for a `list` copy field: one row per entry, a box per column,
  * and buttons to move an entry up or down, remove it, or add one. Used in
- * place on the page (CopyList) and in Admin › Pages › Site copy.
+ * place on the page (CopyList) and in the page's "Also on this page" panel.
  *
  * Plain controls on a plain panel rather than the page's own styling: a
  * roster card or a bullet has no room for row buttons, and this is a form.
@@ -15,10 +15,13 @@ export function ListEditor({
   field,
   items,
   onChange,
+  editKey,
 }: {
   field: CopyField;
   items: CopyListItem[];
   onChange: (next: CopyListItem[]) => void;
+  /** Marks the editor as on screen (see EditableText's editKey). */
+  editKey?: string;
 }) {
   const columns = field.columns ?? [];
   const blank = (): CopyListItem => Object.fromEntries(columns.map((c) => [c.key, '']));
@@ -33,6 +36,7 @@ export function ListEditor({
     <div
       role="group"
       aria-label={field.label}
+      data-copy-key={editKey}
       className="rounded-md border border-dashed border-accent bg-background p-3 text-left font-sans text-sm space-y-2"
     >
       <p className="text-xs uppercase tracking-wider text-accent">{field.label}</p>

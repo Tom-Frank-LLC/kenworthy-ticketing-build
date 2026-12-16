@@ -7,8 +7,10 @@ import {
   listDefault,
   mergeCopy,
   namespaced,
+  parseImage,
   parseList,
   slice,
+  stringifyImage,
   stringifyList,
   type CopyField,
   type CopyPage,
@@ -143,5 +145,48 @@ describe('telHref', () => {
   });
   it('keeps an international number as written, digits only', () => {
     expect(telHref('+44 20 7946 0958')).toBe('+442079460958');
+  });
+});
+
+describe('images', () => {
+  const pics: CopyPage = {
+    id: 'pics',
+    title: 'Pics',
+    path: '/pics',
+    fields: {
+      'hero.photo': { label: 'Hero photo', kind: 'image', default: '' },
+      'bg.photo': { label: 'Background photo', kind: 'image', default: '', decorative: true },
+    },
+  };
+  const replaced = stringifyImage({ path: 'pics/hero.photo/1.jpg', alt: 'The marquee at dusk', position: 'top' });
+
+  it('the original is no replacement; junk reads as the original rather than a broken image', () => {
+    expect(parseImage('')).toBeNull();
+    expect(parseImage('not json')).toBeNull();
+    expect(parseImage('{"alt":"no path"}')).toBeNull();
+  });
+  it('round-trips a replacement, and an unknown position reads as the middle', () => {
+    expect(parseImage(replaced)).toEqual({ path: 'pics/hero.photo/1.jpg', alt: 'The marquee at dusk', position: 'top' });
+    expect(parseImage('{"path":"a.jpg","position":"sideways"}')).toEqual({ path: 'a.jpg', alt: '', position: 'center' });
+  });
+  it('stores a replacement; restoring the original deletes the row', () => {
+    const live = defaultValues(pics);
+    expect(copyChanges(pics, live, { ...live, 'hero.photo': replaced }, new Set())).toEqual({
+      upsert: [{ key: 'hero.photo', value: replaced }],
+      remove: [],
+    });
+    expect(copyChanges(pics, { ...live, 'hero.photo': replaced }, live, new Set(['hero.photo']))).toEqual({
+      upsert: [],
+      remove: ['hero.photo'],
+    });
+  });
+  it('refuses a replacement with no description, unless the photo is decorative', () => {
+    const undescribed = stringifyImage({ path: 'x.jpg', alt: ' ', position: 'center' });
+    expect(copyProblem(pics, { upsert: [{ key: 'hero.photo', value: undescribed }], remove: [] })).toMatch(/Hero photo.*describe/);
+    expect(copyProblem(pics, { upsert: [{ key: 'bg.photo', value: undescribed }], remove: [] })).toBeNull();
+    expect(copyProblem(pics, { upsert: [{ key: 'hero.photo', value: replaced }], remove: [] })).toBeNull();
+  });
+  it('refuses a stored value that is not a photo', () => {
+    expect(copyProblem(pics, { upsert: [{ key: 'bg.photo', value: 'oops' }], remove: [] })).toMatch(/didn’t upload/);
   });
 });

@@ -11,6 +11,7 @@ export const RENTALS_COPY: CopyPage = {
   title: 'Theatre Rentals',
   path: '/rentals',
   fields: {
+    'hero.photo': { label: 'Hero photo', kind: 'image', default: '' },
     'hero.eyebrow': { label: 'Hero: small heading', kind: 'text', default: 'Rent the Historic Theatre' },
     'hero.title': { label: 'Hero: headline, first line', kind: 'text', default: 'See your name' },
     'hero.title_accent': { label: 'Hero: headline, second line (coloured)', kind: 'text', default: 'in lights.' },

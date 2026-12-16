@@ -18,8 +18,7 @@ import { PROGRAM_COPY } from './program';
 import { NOT_FOUND_COPY } from './not-found';
 
 /**
- * Every page whose copy admins can edit, in the order Admin › Pages › Site
- * copy lists them. Adding a page: write src/content/copy/<page>.ts, list it
+ * Every page whose copy admins can edit. Adding a page: write src/content/copy/<page>.ts, list it
  * here, and wrap the page in <SiteCopyPage page={…}>.
  *
  * Donate, Press and Backstage are not here: they have their own content

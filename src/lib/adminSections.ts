@@ -33,12 +33,16 @@ export const LEGACY_PAGE_SECTIONS = ['festival', 'hiring', 'press', 'archive'] a
  * not there: `?section=backstage` was never a working link and should not start
  * being one.
  */
-export const PAGES_SUB_TABS = [...LEGACY_PAGE_SECTIONS, 'backstage', 'history', 'copy'] as const;
+export const PAGES_SUB_TABS = [...LEGACY_PAGE_SECTIONS, 'backstage', 'history'] as const;
 
 /**
  * Pages sub-tabs that were retired because the page is now edited where it
  * appears (on-page editing, lib/pageEdit.ts), and the page an old link to
  * the tab should open instead.
+ *
+ * Site copy (`copy`) was a sub-tab from 10 to 16 Dec 2026 and is not here: it
+ * listed every page, so an old link to it has no one page to open, and lands
+ * on Pages like any unknown sub-tab.
  *
  * `donate` was a Pages sub-tab from 3 to 4 Dec 2026. Same promise as the rest
  * of this file: a link to it keeps going somewhere useful, here the page

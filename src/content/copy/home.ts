@@ -6,6 +6,7 @@ export const HOME_COPY: CopyPage = {
   title: 'Home',
   path: '/',
   fields: {
+    'marquee.photo': { label: 'Marquee photo', kind: 'image', default: '' },
     'marquee.title': { label: 'Marquee headline, first line', kind: 'text', default: 'A Century of Stories' },
     'marquee.subtitle': { label: 'Marquee headline, second line', kind: 'text', default: 'Shared on a Single Screen' },
     'marquee.address': { label: 'Marquee address', kind: 'text', default: '508 S Main St · Moscow, ID' },
