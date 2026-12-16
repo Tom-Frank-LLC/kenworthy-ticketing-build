@@ -1,4 +1,4 @@
-import { lazy, Suspense, type CSSProperties } from 'react';
+import { lazy, Suspense, useState, type CSSProperties } from 'react';
 import { ImageUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -62,13 +62,19 @@ export function CopyImage({
   if (field.kind !== 'image') throw new Error(`Copy field "${k}" is not an image.`);
   const page = from ?? ctx.page;
   const img = parseImage(value);
+  // The resized copies come from the render endpoint. If it refuses (staging
+  // has none), show the uploaded file itself rather than a broken image.
+  const [unresized, setUnresized] = useState<string | null>(null);
+  const plain = img !== null && unresized === img.path;
 
   let picture = null;
   if (img) {
     picture = (
       <img
-        src={ctx.imageSrc(img.path, 1280)}
-        srcSet={ctx.imageSrcSet(img.path)}
+        key={img.path}
+        src={plain ? ctx.imageSrc(img.path) : ctx.imageSrc(img.path, 1280)}
+        srcSet={plain ? undefined : ctx.imageSrcSet(img.path)}
+        onError={() => setUnresized(img.path)}
         sizes={sizes}
         alt={field.decorative ? '' : img.alt}
         className={className}

@@ -17,13 +17,16 @@ const IMAGE_WIDTHS = [768, 1280, 1920] as const;
 
 /**
  * A replacement photograph at `width`, cut by Supabase's render endpoint (as
- * the festival hero and Backstage are). `resize: 'contain'` because the
+ * the festival hero and Backstage are), or the uploaded file itself with no
+ * width. Staging's plan has no render endpoint (403 FeatureNotEnabled, 16 Dec
+ * 2026; production has it), so CopyImage falls back to the file itself. `resize: 'contain'` because the
  * default 'cover', given only a width, squashes the image to that width and
  * keeps its height (see SilentFilmFestival's thumbUrl).
  */
-export function siteImageUrl(path: string, width: number): string {
-  return supabase.storage.from(SITE_IMAGE_BUCKET).getPublicUrl(path, { transform: { width, resize: 'contain', quality: 72 } }).data
-    .publicUrl;
+export function siteImageUrl(path: string, width?: number): string {
+  const bucket = supabase.storage.from(SITE_IMAGE_BUCKET);
+  if (width === undefined) return bucket.getPublicUrl(path).data.publicUrl;
+  return bucket.getPublicUrl(path, { transform: { width, resize: 'contain', quality: 72 } }).data.publicUrl;
 }
 
 export function siteImageSrcSet(path: string): string {

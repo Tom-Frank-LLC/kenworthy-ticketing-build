@@ -104,3 +104,31 @@ date: 2026-12-16
   - The migration is pushed and the bucket exists as declared.
   - surface.sql returns 0 rows.
 - Browser checks on staging: see below.
+
+### In the browser (localhost --mode staging, as superadmin, 16 Dec 2026)
+
+- **About:**
+  - Edit page showed "Change photo" on the background. Uploading a photo
+    previewed it at once.
+  - Save, then reload: the replacement stayed.
+  - Restore original + Save left 0 photo rows in `site_copy`.
+  - No "Also on this page" panel, which is right: every About field is on
+    screen.
+- **Staging has no image render endpoint.** `/render/image` returned 403
+  FeatureNotEnabled there, while production serves it (an existing pass image
+  returned 200). The replacement first showed broken on staging, so
+  `CopyImage` and the preview now fall back to the uploaded file itself when
+  a resized copy fails.
+- **Accessibility:** the panel listed exactly the three fields `LegalDoc`
+  takes as strings: small heading, page title, last-updated date.
+- **Home:**
+  - The "Change photo" button sits clear of the headline.
+  - Saving a new marquee photo with no description was refused: "“Marquee
+    photo”: describe the new photo for people who can’t see it." Then
+    cancelled.
+- **Admin › Pages:**
+  - No Site copy tab.
+  - CollapsibleSection's arrow points down when open and right when
+    collapsed.
+- **Test uploads:** two remain in staging's `site-images` (`about/…`,
+  `home/…`). Nothing points at them.

@@ -36,7 +36,8 @@ export function ImageFieldEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const img = parseImage(value);
-  const preview = img ? siteImageUrl(img.path, 768) : originalSrc;
+  const [unresized, setUnresized] = useState<string | null>(null);
+  const preview = img ? siteImageUrl(img.path, unresized === img.path ? undefined : 768) : originalSrc;
 
   async function choose(file: File | undefined) {
     if (!file) return;
@@ -57,7 +58,11 @@ export function ImageFieldEditor({
     <div className="space-y-3 text-left font-sans text-sm">
       <p className="text-xs uppercase tracking-wider text-accent">{field.label}</p>
       {preview && (
-        <img src={preview} alt="" className="aspect-video w-full rounded border border-border bg-muted object-cover" />
+        <img
+          src={preview}
+          alt=""
+          onError={() => img && setUnresized(img.path)}
+          className="aspect-video w-full rounded border border-border bg-muted object-cover" />
       )}
       <p className="text-muted-foreground">{img ? 'A replacement photo.' : 'The original photo.'}</p>
       <div className="flex flex-wrap gap-2">

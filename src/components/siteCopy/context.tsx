@@ -30,7 +30,8 @@ export interface SiteCopyContextValue {
    * SiteCopyPage, which holds the Supabase client, so this file and the
    * components that read it stay free of it.
    */
-  imageSrc: (path: string, width: number) => string;
+  /** With no width, the uploaded file itself. */
+  imageSrc: (path: string, width?: number) => string;
   imageSrcSet: (path: string) => string;
   /** Set a namespaced value. */
   set: (nsKey: string, value: string) => void;
