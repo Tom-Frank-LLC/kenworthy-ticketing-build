@@ -158,16 +158,26 @@ describe('images', () => {
       'bg.photo': { label: 'Background photo', kind: 'image', default: '', decorative: true },
     },
   };
-  const replaced = stringifyImage({ path: 'pics/hero.photo/1.jpg', alt: 'The marquee at dusk', position: 'top' });
+  const replaced = stringifyImage({ path: 'pics/hero.photo/1.jpg', alt: 'The marquee at dusk', focus: { x: 30, y: 10 } });
 
   it('the original is no replacement; junk reads as the original rather than a broken image', () => {
     expect(parseImage('')).toBeNull();
     expect(parseImage('not json')).toBeNull();
     expect(parseImage('{"alt":"no path"}')).toBeNull();
   });
-  it('round-trips a replacement, and an unknown position reads as the middle', () => {
-    expect(parseImage(replaced)).toEqual({ path: 'pics/hero.photo/1.jpg', alt: 'The marquee at dusk', position: 'top' });
-    expect(parseImage('{"path":"a.jpg","position":"sideways"}')).toEqual({ path: 'a.jpg', alt: '', position: 'center' });
+  it('round-trips a replacement; a missing or junk focus reads as the centre', () => {
+    expect(parseImage(replaced)).toEqual({ path: 'pics/hero.photo/1.jpg', alt: 'The marquee at dusk', focus: { x: 30, y: 10 } });
+    expect(parseImage('{"path":"a.jpg"}')?.focus).toEqual({ x: 50, y: 50 });
+    expect(parseImage('{"path":"a.jpg","focus":{"x":"left","y":5}}')?.focus).toEqual({ x: 50, y: 50 });
+  });
+  it('clamps and rounds the focus to whole percentages', () => {
+    expect(parseImage(stringifyImage({ path: 'a.jpg', alt: '', focus: { x: 120.4, y: -3 } }))?.focus).toEqual({ x: 100, y: 0 });
+    expect(parseImage(stringifyImage({ path: 'a.jpg', alt: '', focus: { x: 33.6, y: 66.4 } }))?.focus).toEqual({ x: 34, y: 66 });
+  });
+  it('reads the first version’s top / center / bottom as a focus', () => {
+    expect(parseImage('{"path":"a.jpg","alt":"","position":"top"}')?.focus).toEqual({ x: 50, y: 0 });
+    expect(parseImage('{"path":"a.jpg","alt":"","position":"bottom"}')?.focus).toEqual({ x: 50, y: 100 });
+    expect(parseImage('{"path":"a.jpg","alt":"","position":"sideways"}')?.focus).toEqual({ x: 50, y: 50 });
   });
   it('stores a replacement; restoring the original deletes the row', () => {
     const live = defaultValues(pics);
@@ -181,7 +191,7 @@ describe('images', () => {
     });
   });
   it('refuses a replacement with no description, unless the photo is decorative', () => {
-    const undescribed = stringifyImage({ path: 'x.jpg', alt: ' ', position: 'center' });
+    const undescribed = stringifyImage({ path: 'x.jpg', alt: ' ', focus: { x: 50, y: 50 } });
     expect(copyProblem(pics, { upsert: [{ key: 'hero.photo', value: undescribed }], remove: [] })).toMatch(/Hero photo.*describe/);
     expect(copyProblem(pics, { upsert: [{ key: 'bg.photo', value: undescribed }], remove: [] })).toBeNull();
     expect(copyProblem(pics, { upsert: [{ key: 'hero.photo', value: replaced }], remove: [] })).toBeNull();

@@ -3,7 +3,7 @@ import { ImageUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useField } from '@/components/siteCopy/Copy';
-import { IMAGE_POSITIONS, parseImage, type CopyPage } from '@/lib/siteCopy';
+import { focusCss, parseImage, type CopyPage } from '@/lib/siteCopy';
 
 // Only admins ever open it, and it brings the Supabase client (to upload), so
 // it is loaded when the popover first opens rather than with the page.
@@ -27,6 +27,17 @@ export interface OriginalImage {
   style?: CSSProperties;
 }
 
+/** The widest file in a srcset ("a.jpg 768w, b.jpg 1920w"), else `src`: what "Crop this photo" starts from. */
+function largest(original: OriginalImage): string {
+  let best = { url: original.src, w: 0 };
+  for (const part of (original.srcSet ?? '').split(',')) {
+    const [url, size] = part.trim().split(/\s+/);
+    const w = parseInt(size ?? '', 10);
+    if (url && w > best.w) best = { url, w };
+  }
+  return best.url;
+}
+
 /**
  * A page's photograph, swappable by admins (Tom, 16 Dec 2026). Draws the
  * original exactly as the page did, or the replacement stored in the page's
@@ -34,8 +45,8 @@ export interface OriginalImage {
  *
  * `className` is shared by both (size, object-cover, opacity). The original's
  * crop was derived for that photograph (see each hero's comments), so it is
- * passed as `original.className`/`style` and a replacement uses the position
- * the admin chose instead.
+ * passed as `original.className`/`style` and a replacement uses the focus
+ * point the admin clicked instead.
  *
  * Nothing is drawn until the page knows whether the photo was replaced, so a
  * replaced hero does not flash the old photograph first. The band behind it
@@ -78,7 +89,7 @@ export function CopyImage({
         sizes={sizes}
         alt={field.decorative ? '' : img.alt}
         className={className}
-        style={{ objectPosition: IMAGE_POSITIONS[img.position].css }}
+        style={{ objectPosition: focusCss(img.focus) }}
         loading={loading}
         fetchPriority={fetchPriority}
         decoding="async"
@@ -122,7 +133,16 @@ export function CopyImage({
               <ImageUp className="mr-1 h-4 w-4" /> Change photo
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-80">
+          <PopoverContent
+            align="end"
+            className="w-80"
+            // The crop dialog opens from inside this popover, in its own
+            // portal. Working in it counts as outside the popover, which
+            // would close the popover and the dialog with it.
+            onInteractOutside={(e) => {
+              if ((e.target as Element | null)?.closest?.('[role="dialog"], [role="alertdialog"]')) e.preventDefault();
+            }}
+          >
             <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
               <ImageFieldEditor
                 page={page}
@@ -130,7 +150,7 @@ export function CopyImage({
                 field={field}
                 value={value}
                 onChange={(v) => ctx.set(nsKey, v)}
-                originalSrc={original.src}
+                originalSrc={largest(original)}
               />
             </Suspense>
           </PopoverContent>
