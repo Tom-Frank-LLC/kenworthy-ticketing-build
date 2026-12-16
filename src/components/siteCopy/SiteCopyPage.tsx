@@ -1,10 +1,14 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { EditPageBar } from '@/components/pageEdit/EditPageBar';
-import { FieldEditor } from '@/components/siteCopy/FieldEditor';
 import { SiteCopyContext, type SiteCopyContextValue } from '@/components/siteCopy/context';
 import { usePageEditing, type PageEditing } from '@/lib/pageEdit';
 import { NO_COPY, copyChanges, defaultValues, namespaced, slice, type CopyPage, type CopyValues } from '@/lib/siteCopy';
 import { saveSiteCopy, siteImageSrcSet, siteImageUrl, useCanEditSiteCopy, useSiteCopy } from '@/lib/siteCopyStore';
+
+// The editors for words not on screen, and through them the photo editor and
+// its crop tool. Only an admin who has pressed Edit page ever sees them, so
+// they load then, not with every public page.
+const FieldEditor = lazy(() => import('@/components/siteCopy/FieldEditor').then((m) => ({ default: m.FieldEditor })));
 
 /**
  * Wraps a public page whose copy comes from the registry (lib/siteCopy.ts).
@@ -139,16 +143,18 @@ export function SiteCopyPage({
                 They save with the rest of the page.
               </p>
             </div>
-            {offScreen.map(({ p, k, field, nsKey }) => (
-              <FieldEditor
-                key={nsKey}
-                page={p}
-                k={k}
-                field={field}
-                value={value.values[nsKey] ?? field.default}
-                onChange={(v) => value.set(nsKey, v)}
-              />
-            ))}
+            <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+              {offScreen.map(({ p, k, field, nsKey }) => (
+                <FieldEditor
+                  key={nsKey}
+                  page={p}
+                  k={k}
+                  field={field}
+                  value={value.values[nsKey] ?? field.default}
+                  onChange={(v) => value.set(nsKey, v)}
+                />
+              ))}
+            </Suspense>
           </div>
         </section>
       )}
