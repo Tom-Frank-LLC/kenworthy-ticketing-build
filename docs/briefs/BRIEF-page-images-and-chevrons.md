@@ -149,3 +149,55 @@ verified: true
   - Home and Concessions show their original photos with no broken images.
   - "Edit page" shows for a superadmin.
 - No photo has been replaced on production.
+
+## Follow-up: crop and focus point (Tom, 16 Dec 2026)
+
+Tom asked whether the uploader could crop or size a photo. It couldn't: sizing
+was automatic, and framing was only Top / Middle / Bottom. Built:
+
+- **Crop before upload:**
+  - Choosing a photo opens the crop tool History and Press already use
+    (`ImageCropDialog`: drag, pinch, scroll or slider zoom, arrow keys).
+  - Two optional props added to it:
+    - `shapes`: "As the photo is" (zoom and move only), 3:2 and 16:9.
+    - `onSkip`: "Use without cropping", which uploads the file untouched
+      rather than re-encoding it.
+  - History and Press pass neither and are unchanged.
+  - A crop is saved as a JPEG at most 2400 wide.
+- **"Crop this photo":** re-crops what is shown now, either the replacement or
+  the bundled original (its widest srcset file). The result is uploaded as a
+  replacement.
+- **Focus point replaces Top / Middle / Bottom:**
+  - Click the spot that must stay in view, or use the arrow keys (5%, or 20%
+    with Shift).
+  - Stored as `focus: {x, y}` in whole percentages and drawn as
+    `object-position: x% y%`. That puts the point on screen at every width:
+    the band is wide on a desktop and tall on a phone, so the two trim
+    different sides.
+  - Small Desktop (3:1) and Phone (3:4) previews show the trim.
+  - A new photo starts centred.
+  - Rows from the first version (`position: top|center|bottom`) still read,
+    though none exist in either environment.
+- **The popover stays open while the crop dialog is up.** The dialog is in
+  its own portal, so working in it counted as clicking outside the popover;
+  `onInteractOutside` now ignores clicks inside a dialog.
+
+### Checked on staging (localhost --mode staging, as superadmin)
+
+- **Rentals, "Crop this photo" on the original:**
+  - The shape buttons appeared; 16:9 plus zoom gave "Use this crop", and the
+    cropped photo uploaded and showed in the hero.
+  - Clicking the left of the photo set the focus to 6% / 57%, and the Phone
+    preview moved to keep "YOU" in view.
+- **A new file:** "Use without cropping" uploaded the original file and reset
+  the focus to the centre.
+- **Save and reload:**
+  - Described the photo, clicked the centre, then pressed ArrowUp twice:
+    50% / 40%.
+  - After Save and a reload, the alt text and `object-position: 50% 40%`
+    were back.
+- **Cleanup:** Restore original + Save left 0 photo rows on staging. The test
+  uploads remain in the bucket, unreferenced.
+- **Tests:** tsc, check:worker and vitest (138 files, 1550 tests) pass. New
+  model tests cover focus parsing, clamping and rounding, and the
+  legacy-position reads.

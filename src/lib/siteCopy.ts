@@ -70,13 +70,29 @@ export interface CopyField {
   decorative?: boolean;
 }
 
-/** Which part of a replacement photograph stays in view when the band crops it. */
-export const IMAGE_POSITIONS = {
-  top: { label: 'Top', css: 'center 0%' },
-  center: { label: 'Middle', css: 'center 50%' },
-  bottom: { label: 'Bottom', css: 'center 100%' },
-} as const;
-export type ImagePosition = keyof typeof IMAGE_POSITIONS;
+/**
+ * The point of a replacement photograph that must stay in view when a band
+ * crops it, as percentages across and down (0–100). Drawn as CSS
+ * `object-position: x% y%`, which lines up that point of the photo with the
+ * same point of the band, so it is on screen at every width: the band is wide
+ * on a desktop and taller than wide on a phone, and crops different sides.
+ */
+export interface ImageFocus {
+  x: number;
+  y: number;
+}
+
+export const CENTRE: ImageFocus = { x: 50, y: 50 };
+
+/**
+ * The first version (16 Dec 2026, before the focus point) stored one of three
+ * positions. Read so a row written then still shows as it did.
+ */
+const LEGACY_POSITIONS: Record<string, ImageFocus> = {
+  top: { x: 50, y: 0 },
+  center: { x: 50, y: 50 },
+  bottom: { x: 50, y: 100 },
+};
 
 /** A replacement photograph, as stored in an `image` field's row. */
 export interface CopyImageValue {
@@ -84,7 +100,15 @@ export interface CopyImageValue {
   path: string;
   /** What the photograph shows, for screen readers. '' for a decorative field. */
   alt: string;
-  position: ImagePosition;
+  focus: ImageFocus;
+}
+
+const pct = (n: unknown): number | null =>
+  typeof n === 'number' && Number.isFinite(n) ? Math.min(100, Math.max(0, Math.round(n))) : null;
+
+/** The CSS for a focus point. */
+export function focusCss(f: ImageFocus): string {
+  return `${f.x}% ${f.y}%`;
 }
 
 /**
@@ -102,13 +126,19 @@ export function parseImage(value: string): CopyImageValue | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.path !== 'string' || !r.path) return null;
-  const position = typeof r.position === 'string' && r.position in IMAGE_POSITIONS ? (r.position as ImagePosition) : 'center';
-  return { path: r.path, alt: typeof r.alt === 'string' ? r.alt : '', position };
+  let focus = CENTRE;
+  const f = r.focus as Record<string, unknown> | undefined;
+  if (f && typeof f === 'object' && pct(f.x) !== null && pct(f.y) !== null) {
+    focus = { x: pct(f.x)!, y: pct(f.y)! };
+  } else if (typeof r.position === 'string' && r.position in LEGACY_POSITIONS) {
+    focus = LEGACY_POSITIONS[r.position];
+  }
+  return { path: r.path, alt: typeof r.alt === 'string' ? r.alt : '', focus };
 }
 
 /** Store a replacement, in the same key order every time so an unchanged one compares equal. */
 export function stringifyImage(img: CopyImageValue): string {
-  return JSON.stringify({ path: img.path, alt: img.alt, position: img.position });
+  return JSON.stringify({ path: img.path, alt: img.alt, focus: { x: pct(img.focus.x) ?? 50, y: pct(img.focus.y) ?? 50 } });
 }
 
 export type CopyListItem = Record<string, string>;

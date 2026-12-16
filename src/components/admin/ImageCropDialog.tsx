@@ -17,10 +17,16 @@ import {
 } from '@/lib/imageCrop';
 
 export interface CropSpec {
-  /** Width ÷ height of the finished image, e.g. 16 / 9. */
+  /** Width ÷ height of the finished image, e.g. 16 / 9. With `shapes`, the shape it opens on. */
   aspect: number;
   /** The widest the finished image is saved, in pixels. */
   maxWidth: number;
+  /**
+   * Shapes to choose between, for a photo that has no one right shape (a page
+   * header, which is wide on a desktop and tall on a phone). `'photo'` is the
+   * photo's own shape: zoom and move only. The first is the one it opens on.
+   */
+  shapes?: { label: string; aspect: number | 'photo' }[];
 }
 
 interface Props {
@@ -31,6 +37,8 @@ interface Props {
   /** Called with the cropped JPEG. The dialog stays open, busy, until it resolves. */
   onDone: (blob: Blob) => Promise<void> | void;
   onCancel: () => void;
+  /** Offers "Use without cropping", which hands back no crop at all. */
+  onSkip?: () => Promise<void> | void;
 }
 
 const JPEG_QUALITY = 0.85;
@@ -50,7 +58,7 @@ const JPEG_QUALITY = 0.85;
  * already on the site can only keep part of what is there. To zoom out further
  * than that, upload the original again.
  */
-export function ImageCropDialog({ src, spec, title = 'Crop photo', onDone, onCancel }: Props) {
+export function ImageCropDialog({ src, spec, title = 'Crop photo', onDone, onCancel, onSkip }: Props) {
   const [busy, setBusy] = useState(false);
   return (
     <Dialog open={!!src} onOpenChange={(open) => !open && !busy && onCancel()}>
@@ -65,7 +73,16 @@ export function ImageCropDialog({ src, spec, title = 'Crop photo', onDone, onCan
             starts centred at the widest crop and the frame is measured once
             the dialog's content (a portal) is actually in the page. */}
         {src && (
-          <CropEditor key={src} src={src} spec={spec} onDone={onDone} onCancel={onCancel} busy={busy} setBusy={setBusy} />
+          <CropEditor
+            key={src}
+            src={src}
+            spec={spec}
+            onDone={onDone}
+            onCancel={onCancel}
+            onSkip={onSkip}
+            busy={busy}
+            setBusy={setBusy}
+          />
         )}
       </DialogContent>
     </Dialog>
@@ -77,6 +94,7 @@ function CropEditor({
   spec,
   onDone,
   onCancel,
+  onSkip,
   busy,
   setBusy,
 }: {
@@ -84,6 +102,7 @@ function CropEditor({
   spec: CropSpec;
   onDone: Props['onDone'];
   onCancel: () => void;
+  onSkip?: Props['onSkip'];
   busy: boolean;
   setBusy: (b: boolean) => void;
 }) {
@@ -96,6 +115,9 @@ function CropEditor({
   const [saveError, setSaveError] = useState<string | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchStart = useRef<{ dist: number; zoom: number } | null>(null);
+  const [shape, setShape] = useState(0);
+  const chosen = spec.shapes?.[shape]?.aspect;
+  const aspect = chosen === 'photo' ? (image ? image.w / image.h : spec.aspect) : (chosen ?? spec.aspect);
 
   // The canvas can only export a photo the browser fetched with CORS. An image
   // already on the page (the preview) sits in the browser's cache from a
@@ -139,14 +161,14 @@ function CropEditor({
     if (!box) return;
     const measure = () => {
       const maxH = Math.min(window.innerHeight * 0.55, 560);
-      const w = Math.min(box.clientWidth, maxH * spec.aspect);
-      setFrame({ w, h: w / spec.aspect });
+      const w = Math.min(box.clientWidth, maxH * aspect);
+      setFrame({ w, h: w / aspect });
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(box);
     return () => ro.disconnect();
-  }, [spec.aspect]);
+  }, [aspect]);
 
   const ready = !!image && frame.w > 0;
   const update = useCallback(
@@ -230,7 +252,7 @@ function CropEditor({
     setSaveError(null);
     try {
       const r = sourceRect(crop, image, frame);
-      const out = outputSize(r.sw, spec.aspect, spec.maxWidth);
+      const out = outputSize(r.sw, aspect, spec.maxWidth);
       const canvas = document.createElement('canvas');
       canvas.width = out.w;
       canvas.height = out.h;
@@ -261,8 +283,42 @@ function CropEditor({
 
   const p = ready ? placement(crop, image!, frame) : null;
 
+  async function skip() {
+    if (!onSkip) return;
+    setBusy(true);
+    setSaveError(null);
+    try {
+      await onSkip();
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'The image could not be saved.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <>
+      {spec.shapes && spec.shapes.length > 1 && (
+        <div role="group" aria-label="Shape" className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-muted-foreground">Shape:</span>
+          {spec.shapes.map((sh, i) => (
+            <Button
+              key={sh.label}
+              type="button"
+              size="sm"
+              variant={i === shape ? 'default' : 'outline'}
+              aria-pressed={i === shape}
+              onClick={() => {
+                setShape(i);
+                setCrop(INITIAL_CROP);
+              }}
+              disabled={busy}
+            >
+              {sh.label}
+            </Button>
+          ))}
+        </div>
+      )}
       <div ref={frameBoxRef} className="w-full flex justify-center">
         <div
           data-crop-frame
@@ -335,6 +391,11 @@ function CropEditor({
         <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>
           Cancel
         </Button>
+        {onSkip && (
+          <Button type="button" variant="outline" onClick={() => void skip()} disabled={busy}>
+            Use without cropping
+          </Button>
+        )}
         <Button type="button" onClick={save} disabled={!ready || busy}>
           {busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
           Use this crop
