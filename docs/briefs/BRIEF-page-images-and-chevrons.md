@@ -4,7 +4,7 @@ title: Page photos swappable from Edit page; Site copy admin tab removed; one ru
 status: shipped
 track: feature
 date: 2026-12-16
-shipped_in: ["#489", "#491"]
+shipped_in: ["#489", "#491", "#493"]
 shipped_at: 2026-12-16
 verified: true
 ---
@@ -211,7 +211,11 @@ was automatic, and framing was only Top / Middle / Bottom. Built:
     loaded the original header into the crop tool from a blob URL, so the
     production CSP allows it. It offered the three shapes.
   - Cancelled; nothing was saved.
-- **Follow-up:** the crop dialog ships in the main bundle, not only to
-  editors. `FieldEditor`, imported by `SiteCopyPage`, imports
-  `ImageFieldEditor` statically. A lazy import there would keep it out of
-  public page loads.
+- **Follow-up, done the same day (#493):** the crop dialog had shipped in
+  the main bundle, because `SiteCopyPage` imported `FieldEditor`, and through
+  it `ImageFieldEditor`, statically. `FieldEditor` is lazy now.
+  - Main entry: 1,223,868 → 1,201,505 bytes (gzip 379,449 → 372,234).
+  - Production Worker `c6f30338`, rollback `1e0f7df3`.
+  - Live, on /calendar as superadmin: the `ImageCropDialog` chunk was not
+    fetched on page load, was fetched when "Crop this photo" was pressed, and
+    opened the photo. Nothing was saved.
