@@ -64,6 +64,7 @@ const TicketScanner = lazyWithRecovery(() => import("./pages/staff/TicketScanner
 const PrintQrs = lazyWithRecovery(() => import("./pages/staff/PrintQrs"));
 const TodaysProgram = lazyWithRecovery(() => import("./pages/staff/TodaysProgram"));
 const ProgramPage = lazyWithRecovery(() => import("./pages/Program"));
+const NewsletterPage = lazyWithRecovery(() => import("./pages/Newsletter"));
 
 const AdminDashboard = lazyWithRecovery(() => import("./pages/admin/AdminDashboard"));
 const MovieForm = lazyWithRecovery(() => import("./pages/admin/MovieForm"));
@@ -190,6 +191,8 @@ const App = () => (
                   {/* Today's Program. Unlisted: reached by the QR code in the
                       house, never linked from the site. BRIEF-todays-program.md. */}
                   <Route path="/program" element={<ProgramPage />} />
+                  {/* The live newsletter; the home page popup links here. BRIEF-newsletter-popup.md. */}
+                  <Route path="/newsletter" element={<NewsletterPage />} />
                   <Route path="/rental-request" element={<RentalRequest />} />
                   <Route path="/rentals" element={<Rentals />} />
                   <Route path="/donate" element={<Donate />} />

@@ -13,7 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { UndeliveredOrdersCard } from '@/components/admin/UndeliveredOrdersCard';
 import { MarqueeFrame } from '@/components/MarqueeFrame';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Globe, Film, Plus, Calendar, Ticket, Edit, Trash2, Music, PartyPopper, BarChart3, UtensilsCrossed, CreditCard, Download, Users, Wallet, KeyRound, FileText, UsersRound, Handshake, History, Disc, Search, X, ChevronLeft, ChevronRight, Mail, Heart, Eye, Building2, Briefcase, Newspaper, Martini, Archive, Store, Receipt, Lock, LockOpen, Star, Bell, Tag
+import { Globe, Film, Plus, Calendar, Ticket, Edit, Trash2, Music, PartyPopper, BarChart3, UtensilsCrossed, CreditCard, Download, Users, Wallet, KeyRound, FileText, UsersRound, Handshake, History, Disc, Search, X, ChevronLeft, ChevronRight, Mail, Heart, Eye, Building2, Briefcase, Newspaper, Martini, Archive, Store, Receipt, Lock, LockOpen, Star, Bell, Tag, ScrollText
 } from 'lucide-react';
 import { ProductionDetailDrawer } from '@/components/ProductionDetailDrawer';
 import { AttendeeSheet } from '@/components/admin/AttendeeSheet';
@@ -79,6 +79,7 @@ const PromoCodesTab = lazyWithRecovery(() => import('@/components/admin/PromoCod
 const MailchimpTab = lazyWithRecovery(() => import('@/components/admin/MailchimpTab'));
 const LglTab = lazyWithRecovery(() => import('@/components/admin/LglTab'));
 const NotificationsTab = lazyWithRecovery(() => import('@/components/admin/NotificationsTab'));
+const NewslettersTab = lazyWithRecovery(() => import('@/components/admin/NewslettersTab'));
 const HiringTab = lazyWithRecovery(() => import('@/components/admin/HiringTab'));
 const PressTab = lazyWithRecovery(() => import('@/components/admin/PressTab'));
 const BackstageTab = lazyWithRecovery(() => import('@/components/admin/BackstageTab'));
@@ -890,6 +891,9 @@ export default function AdminDashboard() {
               label: 'Site',
               tabs: [
                 { value: 'pages', label: 'Pages', icon: Globe, show: isAdmin },
+                /* The newsletter at /newsletter and its home page popup.
+                   BRIEF-newsletter-popup.md. */
+                { value: 'newsletters', label: 'Newsletters', icon: ScrollText, show: isAdmin },
                 /* Who inside the building is emailed about what. Under Site
                    rather than Operations because it is configuration of the
                    site's behaviour, not a queue anyone works through. */
@@ -1706,6 +1710,14 @@ export default function AdminDashboard() {
           <TabsContent value="lgl" className="space-y-6">
             <Suspense fallback={<TabFallback />}>
               <LglTab />
+            </Suspense>
+          </TabsContent>
+        )}
+
+        {isAdmin && (
+          <TabsContent value="newsletters" className="space-y-6">
+            <Suspense fallback={<TabFallback />}>
+              <NewslettersTab />
             </Suspense>
           </TabsContent>
         )}
