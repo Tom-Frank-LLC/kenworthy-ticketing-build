@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { popupDue, popupHeading, type PopupCandidate } from './newsletter';
+import { DEFAULT_POPUP_DESCRIPTION, popupDescription, popupDue, popupHeading, type PopupCandidate } from './newsletter';
 
 const live: PopupCandidate = { id: 'n1', is_live: true, popup: true, popup_until: null, pageCount: 6 };
 const none = { dismissedId: null, seenId: null };
@@ -41,5 +41,16 @@ describe('popupHeading', () => {
     );
     expect(popupHeading({ title: '100 Year Anniversary Letter', popup_heading: null })).toBe('100 Year Anniversary Letter');
     expect(popupHeading({ title: '100 Year Anniversary Letter', popup_heading: '  ' })).toBe('100 Year Anniversary Letter');
+  });
+});
+
+describe('popupDescription', () => {
+  it('fills in the page count', () => {
+    expect(popupDescription(DEFAULT_POPUP_DESCRIPTION, 6)).toBe('Our letter to the community, 6 pages.');
+    expect(popupDescription('{pages} pages, {pages} smiles', 2)).toBe('2 pages, 2 smiles');
+  });
+
+  it('is empty, so hidden, when emptied', () => {
+    expect(popupDescription('  ', 6)).toBe('');
   });
 });

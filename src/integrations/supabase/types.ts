@@ -1920,6 +1920,8 @@ export type Database = {
           popup: boolean
           popup_until: string | null
           popup_heading: string | null
+          popup_eyebrow: string
+          popup_description: string
           read_label: string
           title: string
           uploaded_by: string | null
@@ -1934,6 +1936,8 @@ export type Database = {
           popup?: boolean
           popup_until?: string | null
           popup_heading?: string | null
+          popup_eyebrow?: string
+          popup_description?: string
           read_label?: string
           title: string
           uploaded_by?: string | null
@@ -1948,6 +1952,8 @@ export type Database = {
           popup?: boolean
           popup_until?: string | null
           popup_heading?: string | null
+          popup_eyebrow?: string
+          popup_description?: string
           read_label?: string
           title?: string
           uploaded_by?: string | null

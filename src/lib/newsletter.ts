@@ -12,9 +12,18 @@ export const NEWSLETTER_PATH = '/newsletter';
 
 /** The columns the public reads (and the only ones anon is granted). */
 export const NEWSLETTER_PUBLIC_COLUMNS =
-  'id, title, pdf_path, pages, is_live, popup, popup_until, popup_heading, read_label';
+  'id, title, pdf_path, pages, is_live, popup, popup_until, popup_eyebrow, popup_heading, popup_description, read_label';
 
 export const DEFAULT_READ_LABEL = 'Read the letter';
+
+/** The database defaults (20261217194745), for the admin's "put the original back". */
+export const DEFAULT_POPUP_EYEBROW = 'From the Kenworthy';
+export const DEFAULT_POPUP_DESCRIPTION = 'Our letter to the community, {pages} pages.';
+
+/** The line under the popup's heading, with {pages} filled in. Empty: not shown. */
+export function popupDescription(text: string, pages: number): string {
+  return text.replace(/\{pages\}/g, String(pages)).trim();
+}
 
 /** The popup's heading: its own wording, or the title when none was set. */
 export function popupHeading(n: { title: string; popup_heading: string | null }): string {

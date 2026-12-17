@@ -239,13 +239,17 @@ SELECT test.check('a page id outside the allowed shape is refused', 'ERR 23514*'
 SELECT test.check('anon sees only the live newsletter', 'Letter 2026',
   test.probe('anon', NULL, 'SELECT string_agg(title, '','') FROM public.newsletters'));
 SELECT test.check('anon reads the columns the popup selects', '2027-01-31',
-  test.probe('anon', NULL, 'SELECT popup_until::text FROM (SELECT id, title, pdf_path, pages, is_live, popup, popup_until, popup_heading, read_label FROM public.newsletters WHERE is_live) x'));
+  test.probe('anon', NULL, 'SELECT popup_until::text FROM (SELECT id, title, pdf_path, pages, is_live, popup, popup_until, popup_heading, read_label, popup_eyebrow, popup_description FROM public.newsletters WHERE is_live) x'));
 SELECT test.check('anon uploaded_by refused', 'ERR 42501*',
   test.probe('anon', NULL, 'SELECT uploaded_by::text FROM public.newsletters LIMIT 1'));
 SELECT test.check('anon reads the popup wording, defaults included', 'Letter 2026|Read the letter',
   test.probe('anon', NULL, $$SELECT coalesce(popup_heading, title) || '|' || read_label FROM public.newsletters WHERE is_live$$));
 SELECT test.check('staff cannot change the popup wording', '0',
   test.probe('authenticated', :'C1', $$WITH u AS (UPDATE public.newsletters SET popup_heading = 'x' RETURNING 1) SELECT count(*)::text FROM u$$));
+SELECT test.check('anon reads the popup lines, defaults included', 'From the Kenworthy|Our letter to the community, {pages} pages.',
+  test.probe('anon', NULL, $$SELECT popup_eyebrow || '|' || popup_description FROM public.newsletters WHERE is_live$$));
+SELECT test.check('admin can hide the small heading', '1',
+  test.probe('authenticated', :'D1', $$WITH u AS (UPDATE public.newsletters SET popup_eyebrow = '' WHERE is_live RETURNING 1) SELECT count(*)::text FROM u$$));
 SELECT test.check('an empty button label is refused', 'ERR 23514*',
   test.probe('authenticated', :'D1', $$UPDATE public.newsletters SET read_label = ' ' WHERE is_live RETURNING id::text$$));
 SELECT test.check('buyer session sees only the live newsletter', '1',

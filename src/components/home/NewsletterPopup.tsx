@@ -4,11 +4,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import {
   NEWSLETTER_BUCKET,
   NEWSLETTER_PATH,
   NEWSLETTER_PUBLIC_COLUMNS,
+  popupDescription,
   popupDue,
   popupHeading,
   popupMemory,
@@ -17,8 +18,12 @@ import { parsePages, type ProgramPage } from '@/lib/showProgram';
 
 export interface PopupNewsletter {
   id: string;
+  /** The small line above the heading; empty hides it. */
+  eyebrow: string;
   /** The popup's heading (popup_heading, or the title). */
   heading: string;
+  /** The line under the heading, {pages} already filled; empty hides it. */
+  description: string;
   readLabel: string;
   pages: ProgramPage[];
 }
@@ -47,14 +52,23 @@ export function NewsletterDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose(forever)}>
-      {/* One heading and nothing else above the page: Tom, 17 Dec 2026. The
-          words are the newsletter's own (popup_heading), edited under
-          Admin › Site › Newsletters. No description, so Radix is told so. */}
+      {/* Every line here is the newsletter's own wording, edited under
+          Admin › Site › Newsletters › Edit. An emptied line is not shown. */}
       <DialogContent
-        aria-describedby={undefined}
+        // With no description line, tell Radix there is none; with one, let it
+        // link the description itself (an explicit undefined would unlink it).
+        {...(newsletter.description ? {} : { 'aria-describedby': undefined })}
         className="max-h-[92dvh] w-[calc(100%-2rem)] max-w-md grid-rows-[auto_minmax(0,1fr)_auto] gap-3 overflow-hidden rounded-lg p-4 sm:p-5"
       >
-        <DialogTitle className="pr-10 font-display text-2xl leading-tight">{newsletter.heading}</DialogTitle>
+        <div className="space-y-1 pr-10">
+          {newsletter.eyebrow && (
+            <p className="text-sm font-semibold uppercase tracking-wider text-primary">{newsletter.eyebrow}</p>
+          )}
+          <DialogTitle className="font-display text-2xl leading-tight">{newsletter.heading}</DialogTitle>
+          {newsletter.description && (
+            <DialogDescription className="text-foreground">{newsletter.description}</DialogDescription>
+          )}
+        </div>
 
         {/* The first page, cropped to what fits: it is an invitation to read,
             not the reading. The whole letter is one click away, with the PDF
@@ -126,7 +140,14 @@ export function NewsletterPopup() {
         { dismissedId: popupMemory.dismissedId(), seenId: popupMemory.seenId() },
       );
       if (!due) return;
-      setNewsletter({ id: data.id, heading: popupHeading(data), readLabel: data.read_label, pages });
+      setNewsletter({
+        id: data.id,
+        eyebrow: data.popup_eyebrow.trim(),
+        heading: popupHeading(data),
+        description: popupDescription(data.popup_description, pages.length),
+        readLabel: data.read_label,
+        pages,
+      });
       setOpen(true);
     })();
     return () => {

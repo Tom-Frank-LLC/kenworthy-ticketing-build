@@ -6,6 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Download } from 'lucide-react';
 import { NEWSLETTER_BUCKET, NEWSLETTER_PUBLIC_COLUMNS } from '@/lib/newsletter';
 import { parsePages, type ProgramPage } from '@/lib/showProgram';
+import { Copy } from '@/components/siteCopy/Copy';
+import { SiteCopyPage } from '@/components/siteCopy/SiteCopyPage';
+import { NEWSLETTER_COPY } from '@/content/copy/newsletter';
 
 interface LoadedNewsletter {
   id: string;
@@ -30,6 +33,9 @@ const publicUrl = (path: string) => supabase.storage.from(NEWSLETTER_BUCKET).get
  * bottom, as /program shows a program, because scrolling is how a phone reads;
  * the PDF is offered beside them for zooming, printing, and screen readers,
  * since text inside an image is invisible to them.
+ *
+ * The page's own words are site copy (src/content/copy/newsletter.ts), edited
+ * with "Edit page" like every public page; the newsletter's title is its row's.
  *
  * `?preview=<id>` shows a newsletter that is not live, to admins only (the row
  * policy hides it from anyone else, who get the live one).
@@ -84,7 +90,9 @@ export default function NewsletterPage() {
         path="/newsletter"
         noindex
       />
-      <NewsletterBody state={state} onRetry={load} />
+      <SiteCopyPage page={NEWSLETTER_COPY}>
+        <NewsletterBody state={state} onRetry={load} />
+      </SiteCopyPage>
     </>
   );
 }
@@ -93,7 +101,7 @@ function NewsletterBody({ state, onRetry }: { state: State; onRetry: () => void 
   if (state.kind === 'loading') {
     return (
       <div className="container py-16 text-center text-muted-foreground" role="status">
-        Loading the newsletter…
+        <Copy k="loading" />
       </div>
     );
   }
@@ -101,9 +109,9 @@ function NewsletterBody({ state, onRetry }: { state: State; onRetry: () => void 
   if (state.kind === 'error') {
     return (
       <div className="container max-w-xl py-16 text-center space-y-4">
-        <h1 className="font-display text-3xl font-bold">Newsletter</h1>
+        <Copy k="heading" as="h1" className="font-display text-3xl font-bold" />
         <p className="text-muted-foreground" role="alert">
-          The newsletter couldn&rsquo;t be loaded. Check your connection and try again.
+          <Copy k="error" />
         </p>
         <Button onClick={onRetry}>Try again</Button>
       </div>
@@ -113,10 +121,12 @@ function NewsletterBody({ state, onRetry }: { state: State; onRetry: () => void 
   if (state.kind === 'none') {
     return (
       <div className="container max-w-xl py-16 text-center space-y-4">
-        <h1 className="font-display text-3xl font-bold">Newsletter</h1>
-        <p className="text-muted-foreground">There&rsquo;s no newsletter posted right now.</p>
+        <Copy k="heading" as="h1" className="font-display text-3xl font-bold" />
+        <Copy k="empty" as="p" className="text-muted-foreground" />
         <Button variant="outline" asChild>
-          <Link to="/calendar">See what&rsquo;s on</Link>
+          <Link to="/calendar">
+            <Copy k="calendar_link" />
+          </Link>
         </Button>
       </div>
     );
@@ -133,18 +143,15 @@ function NewsletterBody({ state, onRetry }: { state: State; onRetry: () => void 
         </p>
       )}
       <header className="space-y-2">
-        <p className="text-sm font-semibold uppercase tracking-wider text-primary">From the Kenworthy</p>
+        <Copy k="eyebrow" as="p" className="text-sm font-semibold uppercase tracking-wider text-primary" />
         <h1 className="font-display text-3xl sm:text-4xl font-bold">{newsletter.title}</h1>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-          <span>
-            {total} {total === 1 ? 'page' : 'pages'}
-            {total > 1 ? ' — scroll down to read on.' : '.'} Pinch or zoom to enlarge.
-          </span>
+          <Copy k="reading_hint" vars={{ pages: String(total) }} />
           {newsletter.pdfPath && (
             <Button variant="outline" size="sm" asChild>
               <a href={publicUrl(newsletter.pdfPath)} target="_blank" rel="noopener noreferrer">
                 <Download className="h-4 w-4 mr-1" aria-hidden />
-                PDF (for printing and screen readers)
+                <Copy k="pdf_label" />
               </a>
             </Button>
           )}

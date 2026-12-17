@@ -75,6 +75,26 @@ Tom's choices:
 - **The heading is in Anton, which the site shows in capitals.** So it reads
   "OUR END OF YEAR LETTER", like every display heading.
 
+### Revision 2: every word editable (Tom, 17 Dec 2026)
+
+Tom asked to bring back the popup's small heading and the line under it, as
+editable text, and asked where the rest of /newsletter's words are edited.
+
+- **Popup lines, per newsletter** (migration `20261217194745`):
+  - `popup_eyebrow` defaults to "From the Kenworthy".
+  - `popup_description` defaults to "Our letter to the community, {pages}
+    pages."; `{pages}` is filled in when shown.
+  - Emptying either one hides that line.
+  - Admin › Newsletters › **Edit** now holds the title and all four popup lines,
+    top to bottom, with "Put the original back".
+- **The /newsletter page's own words are site copy**
+  (`src/content/copy/newsletter.ts`), edited on the page with **Edit page**:
+  - the small heading and the line under the title (with `{pages}`);
+  - the PDF button;
+  - the empty, error and loading messages, and the calendar button.
+- **The page's title is the newsletter's own**, edited under Edit in admin, not
+  site copy.
+
 ## Design decisions
 
 - **Same storage shape as Today's Program.**
@@ -129,7 +149,7 @@ Tom's choices:
     - A second live row is refused (23505), and empty `pages` is refused.
   - The only failure is the pre-existing, unrelated L55
     (`get_rental_request_by_token` returns 19 columns where the test expects 15).
-- **Migrations `20261217182218_newsletters` and `20261217192526_newsletter_popup_wording`** were pushed to staging, and
+- **Migrations `20261217182218_newsletters`, `20261217192526_newsletter_popup_wording` and `20261217194745_newsletter_popup_lines`** were pushed to staging, and
   surface.sql against staging returns 0 rows.
 - **In the browser** (dev server `--mode staging`, as superadmin):
   - The real 16 MB Canva PDF uploaded and went live in 16 s, giving 6 pages

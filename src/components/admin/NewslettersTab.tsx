@@ -16,7 +16,15 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { toast } from 'sonner';
 import { checkPagedFiles, uploadPagedDocument } from '@/lib/pagedUpload';
 import { PROGRAM_ACCEPT, parsePages, sortByFileName, titleFromFileName, type ProgramPage } from '@/lib/showProgram';
-import { DEFAULT_READ_LABEL, NEWSLETTER_BUCKET, NEWSLETTER_PATH, popupHeading } from '@/lib/newsletter';
+import {
+  DEFAULT_POPUP_DESCRIPTION,
+  DEFAULT_POPUP_EYEBROW,
+  DEFAULT_READ_LABEL,
+  NEWSLETTER_BUCKET,
+  NEWSLETTER_PATH,
+  popupDescription,
+  popupHeading,
+} from '@/lib/newsletter';
 import { venueDayKey, formatPlainDate } from '@/lib/datetime';
 import { NewsletterDialog } from '@/components/home/NewsletterPopup';
 
@@ -28,7 +36,9 @@ interface NewsletterRow {
   is_live: boolean;
   popup: boolean;
   popup_until: string | null;
+  popup_eyebrow: string;
   popup_heading: string | null;
+  popup_description: string;
   read_label: string;
   last_live_at: string | null;
   created_at: string;
@@ -67,7 +77,7 @@ export default function NewslettersTab() {
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from('newsletters')
-      .select('id, title, pdf_path, pages, is_live, popup, popup_until, popup_heading, read_label, last_live_at, created_at')
+      .select('id, title, pdf_path, pages, is_live, popup, popup_until, popup_eyebrow, popup_heading, popup_description, read_label, last_live_at, created_at')
       .order('is_live', { ascending: false })
       .order('created_at', { ascending: false });
     if (error) toast.error(error.message);
@@ -187,7 +197,7 @@ export default function NewslettersTab() {
   };
 
   /** Title, popup heading and button label, edited after upload. */
-  const saveWording = async (row: NewsletterRow, next: { title: string; popup_heading: string | null; read_label: string }) => {
+  const saveWording = async (row: NewsletterRow, next: Wording) => {
     setBusyId(row.id);
     try {
       const { data, error } = await supabase.from('newsletters').update(next).eq('id', row.id).select('id');
@@ -233,6 +243,8 @@ export default function NewslettersTab() {
           </a>
           , and the home page offers it in a popup. Visitors can tick &ldquo;Don&rsquo;t show this again&rdquo;;
           otherwise it appears once per visit. A newly uploaded newsletter is offered again to everyone.
+          A newsletter&rsquo;s title and popup wording are under Edit; the rest of /newsletter&rsquo;s words are
+          edited on that page with &ldquo;Edit page&rdquo;.
         </p>
       </div>
 
@@ -305,7 +317,8 @@ export default function NewslettersTab() {
               onChange={(e) => setHeading(e.target.value)}
             />
             <p className="text-sm text-muted-foreground">
-              The only words above the picture in the home page popup. Left blank, the title is used.
+              The popup&rsquo;s main heading. Left blank, the title is used. Every line of the popup can be
+              changed afterwards with Edit.
             </p>
           </div>
 
@@ -401,7 +414,14 @@ export default function NewslettersTab() {
 
       {previewing && (
         <NewsletterDialog
-          newsletter={{ id: previewing.id, heading: popupHeading(previewing), readLabel: previewing.read_label, pages: previewing.pages }}
+          newsletter={{
+            id: previewing.id,
+            eyebrow: previewing.popup_eyebrow.trim(),
+            heading: popupHeading(previewing),
+            description: popupDescription(previewing.popup_description, previewing.pages.length),
+            readLabel: previewing.read_label,
+            pages: previewing.pages,
+          }}
           open
           onClose={() => setPreviewing(null)}
         />
@@ -529,6 +549,19 @@ function LiveNewsletter({
   );
 }
 
+interface Wording {
+  title: string;
+  popup_eyebrow: string;
+  popup_heading: string | null;
+  popup_description: string;
+  read_label: string;
+}
+
+/**
+ * Everything a newsletter says, in one place: its title (the /newsletter
+ * page's heading) and each line of the home page popup. The rest of the
+ * /newsletter page's words are site copy, edited there with "Edit page".
+ */
 function EditWording({
   row,
   busy,
@@ -538,10 +571,12 @@ function EditWording({
   row: NewsletterRow;
   busy: boolean;
   onCancel: () => void;
-  onSave: (next: { title: string; popup_heading: string | null; read_label: string }) => void;
+  onSave: (next: Wording) => void;
 }) {
   const [title, setTitle] = useState(row.title);
+  const [eyebrow, setEyebrow] = useState(row.popup_eyebrow);
   const [heading, setHeading] = useState(row.popup_heading ?? '');
+  const [description, setDescription] = useState(row.popup_description);
   const [label, setLabel] = useState(row.read_label);
 
   const submit = () => {
@@ -551,19 +586,27 @@ function EditWording({
     }
     onSave({
       title: title.trim(),
+      popup_eyebrow: eyebrow.trim(),
       popup_heading: heading.trim() || null,
+      popup_description: description.trim(),
       read_label: label.trim() || DEFAULT_READ_LABEL,
     });
   };
 
+  const restore = (set: (v: string) => void, value: string) => (
+    <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => set(value)}>
+      Put the original back
+    </Button>
+  );
+
   return (
     <Dialog open onOpenChange={(o) => !o && onCancel()}>
-      <DialogContent aria-describedby={undefined}>
+      <DialogContent aria-describedby={undefined} className="max-h-[92dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Edit wording</DialogTitle>
         </DialogHeader>
         <form
-          className="space-y-4"
+          className="space-y-5"
           onSubmit={(e) => {
             e.preventDefault();
             submit();
@@ -572,29 +615,63 @@ function EditWording({
           <div className="space-y-1">
             <Label htmlFor="edit-newsletter-title">Title</Label>
             <Input id="edit-newsletter-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
-            <p className="text-sm text-muted-foreground">Shown at the top of {NEWSLETTER_PATH} and in this list.</p>
+            <p className="text-sm text-muted-foreground">
+              The heading of {NEWSLETTER_PATH}, and its name in this list. The page&rsquo;s other words are edited
+              on the page itself, with &ldquo;Edit page&rdquo;.
+            </p>
           </div>
-          <div className="space-y-1">
-            <Label htmlFor="edit-newsletter-heading">Popup heading</Label>
-            <Input
-              id="edit-newsletter-heading"
-              value={heading}
-              maxLength={200}
-              placeholder={title || 'e.g. Our End of Year letter'}
-              onChange={(e) => setHeading(e.target.value)}
-            />
-            <p className="text-sm text-muted-foreground">Left blank, the popup shows the title.</p>
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="edit-newsletter-label">Popup button</Label>
-            <Input
-              id="edit-newsletter-label"
-              value={label}
-              maxLength={60}
-              placeholder={DEFAULT_READ_LABEL}
-              onChange={(e) => setLabel(e.target.value)}
-            />
-          </div>
+
+          <fieldset className="space-y-4 border-t border-border pt-4">
+            <legend className="pt-4 font-semibold">Home page popup, top to bottom</legend>
+            <div className="space-y-1">
+              <Label htmlFor="edit-newsletter-eyebrow">Small heading</Label>
+              <Input
+                id="edit-newsletter-eyebrow"
+                value={eyebrow}
+                maxLength={80}
+                onChange={(e) => setEyebrow(e.target.value)}
+              />
+              <p className="text-sm text-muted-foreground">
+                Leave empty to hide it.{' '}
+                {eyebrow !== DEFAULT_POPUP_EYEBROW && restore(setEyebrow, DEFAULT_POPUP_EYEBROW)}
+              </p>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="edit-newsletter-heading">Heading</Label>
+              <Input
+                id="edit-newsletter-heading"
+                value={heading}
+                maxLength={200}
+                placeholder={title || 'e.g. Our End of Year letter'}
+                onChange={(e) => setHeading(e.target.value)}
+              />
+              <p className="text-sm text-muted-foreground">Left empty, the popup shows the title.</p>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="edit-newsletter-description">Line under the heading</Label>
+              <Input
+                id="edit-newsletter-description"
+                value={description}
+                maxLength={300}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+              <p className="text-sm text-muted-foreground">
+                {'{pages}'} becomes the number of pages ({row.pages.length}). Leave empty to hide it.{' '}
+                {description !== DEFAULT_POPUP_DESCRIPTION && restore(setDescription, DEFAULT_POPUP_DESCRIPTION)}
+              </p>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="edit-newsletter-label">Button</Label>
+              <Input
+                id="edit-newsletter-label"
+                value={label}
+                maxLength={60}
+                placeholder={DEFAULT_READ_LABEL}
+                onChange={(e) => setLabel(e.target.value)}
+              />
+            </div>
+          </fieldset>
+
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={onCancel}>
               Cancel
