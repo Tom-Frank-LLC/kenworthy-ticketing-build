@@ -5,7 +5,7 @@
 > change a brief's frontmatter and re-run the script. Schema:
 > [`briefs/.frontmatter-schema.md`](briefs/.frontmatter-schema.md).
 
-**175 briefs** — 154 shipped, 7 built, 12 open, 0 needs triage, 2 closed.
+**175 briefs** — 155 shipped, 7 built, 11 open, 0 needs triage, 2 closed.
 
 ## Built, not deployed
 
@@ -27,7 +27,6 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 - `P2` **Comp tickets are issued but never delivered to the person receiving them**<br>`bug` — [brief](briefs/BRIEF-comp-ticket-delivery.md)
 - `P2` **The Mailchimp campaign has never been able to send, because it queries a column that does not exist**<br>`bug` — [brief](briefs/BRIEF-mailchimp-campaign-dead-column.md)
 - `P2` **Settle the privacy model for media buckets, and fix the one place it already broke**<br>`security` — [brief](briefs/BRIEF-media-bucket-privacy-model.md)
-- `P2` **Newsletters — admins upload a newsletter; the home page offers it once in a popup with "Don't show this again"**<br>`feature` — [brief](briefs/BRIEF-newsletter-popup.md)
 - `P2` **A released or failed card sale stops holding its assigned seat**<br>`bug` — [brief](briefs/BRIEF-seat-release-unique-index.md)
 - `P2` **Establish whether Section 504 applies to the Kenworthy, and put the record behind it in place**<br>`ops` — [brief](briefs/BRIEF-section-504-compliance.md) · [notes](briefs/../accessibility-audit.md)
 - `P3` **Anyone who signs in can add a passkey as a second factor, keeping their authenticator app as the backup**<br>`security` — [brief](briefs/BRIEF-admin-passkeys.md)
@@ -36,6 +35,7 @@ Code complete and merged. **Merging does not deploy** — only `wrangler deploy`
 
 ## Shipped
 
+- **Newsletters — admins upload a newsletter; the home page offers it once in a popup with "Don't show this again"**<br>`feature` — `#495` — [brief](briefs/BRIEF-newsletter-popup.md)
 - **Page photos swappable from Edit page; Site copy admin tab removed; one rule for expand/collapse arrows**<br>`feature` — `#489`, `#491`, `#493` — [brief](briefs/BRIEF-page-images-and-chevrons.md)
 - **Site copy — admins edit the headings and text of every public page, on the page or from Admin › Pages**<br>`feature` — `#484` — [brief](briefs/BRIEF-site-copy-editing.md)
 - **Zoom-and-crop for History and Press photos; films-that-year across from each ticket; editable Centennial tickets**<br>`feature` — `#481`, `#482` — [brief](briefs/BRIEF-history-photo-crop-and-tickets.md)
