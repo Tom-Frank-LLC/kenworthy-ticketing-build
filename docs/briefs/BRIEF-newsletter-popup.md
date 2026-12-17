@@ -1,11 +1,12 @@
 ---
 brief: newsletter-popup
 title: Newsletters — admins upload a newsletter; the home page offers it once in a popup with "Don't show this again"
-status: in-progress
+status: shipped
 track: feature
-severity: P2
 date: 2026-12-17
-verified: false
+shipped_in: ["#495"]
+shipped_at: 2026-12-17
+verified: true
 ---
 
 # Newsletter popup
@@ -164,6 +165,28 @@ editable text, and asked where the rest of /newsletter's words are edited.
   - Saving an end date of 31 Jan 2027 showed "The popup shows through January
     31, 2027, then stops on its own." Preview popup opens the dialog and leaves
     the admin's dismissal unset.
+
+## Production (17 Dec 2026)
+
+- **Code:** #495 merged as `904c80e`.
+- **Migrations:** `20261217182218`, `20261217192526` and `20261217194745` were
+  pushed, and surface.sql returns 0 rows.
+- **Worker:** `646b80dc`; rollback `c6f30338`. The rollback has no Newsletters
+  tab or popup. The tables can stay, because nothing older reads them.
+- **The 2026 letter:**
+  - Uploaded through the prod admin screen as "100 Year Anniversary Letter":
+    6 pages, plus the PDF (16,195,974 bytes, 200).
+  - Uploaded *not* live. Tom's staging wording was then copied over (small
+    heading "KPAC", heading "Year in review", line "{pages} pages total") with
+    **popup off**, as Tom asked. It was then put live with "Make live".
+  - `popup_until` was not copied: staging's 31 Jan was a test value.
+- **Verified live:**
+  - Anon REST returns the one live row with `popup: false`.
+  - The home page with cleared storage shows no popup.
+  - /newsletter shows the title and 6 pages, the PDF link, and the page's
+    original wording (no site-copy edits existed on staging to copy).
+- **To turn the popup on:** Admin › Site › Newsletters › tick "Offer it in a
+  popup on the home page" › Save.
 
 ## Not done / follow-ups
 
