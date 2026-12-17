@@ -11,7 +11,15 @@ export const NEWSLETTER_BUCKET = 'newsletters';
 export const NEWSLETTER_PATH = '/newsletter';
 
 /** The columns the public reads (and the only ones anon is granted). */
-export const NEWSLETTER_PUBLIC_COLUMNS = 'id, title, pdf_path, pages, is_live, popup, popup_until';
+export const NEWSLETTER_PUBLIC_COLUMNS =
+  'id, title, pdf_path, pages, is_live, popup, popup_until, popup_heading, read_label';
+
+export const DEFAULT_READ_LABEL = 'Read the letter';
+
+/** The popup's heading: its own wording, or the title when none was set. */
+export function popupHeading(n: { title: string; popup_heading: string | null }): string {
+  return n.popup_heading?.trim() || n.title;
+}
 
 /**
  * "Don't show this again" remembers the newsletter's id, not a flag: next

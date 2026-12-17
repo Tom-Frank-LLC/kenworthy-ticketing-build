@@ -11,11 +11,12 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { ExternalLink, Eye, Radio, Trash2, Upload } from 'lucide-react';
+import { ExternalLink, Eye, Pencil, Radio, Trash2, Upload } from 'lucide-react';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { checkPagedFiles, uploadPagedDocument } from '@/lib/pagedUpload';
 import { PROGRAM_ACCEPT, parsePages, sortByFileName, titleFromFileName, type ProgramPage } from '@/lib/showProgram';
-import { NEWSLETTER_BUCKET, NEWSLETTER_PATH } from '@/lib/newsletter';
+import { DEFAULT_READ_LABEL, NEWSLETTER_BUCKET, NEWSLETTER_PATH, popupHeading } from '@/lib/newsletter';
 import { venueDayKey, formatPlainDate } from '@/lib/datetime';
 import { NewsletterDialog } from '@/components/home/NewsletterPopup';
 
@@ -27,6 +28,8 @@ interface NewsletterRow {
   is_live: boolean;
   popup: boolean;
   popup_until: string | null;
+  popup_heading: string | null;
+  read_label: string;
   last_live_at: string | null;
   created_at: string;
 }
@@ -51,18 +54,20 @@ export default function NewslettersTab() {
   const [loading, setLoading] = useState(true);
   const [files, setFiles] = useState<File[]>([]);
   const [title, setTitle] = useState('');
+  const [heading, setHeading] = useState('');
   const [goLive, setGoLive] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<NewsletterRow | null>(null);
   const [previewing, setPreviewing] = useState<NewsletterRow | null>(null);
+  const [editing, setEditing] = useState<NewsletterRow | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from('newsletters')
-      .select('id, title, pdf_path, pages, is_live, popup, popup_until, last_live_at, created_at')
+      .select('id, title, pdf_path, pages, is_live, popup, popup_until, popup_heading, read_label, last_live_at, created_at')
       .order('is_live', { ascending: false })
       .order('created_at', { ascending: false });
     if (error) toast.error(error.message);
@@ -113,6 +118,7 @@ export default function NewslettersTab() {
         .from('newsletters')
         .insert({
           title: cleanTitle,
+          popup_heading: heading.trim() || null,
           pdf_path: doc.pdfPath,
           pages: doc.pages as unknown as Json,
           uploaded_by: userData.user?.id ?? null,
@@ -136,6 +142,7 @@ export default function NewslettersTab() {
 
       setFiles([]);
       setTitle('');
+      setHeading('');
       if (fileInput.current) fileInput.current.value = '';
       await load();
     } catch (e) {
@@ -174,6 +181,23 @@ export default function NewslettersTab() {
       await load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not save the popup settings.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  /** Title, popup heading and button label, edited after upload. */
+  const saveWording = async (row: NewsletterRow, next: { title: string; popup_heading: string | null; read_label: string }) => {
+    setBusyId(row.id);
+    try {
+      const { data, error } = await supabase.from('newsletters').update(next).eq('id', row.id).select('id');
+      if (error) throw error;
+      if (!data?.length) throw new Error('Nothing was saved — your account may not have admin access.');
+      toast.success('Saved');
+      setEditing(null);
+      await load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not save.');
     } finally {
       setBusyId(null);
     }
@@ -225,6 +249,7 @@ export default function NewslettersTab() {
               row={live}
               busy={busyId === live.id}
               onPreview={() => setPreviewing(live)}
+              onEdit={() => setEditing(live)}
               onTakeDown={() => changeLive(live, false)}
               onSavePopup={(popup, until) => savePopup(live, popup, until)}
             />
@@ -266,6 +291,22 @@ export default function NewslettersTab() {
               placeholder="e.g. 100 Year Anniversary Letter"
               onChange={(e) => setTitle(e.target.value)}
             />
+            <p className="text-sm text-muted-foreground">Shown at the top of {NEWSLETTER_PATH}.</p>
+          </div>
+
+          <div className="space-y-1">
+            <Label htmlFor="newsletter-heading">Popup heading</Label>
+            <Input
+              id="newsletter-heading"
+              value={heading}
+              maxLength={200}
+              disabled={uploading}
+              placeholder="e.g. Our End of Year letter"
+              onChange={(e) => setHeading(e.target.value)}
+            />
+            <p className="text-sm text-muted-foreground">
+              The only words above the picture in the home page popup. Left blank, the title is used.
+            </p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -333,6 +374,9 @@ export default function NewslettersTab() {
                         {r.is_live ? 'View' : 'Preview'}
                       </a>
                     </Button>
+                    <Button variant="ghost" size="sm" disabled={busyId === r.id} onClick={() => setEditing(r)}>
+                      <Pencil className="h-4 w-4 mr-1" aria-hidden /> Edit
+                    </Button>
                     {!r.is_live && (
                       <Button variant="outline" size="sm" disabled={busyId === r.id} onClick={() => changeLive(r, true)}>
                         <Radio className="h-4 w-4 mr-1" aria-hidden /> Make live
@@ -356,7 +400,21 @@ export default function NewslettersTab() {
       </Card>
 
       {previewing && (
-        <NewsletterDialog newsletter={previewing} open onClose={() => setPreviewing(null)} />
+        <NewsletterDialog
+          newsletter={{ id: previewing.id, heading: popupHeading(previewing), readLabel: previewing.read_label, pages: previewing.pages }}
+          open
+          onClose={() => setPreviewing(null)}
+        />
+      )}
+
+      {editing && (
+        <EditWording
+          key={editing.id}
+          row={editing}
+          busy={busyId === editing.id}
+          onCancel={() => setEditing(null)}
+          onSave={(next) => saveWording(editing, next)}
+        />
       )}
 
       <AlertDialog open={!!confirmDelete} onOpenChange={(open) => !open && setConfirmDelete(null)}>
@@ -384,12 +442,14 @@ function LiveNewsletter({
   row,
   busy,
   onPreview,
+  onEdit,
   onTakeDown,
   onSavePopup,
 }: {
   row: NewsletterRow;
   busy: boolean;
   onPreview: () => void;
+  onEdit: () => void;
   onTakeDown: () => void;
   onSavePopup: (popup: boolean, until: string | null) => void;
 }) {
@@ -405,11 +465,14 @@ function LiveNewsletter({
         <Badge className="bg-success text-success-foreground">Live</Badge>
         <span className="font-semibold">{row.title}</span>
         <span className="text-sm text-muted-foreground">
-          {row.pages.length} {row.pages.length === 1 ? 'page' : 'pages'}
+          {row.pages.length} {row.pages.length === 1 ? 'page' : 'pages'} · popup reads &ldquo;{popupHeading(row)}&rdquo;
         </span>
         <div className="flex flex-wrap gap-2 ml-auto">
           <Button variant="outline" size="sm" onClick={onPreview}>
             <Eye className="h-4 w-4 mr-1" aria-hidden /> Preview popup
+          </Button>
+          <Button variant="outline" size="sm" onClick={onEdit}>
+            <Pencil className="h-4 w-4 mr-1" aria-hidden /> Edit wording
           </Button>
           <Button variant="outline" size="sm" asChild>
             <a href={NEWSLETTER_PATH} target="_blank" rel="noopener noreferrer">
@@ -463,5 +526,85 @@ function LiveNewsletter({
         </p>
       </fieldset>
     </div>
+  );
+}
+
+function EditWording({
+  row,
+  busy,
+  onCancel,
+  onSave,
+}: {
+  row: NewsletterRow;
+  busy: boolean;
+  onCancel: () => void;
+  onSave: (next: { title: string; popup_heading: string | null; read_label: string }) => void;
+}) {
+  const [title, setTitle] = useState(row.title);
+  const [heading, setHeading] = useState(row.popup_heading ?? '');
+  const [label, setLabel] = useState(row.read_label);
+
+  const submit = () => {
+    if (!title.trim()) {
+      toast.error('The title can\u2019t be empty.');
+      return;
+    }
+    onSave({
+      title: title.trim(),
+      popup_heading: heading.trim() || null,
+      read_label: label.trim() || DEFAULT_READ_LABEL,
+    });
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onCancel()}>
+      <DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>Edit wording</DialogTitle>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+        >
+          <div className="space-y-1">
+            <Label htmlFor="edit-newsletter-title">Title</Label>
+            <Input id="edit-newsletter-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
+            <p className="text-sm text-muted-foreground">Shown at the top of {NEWSLETTER_PATH} and in this list.</p>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="edit-newsletter-heading">Popup heading</Label>
+            <Input
+              id="edit-newsletter-heading"
+              value={heading}
+              maxLength={200}
+              placeholder={title || 'e.g. Our End of Year letter'}
+              onChange={(e) => setHeading(e.target.value)}
+            />
+            <p className="text-sm text-muted-foreground">Left blank, the popup shows the title.</p>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="edit-newsletter-label">Popup button</Label>
+            <Input
+              id="edit-newsletter-label"
+              value={label}
+              maxLength={60}
+              placeholder={DEFAULT_READ_LABEL}
+              onChange={(e) => setLabel(e.target.value)}
+            />
+          </div>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={onCancel}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={busy}>
+              Save
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

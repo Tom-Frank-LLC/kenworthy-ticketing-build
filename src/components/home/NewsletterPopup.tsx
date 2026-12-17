@@ -4,19 +4,22 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import {
   NEWSLETTER_BUCKET,
   NEWSLETTER_PATH,
   NEWSLETTER_PUBLIC_COLUMNS,
   popupDue,
+  popupHeading,
   popupMemory,
 } from '@/lib/newsletter';
 import { parsePages, type ProgramPage } from '@/lib/showProgram';
 
 export interface PopupNewsletter {
   id: string;
-  title: string;
+  /** The popup's heading (popup_heading, or the title). */
+  heading: string;
+  readLabel: string;
   pages: ProgramPage[];
 }
 
@@ -41,18 +44,17 @@ export function NewsletterDialog({
 }) {
   const [forever, setForever] = useState(false);
   const first = newsletter.pages[0];
-  const total = newsletter.pages.length;
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose(forever)}>
-      <DialogContent className="max-h-[92dvh] w-[calc(100%-2rem)] max-w-md grid-rows-[auto_minmax(0,1fr)_auto] gap-3 overflow-hidden rounded-lg p-4 sm:p-5">
-        <div className="space-y-1 pr-10">
-          <p className="text-sm font-semibold uppercase tracking-wider text-primary">From the Kenworthy</p>
-          <DialogTitle className="font-display text-2xl leading-tight">{newsletter.title}</DialogTitle>
-          <DialogDescription className="text-foreground">
-            Our letter to the community{total > 1 ? `, ${total} pages` : ''}.
-          </DialogDescription>
-        </div>
+      {/* One heading and nothing else above the page: Tom, 17 Dec 2026. The
+          words are the newsletter's own (popup_heading), edited under
+          Admin › Site › Newsletters. No description, so Radix is told so. */}
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-[92dvh] w-[calc(100%-2rem)] max-w-md grid-rows-[auto_minmax(0,1fr)_auto] gap-3 overflow-hidden rounded-lg p-4 sm:p-5"
+      >
+        <DialogTitle className="pr-10 font-display text-2xl leading-tight">{newsletter.heading}</DialogTitle>
 
         {/* The first page, cropped to what fits: it is an invitation to read,
             not the reading. The whole letter is one click away, with the PDF
@@ -89,7 +91,7 @@ export function NewsletterDialog({
             </Button>
             <Button asChild>
               <Link to={NEWSLETTER_PATH} onClick={() => onClose(forever)}>
-                Read the letter
+                {newsletter.readLabel}
               </Link>
             </Button>
           </div>
@@ -124,7 +126,7 @@ export function NewsletterPopup() {
         { dismissedId: popupMemory.dismissedId(), seenId: popupMemory.seenId() },
       );
       if (!due) return;
-      setNewsletter({ id: data.id, title: data.title, pages });
+      setNewsletter({ id: data.id, heading: popupHeading(data), readLabel: data.read_label, pages });
       setOpen(true);
     })();
     return () => {

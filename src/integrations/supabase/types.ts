@@ -1919,6 +1919,8 @@ export type Database = {
           pdf_path: string | null
           popup: boolean
           popup_until: string | null
+          popup_heading: string | null
+          read_label: string
           title: string
           uploaded_by: string | null
         }
@@ -1931,6 +1933,8 @@ export type Database = {
           pdf_path?: string | null
           popup?: boolean
           popup_until?: string | null
+          popup_heading?: string | null
+          read_label?: string
           title: string
           uploaded_by?: string | null
         }
@@ -1943,6 +1947,8 @@ export type Database = {
           pdf_path?: string | null
           popup?: boolean
           popup_until?: string | null
+          popup_heading?: string | null
+          read_label?: string
           title?: string
           uploaded_by?: string | null
         }

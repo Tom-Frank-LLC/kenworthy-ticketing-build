@@ -55,6 +55,26 @@ Tom's choices:
   - The page is `noindex`, both client-side and in the Worker head
     (`worker/routes.ts`), because it is empty between letters.
 
+### Revision: popup wording (Tom, 17 Dec 2026)
+
+- **Before:** the popup opened with an eyebrow ("From the Kenworthy"), the
+  title and "Our letter to the community, 6 pages".
+- **Now:** Tom asked for just "Our End of Year letter", editable, and a way to
+  edit the title after upload.
+- **The popup has one heading and nothing else above the picture.**
+  - The heading is the newsletter's own `popup_heading`, falling back to the
+    title when blank.
+  - The button label is `read_label` (default "Read the letter").
+  - Both come from migration `20261217192526`.
+- **Every newsletter has Edit (title, popup heading, popup button).** The live
+  one also has "Edit wording" in Live now. The upload form asks for the popup
+  heading too.
+- **The wording is stored per newsletter, not site-wide**, because the next one
+  may not be an end-of-year letter.
+- **"Don't show this again" and "Close" are fixed controls,** not wording.
+- **The heading is in Anton, which the site shows in capitals.** So it reads
+  "OUR END OF YEAR LETTER", like every display heading.
+
 ## Design decisions
 
 - **Same storage shape as Today's Program.**
@@ -109,7 +129,7 @@ Tom's choices:
     - A second live row is refused (23505), and empty `pages` is refused.
   - The only failure is the pre-existing, unrelated L55
     (`get_rental_request_by_token` returns 19 columns where the test expects 15).
-- **Migration `20261217182218_newsletters`** was pushed to staging, and
+- **Migrations `20261217182218_newsletters` and `20261217192526_newsletter_popup_wording`** were pushed to staging, and
   surface.sql against staging returns 0 rows.
 - **In the browser** (dev server `--mode staging`, as superadmin):
   - The real 16 MB Canva PDF uploaded and went live in 16 s, giving 6 pages
