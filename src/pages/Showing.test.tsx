@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 
@@ -295,5 +295,54 @@ describe('Showing: a tier that has sold out on its own', () => {
 
     expect((await screen.findAllByText('Sold Out')).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'One more Preferred Seating ticket' })).toBeNull();
+  });
+});
+
+/**
+ * The phone order bar must not sit under the Pay button.
+ *
+ * Its "Continue" only scrolls to the order summary. It used to stay up once the
+ * buyer was there, directly beneath the card form and the Pay button, where it
+ * read as the way to finish; pressing it scrolled back to the top of the
+ * summary, and buyers went round that loop and left without paying (Dec 2026).
+ * jsdom has no layout, so this drives the observer by hand: the page decides
+ * from what the observer reports, and that decision is what is under test.
+ */
+describe('Showing: the phone order bar gives way to checkout', () => {
+  let report: ((visible: boolean) => void) | null = null;
+
+  beforeEach(() => {
+    report = null;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: IntersectionObserverCallback) {
+          report = visible =>
+            cb([{ isIntersecting: visible } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+        takeRecords() {
+          return [];
+        }
+      },
+    );
+    return () => vi.unstubAllGlobals();
+  });
+
+  it('shows Continue while checkout is off screen and hides it while checkout is on screen', async () => {
+    const upcoming = { ...pastShowing, id: 'showing-soon', start_time: iso(3 * DAY), is_active: true };
+    tables = { showings: [upcoming], movies: [{ ...movie, ticket_type: 'ticketed' }] };
+    renderShowing('showing-soon');
+
+    (await screen.findByRole('button', { name: 'One more ticket' })).click();
+    expect(await screen.findByRole('button', { name: 'Continue' })).toBeTruthy();
+
+    act(() => report!(true));
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+
+    act(() => report!(false));
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
   });
 });
