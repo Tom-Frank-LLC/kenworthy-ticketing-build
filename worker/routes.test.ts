@@ -39,6 +39,7 @@ describe('classify', () => {
     }
     expect(INDEXABLE_STATIC_PATHS).not.toContain('/dvds');
     expect(INDEXABLE_STATIC_PATHS).not.toContain('/program');
+    expect(INDEXABLE_STATIC_PATHS).not.toContain('/newsletter');
   });
 
   it('serves the unlisted program page with its title, marked noindex', () => {

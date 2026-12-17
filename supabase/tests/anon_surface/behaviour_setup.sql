@@ -71,6 +71,11 @@ INSERT INTO public.show_programs(id, title, pages, is_live, uploaded_by) VALUES
  ('50000000-0000-0000-0000-000000000001','Opera','[{"path":"o/page-001.jpg","width":1600,"height":2263}]',true,'00000000-0000-0000-0000-0000000000c1'),
  ('50000000-0000-0000-0000-000000000002','Ballet','[{"path":"b/page-001.jpg","width":1600,"height":2263}]',false,'00000000-0000-0000-0000-0000000000c1');
 
+-- Newsletters: one live, one not (20261217182218).
+INSERT INTO public.newsletters(id, title, pages, is_live, popup_until, uploaded_by) VALUES
+ ('60000000-0000-0000-0000-000000000001','Letter 2026','[{"path":"n/page-001.jpg","width":1600,"height":2071}]',true,'2027-01-31','00000000-0000-0000-0000-0000000000d1'),
+ ('60000000-0000-0000-0000-000000000002','Letter 2025','[{"path":"m/page-001.jpg","width":1600,"height":2071}]',false,NULL,'00000000-0000-0000-0000-0000000000d1');
+
 -- One object in a public bucket.
 INSERT INTO storage.objects(bucket_id, name) VALUES ('posters','movies/unpublished.jpg');
 
@@ -149,6 +154,16 @@ BEGIN
   RETURN v;
 END $$;
 GRANT EXECUTE ON FUNCTION test.set_live_then(uuid) TO authenticated;
+
+CREATE FUNCTION test.set_live_newsletter_then(p_id uuid) RETURNS text
+LANGUAGE plpgsql AS $$
+DECLARE v text;
+BEGIN
+  PERFORM public.set_live_newsletter(p_id);
+  SELECT coalesce(string_agg(title, ','), 'none') INTO v FROM public.newsletters WHERE is_live;
+  RETURN v;
+END $$;
+GRANT EXECUTE ON FUNCTION test.set_live_newsletter_then(uuid) TO authenticated;
 
 -- A role that holds EXECUTE on the audit-bulk functions, as anon would if a
 -- grant came back by accident. Proves the in-function check holds on its own.

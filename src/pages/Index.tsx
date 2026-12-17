@@ -7,6 +7,7 @@ import { BackstageTeaser } from '@/components/home/BackstageTeaser';
 import { InstagramFeed } from '@/components/home/InstagramFeed';
 import { RenovationCard } from '@/components/home/RenovationCard';
 import { HomeMarquee } from '@/components/home/HomeMarquee';
+import { NewsletterPopup } from '@/components/home/NewsletterPopup';
 import { SEO } from '@/components/SEO';
 import { useFeed, filterFeed } from '@/hooks/useFeed';
 import { useFeaturedSlides } from '@/hooks/useFeaturedSlides';
@@ -123,6 +124,11 @@ export default function Index() {
       <BackstageTeaser />
 
       </SiteCopyPage>
+
+      {/* The live newsletter, offered once (BRIEF-newsletter-popup.md). Home
+          page only: a visitor who came straight to a showing to buy tickets
+          should not meet it in front of checkout. */}
+      <NewsletterPopup />
 
       <ProductionDetailDrawer
         production={selectedProduction}

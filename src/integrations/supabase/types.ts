@@ -1909,6 +1909,65 @@ export type Database = {
         }
         Relationships: []
       }
+      newsletters: {
+        Row: {
+          created_at: string
+          id: string
+          is_live: boolean
+          last_live_at: string | null
+          pages: Json
+          pdf_path: string | null
+          popup: boolean
+          popup_until: string | null
+          popup_heading: string | null
+          popup_eyebrow: string
+          popup_description: string
+          read_label: string
+          title: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_live?: boolean
+          last_live_at?: string | null
+          pages: Json
+          pdf_path?: string | null
+          popup?: boolean
+          popup_until?: string | null
+          popup_heading?: string | null
+          popup_eyebrow?: string
+          popup_description?: string
+          read_label?: string
+          title: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_live?: boolean
+          last_live_at?: string | null
+          pages?: Json
+          pdf_path?: string | null
+          popup?: boolean
+          popup_until?: string | null
+          popup_heading?: string | null
+          popup_eyebrow?: string
+          popup_description?: string
+          read_label?: string
+          title?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsletters_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pass_type_showings: {
         Row: {
           created_at: string
@@ -4113,6 +4172,7 @@ export type Database = {
           ticket_type: string
         }[]
       }
+      set_live_newsletter: { Args: { p_id: string | null }; Returns: undefined }
       set_live_program: { Args: { p_id: string | null }; Returns: undefined }
       set_production_contract: {
         Args: { p_kind: string; p_production_id: string; p_request_id: string | null }

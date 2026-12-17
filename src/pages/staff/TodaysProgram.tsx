@@ -16,17 +16,12 @@ import {
 import { ChevronLeft, Copy, ExternalLink, Printer, Radio, Trash2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { SITE_URL } from '@/lib/site';
-import { renderPdfPages } from '@/lib/pdfPages';
+import { checkPagedFiles, uploadPagedDocument } from '@/lib/pagedUpload';
 import {
   PROGRAM_ACCEPT,
   PROGRAM_BUCKET,
-  PROGRAM_IMAGE_TYPES,
-  PROGRAM_PAGE_QUALITY,
-  PROGRAM_PAGE_WIDTH,
   PROGRAM_PATH,
-  imageToPage,
   parsePages,
-  safeFileName,
   sortByFileName,
   titleFromFileName,
   type ProgramPage,
@@ -50,19 +45,6 @@ interface ProgramRow {
  * the staging Worker on staging).
  */
 const PROGRAM_URL = `${SITE_URL}${PROGRAM_PATH}`;
-
-/** One PDF, or one or more images. Anything else is refused with a reason. */
-function checkFiles(files: File[]): string | null {
-  if (files.length === 0) return 'Choose a PDF or an image.';
-  const pdfs = files.filter((f) => f.type === 'application/pdf');
-  const images = files.filter((f) => PROGRAM_IMAGE_TYPES.includes(f.type));
-  if (pdfs.length + images.length < files.length) {
-    return 'Only PDF, JPEG, PNG or WebP files can be shown. (An iPhone HEIC photo: export it as JPEG first.)';
-  }
-  if (pdfs.length > 1) return 'Choose one PDF at a time.';
-  if (pdfs.length === 1 && images.length > 0) return 'Choose either one PDF or images, not both.';
-  return null;
-}
 
 const when = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -127,7 +109,7 @@ export default function TodaysProgram() {
    * the bucket.
    */
   const handleUpload = async () => {
-    const problem = checkFiles(files);
+    const problem = checkPagedFiles(files);
     if (problem) {
       toast.error(problem);
       return;
@@ -139,56 +121,13 @@ export default function TodaysProgram() {
     }
 
     setUploading(true);
-    const uploaded: string[] = [];
+    let uploaded: string[] = [];
     try {
       const { data: userData } = await supabase.auth.getUser();
-      // Timestamp-prefixed: the bucket is public, so a program that is not
-      // live is only unlisted, and its address must not be guessable.
-      const folder = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
-      const pdf = files.find((f) => f.type === 'application/pdf') ?? null;
-
-      // 1. Page images, made before anything is uploaded.
-      let rendered: Array<{ blob: Blob; width: number; height: number }>;
-      if (pdf) {
-        setProgress('Reading the PDF…');
-        rendered = await renderPdfPages(pdf, {
-          width: PROGRAM_PAGE_WIDTH,
-          quality: PROGRAM_PAGE_QUALITY,
-          onProgress: (done, total) => setProgress(`Preparing page ${done} of ${total}…`),
-        });
-      } else {
-        rendered = [];
-        for (const [i, f] of files.entries()) {
-          setProgress(`Preparing image ${i + 1} of ${files.length}…`);
-          rendered.push(await imageToPage(f));
-        }
-      }
-      if (rendered.length === 0) throw new Error('That file has no pages.');
-
-      // 2. Upload them.
-      const pages: ProgramPage[] = [];
-      for (const [i, page] of rendered.entries()) {
-        setProgress(`Uploading page ${i + 1} of ${rendered.length}…`);
-        const path = `${folder}/page-${String(i + 1).padStart(3, '0')}.jpg`;
-        const { error } = await supabase.storage
-          .from(PROGRAM_BUCKET)
-          .upload(path, page.blob, { contentType: 'image/jpeg', upsert: false });
-        if (error) throw error;
-        uploaded.push(path);
-        pages.push({ path, width: page.width, height: page.height });
-      }
-
-      let pdfPath: string | null = null;
-      if (pdf) {
-        setProgress('Uploading the PDF…');
-        const path = `${folder}/${safeFileName(pdf.name)}`;
-        const { error } = await supabase.storage
-          .from(PROGRAM_BUCKET)
-          .upload(path, pdf, { contentType: 'application/pdf', upsert: false });
-        if (error) throw error;
-        uploaded.push(path);
-        pdfPath = path;
-      }
+      // 1–2. Page images (and the PDF), rendered then uploaded.
+      const doc = await uploadPagedDocument(PROGRAM_BUCKET, files, setProgress);
+      uploaded = doc.uploaded;
+      const { pages, pdfPath } = doc;
 
       // 3. The row. A blocked insert returns no error and no row, so the
       // returned row is the proof.

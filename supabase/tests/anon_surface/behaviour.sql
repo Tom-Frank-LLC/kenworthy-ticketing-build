@@ -234,6 +234,57 @@ SELECT test.check('superadmin can upsert site copy', '1',
 SELECT test.check('a page id outside the allowed shape is refused', 'ERR 23514*',
   test.probe('authenticated', :'D1', $$INSERT INTO public.site_copy(page, key, value) VALUES ('Home Page', 'x', 'y') RETURNING key$$));
 
+
+\echo '=== Newsletters: anon reads the live one; only admins write ==='
+SELECT test.check('anon sees only the live newsletter', 'Letter 2026',
+  test.probe('anon', NULL, 'SELECT string_agg(title, '','') FROM public.newsletters'));
+SELECT test.check('anon reads the columns the popup selects', '2027-01-31',
+  test.probe('anon', NULL, 'SELECT popup_until::text FROM (SELECT id, title, pdf_path, pages, is_live, popup, popup_until, popup_heading, read_label, popup_eyebrow, popup_description FROM public.newsletters WHERE is_live) x'));
+SELECT test.check('anon uploaded_by refused', 'ERR 42501*',
+  test.probe('anon', NULL, 'SELECT uploaded_by::text FROM public.newsletters LIMIT 1'));
+SELECT test.check('anon reads the popup wording, defaults included', 'Letter 2026|Read the letter',
+  test.probe('anon', NULL, $$SELECT coalesce(popup_heading, title) || '|' || read_label FROM public.newsletters WHERE is_live$$));
+SELECT test.check('staff cannot change the popup wording', '0',
+  test.probe('authenticated', :'C1', $$WITH u AS (UPDATE public.newsletters SET popup_heading = 'x' RETURNING 1) SELECT count(*)::text FROM u$$));
+SELECT test.check('anon reads the popup lines, defaults included', 'From the Kenworthy|Our letter to the community, {pages} pages.',
+  test.probe('anon', NULL, $$SELECT popup_eyebrow || '|' || popup_description FROM public.newsletters WHERE is_live$$));
+SELECT test.check('admin can hide the small heading', '1',
+  test.probe('authenticated', :'D1', $$WITH u AS (UPDATE public.newsletters SET popup_eyebrow = '' WHERE is_live RETURNING 1) SELECT count(*)::text FROM u$$));
+SELECT test.check('an empty button label is refused', 'ERR 23514*',
+  test.probe('authenticated', :'D1', $$UPDATE public.newsletters SET read_label = ' ' WHERE is_live RETURNING id::text$$));
+SELECT test.check('buyer session sees only the live newsletter', '1',
+  test.probe('authenticated', :'A1', 'SELECT count(*)::text FROM public.newsletters'));
+SELECT test.check('staff (not admin) see only the live newsletter', '1',
+  test.probe('authenticated', :'C1', 'SELECT count(*)::text FROM public.newsletters'));
+SELECT test.check('staff cannot add a newsletter', 'ERR 42501*',
+  test.probe('authenticated', :'C1', $$INSERT INTO public.newsletters(title, pages) VALUES ('x', '[{"path":"x","width":1,"height":1}]') RETURNING id::text$$));
+SELECT test.check('staff cannot switch the popup off', '0',
+  test.probe('authenticated', :'C1', $$WITH u AS (UPDATE public.newsletters SET popup = false RETURNING 1) SELECT count(*)::text FROM u$$));
+SELECT test.check('staff cannot change the live newsletter', 'ERR 42501*',
+  test.probe('authenticated', :'C1', $$SELECT test.set_live_newsletter_then('60000000-0000-0000-0000-000000000002')$$));
+SELECT test.check('anon cannot call set_live_newsletter', 'ERR 42501*',
+  test.probe('anon', NULL, $$SELECT public.set_live_newsletter(NULL)::text$$));
+SELECT test.check('admin see every newsletter', '2',
+  test.probe('authenticated', :'D1', 'SELECT count(*)::text FROM public.newsletters'));
+SELECT test.check('admin can add a newsletter', '1',
+  test.probe('authenticated', :'D1', $$WITH i AS (INSERT INTO public.newsletters(title, pages) VALUES ('x', '[{"path":"x","width":1,"height":1}]') RETURNING 1) SELECT count(*)::text FROM i$$));
+SELECT test.check('admin can set the popup end date', '1',
+  test.probe('authenticated', :'D1', $$WITH u AS (UPDATE public.newsletters SET popup_until = '2027-02-01' WHERE is_live RETURNING 1) SELECT count(*)::text FROM u$$));
+SELECT test.check('admin make another newsletter live: it replaces the old', 'Letter 2025',
+  test.probe('authenticated', :'D1', $$SELECT test.set_live_newsletter_then('60000000-0000-0000-0000-000000000002')$$));
+SELECT test.check('admin take the newsletter down', 'none',
+  test.probe('authenticated', :'D1', $$SELECT test.set_live_newsletter_then(NULL)$$));
+SELECT test.check('a second live newsletter is refused by the index', 'ERR 23505*',
+  test.probe('authenticated', :'D1', $$WITH u AS (UPDATE public.newsletters SET is_live = true WHERE id = '60000000-0000-0000-0000-000000000002' RETURNING 1) SELECT count(*)::text FROM u$$));
+SELECT test.check('a newsletter with no pages is refused', 'ERR 23514*',
+  test.probe('authenticated', :'D1', $$INSERT INTO public.newsletters(title, pages) VALUES ('x', '[]') RETURNING id::text$$));
+SELECT test.check('admin can upload to newsletters', '1',
+  test.probe('authenticated', :'D1', $$WITH i AS (INSERT INTO storage.objects(bucket_id, name) VALUES ('newsletters', 'n/page-001.jpg') RETURNING 1) SELECT count(*)::text FROM i$$));
+SELECT test.check('staff cannot upload to newsletters', 'ERR 42501*',
+  test.probe('authenticated', :'C1', $$INSERT INTO storage.objects(bucket_id, name) VALUES ('newsletters', 'n/x.jpg') RETURNING name$$));
+SELECT test.check('newsletters is public and takes only pdf and images', 'true|4',
+  test.probe('service_role', NULL, $$SELECT public::text || '|' || cardinality(allowed_mime_types) FROM storage.buckets WHERE id = 'newsletters'$$));
+
 \o
 \echo '=== Results ==='
 SELECT n, CASE WHEN pass THEN 'PASS' ELSE 'FAIL' END AS verdict, name,

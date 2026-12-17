@@ -15,6 +15,7 @@ import { HIRING_COPY } from './hiring';
 import { ACCESSIBILITY_COPY } from './accessibility';
 import { DVDS_COPY } from './dvds';
 import { PROGRAM_COPY } from './program';
+import { NEWSLETTER_COPY } from './newsletter';
 import { NOT_FOUND_COPY } from './not-found';
 
 /**
@@ -42,5 +43,6 @@ export const SITE_COPY_PAGES: CopyPage[] = [
   ACCESSIBILITY_COPY,
   DVDS_COPY,
   PROGRAM_COPY,
+  NEWSLETTER_COPY,
   NOT_FOUND_COPY,
 ];

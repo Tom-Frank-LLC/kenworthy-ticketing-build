@@ -136,6 +136,13 @@ const STATIC: Record<string, StaticMeta> = {
     description: "Tonight's program at the Kenworthy Performing Arts Centre.",
     noindex: true,
   },
+  // The live newsletter, reached from the home page popup. noindex: it is
+  // empty between letters, and a search result should not land there.
+  '/newsletter': {
+    title: 'Newsletter — Kenworthy',
+    description: "The Kenworthy Performing Arts Centre's letter to the community.",
+    noindex: true,
+  },
   '/privacy': {
     title: 'Privacy Policy — Kenworthy',
     description: 'How Kenworthy Performing Arts Centre handles the personal information of patrons, donors and renters.',
