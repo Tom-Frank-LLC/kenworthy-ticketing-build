@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { invokeFunction } from '@/lib/functions';
@@ -587,6 +587,27 @@ export default function Showing() {
   // buyer could read it — the reason "it didn't go through" emails arrive with
   // no charge on file.
   const [purchaseError, setPurchaseError] = useState<string | null>(null);
+  // Whether any of the order summary — the contact fields, card form and Pay
+  // button — is on screen. The mobile order bar hides while it is. Its one job
+  // is to get the buyer down to the summary; left up once they were there, its
+  // "Continue" sat directly under the Pay button, looked like the way to
+  // finish, and sent them back to the top of the summary instead. Buyers went
+  // round that loop and left thinking they had paid (Dec 2026, staff report).
+  const [summaryInView, setSummaryInView] = useState(false);
+  const summaryObserver = useRef<IntersectionObserver | null>(null);
+  // A callback ref, not an effect: the summary mounts and unmounts with the
+  // loading, sold-out and passed states, and the observer has to follow it.
+  const orderSummaryRef = useCallback((el: HTMLDivElement | null) => {
+    summaryObserver.current?.disconnect();
+    summaryObserver.current = null;
+    if (!el) {
+      setSummaryInView(false);
+      return;
+    }
+    const io = new IntersectionObserver(([entry]) => setSummaryInView(entry.isIntersecting));
+    io.observe(el);
+    summaryObserver.current = io;
+  }, []);
   // Optional gift added to this purchase. Zero unless the buyer says otherwise;
   // it rides on the same card charge and is never taxed.
   const [donationCents, setDonationCents] = useState(0);
@@ -1662,7 +1683,7 @@ export default function Showing() {
         </div>
 
         {/* Checkout */}
-        <div id="order-summary" className="scroll-mt-24">
+        <div id="order-summary" ref={orderSummaryRef} className="scroll-mt-24">
           <Card className="glass lg:sticky lg:top-20">
             <CardHeader>
               <CardTitle as="h2" className="font-display text-lg">Order Summary</CardTitle>
@@ -1861,8 +1882,9 @@ export default function Showing() {
 
       {/* Mobile order bar. On phones the summary column stacks below the seat
           map, so the running total and the way to checkout would otherwise be
-          a full screen of scrolling away from the seat the buyer just tapped. */}
-      {ticketCount > 0 && !soldOut && !hasPassed && !isCancelled && !noTicket && (
+          a full screen of scrolling away from the seat the buyer just tapped.
+          Hidden while the summary itself is on screen: see summaryInView. */}
+      {ticketCount > 0 && !soldOut && !hasPassed && !isCancelled && !noTicket && !summaryInView && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-accent/20 glass px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:hidden">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <div className="min-w-0">
